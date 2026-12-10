@@ -5,6 +5,7 @@ import { listCategories, listDramas } from '../api/content'
 import { ApiError } from '../api/http'
 import type { Category, DramaBrief } from '../api/types'
 import { useAuthStore } from '../stores/auth'
+import PosterCover from '../components/PosterCover.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -53,6 +54,7 @@ async function loadDramas(reset: boolean) {
 }
 
 function pickCategory(id?: number) {
+  if (categoryId.value === id) return
   categoryId.value = id
   void loadDramas(true)
 }
@@ -67,12 +69,13 @@ function openDrama(id: number) {
   void router.push(`/drama/${id}`)
 }
 
-function goLogin() {
-  void router.push({ path: '/login', query: { redirect: '/' } })
+function openMe() {
+  void router.push(auth.loggedIn ? '/me' : { path: '/login', query: { redirect: '/me' } })
 }
 
-async function doLogout() {
-  await auth.logout()
+function heatLabel(heat: number) {
+  if (heat >= 10000) return `${(heat / 10000).toFixed(1)} 万`
+  return String(heat)
 }
 
 onMounted(async () => {
@@ -84,224 +87,331 @@ onMounted(async () => {
 <template>
   <main class="home">
     <header class="top">
-      <div>
-        <h1>易宸短剧</h1>
-        <p class="sub">每天一部，下饭刚刚好</p>
+      <div class="brand">
+        <span class="logo">易宸</span>
+        <span class="slogan">每天一部，下饭刚刚好</span>
       </div>
-      <div class="who">
-        <template v-if="auth.loggedIn">
-          <span class="nick">{{ auth.user?.nickname ?? '已登录' }}</span>
-          <button class="link" @click="doLogout">退出</button>
-        </template>
-        <button v-else class="link" @click="goLogin">登录</button>
-      </div>
+      <button class="avatar" :class="{ on: auth.loggedIn }" @click="openMe">
+        {{ auth.loggedIn ? (auth.user?.nickname ?? '我').slice(-2) : '登录' }}
+      </button>
     </header>
 
-    <nav class="cats">
-      <button :class="{ on: categoryId === undefined }" @click="pickCategory(undefined)">全部</button>
+    <div class="cats">
+      <button class="chip" :class="{ on: categoryId === undefined }" @click="pickCategory(undefined)">
+        推荐
+      </button>
       <button
         v-for="c in categories"
         :key="c.id"
+        class="chip"
         :class="{ on: categoryId === c.id }"
         @click="pickCategory(c.id)"
       >
         {{ c.name }}
       </button>
-    </nav>
+    </div>
 
     <div class="sorts">
       <button :class="{ on: sort === 'hot' }" @click="pickSort('hot')">最热</button>
+      <span class="dot">·</span>
       <button :class="{ on: sort === 'new' }" @click="pickSort('new')">最新</button>
       <span class="count">{{ total }} 部</span>
     </div>
 
-    <p v-if="error" class="error">
+    <p v-if="error" class="state">
       {{ error }}
-      <button class="link" @click="loadDramas(true)">重试</button>
+      <button class="retry" @click="loadDramas(true)">重试</button>
     </p>
 
-    <section class="grid">
+    <section v-if="loading && !dramas.length" class="grid">
+      <div v-for="i in 4" :key="i" class="card">
+        <div class="skeleton cover-ph"></div>
+        <div class="skeleton line" style="width: 72%"></div>
+        <div class="skeleton line" style="width: 44%"></div>
+      </div>
+    </section>
+
+    <section v-else class="grid">
       <article v-for="d in dramas" :key="d.id" class="card" @click="openDrama(d.id)">
         <div class="cover">
-          <img v-if="d.coverUrl" :src="d.coverUrl" :alt="d.title" />
-          <span v-else class="initial">{{ d.title.slice(0, 1) }}</span>
+          <PosterCover :drama-id="d.id" :title="d.title" :cover-url="d.coverUrl" ratio="3:4" />
+          <span class="badge">{{ d.totalEpisodes }} 集全</span>
+          <div class="shade"></div>
+          <p class="heat">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2s4.5 4.2 4.5 8.2c0 1.4-.6 2.4-1.5 3 .3-2-.6-3.6-1.8-4.8.2 2.4-1 4-2.4 5.2-1 .9-1.8 2-1.8 3.4 0 2 1.6 3.6 3.9 3.6 3 0 5.1-2.3 5.1-5.4C18 8.7 12 2 12 2z" />
+            </svg>
+            {{ heatLabel(d.heat) }}
+          </p>
         </div>
-        <h2>{{ d.title }}</h2>
-        <p class="meta">{{ d.subtitle || `${d.totalEpisodes} 集` }}</p>
-        <p class="heat">🔥 {{ d.heat }}</p>
+        <h2 class="title">{{ d.title }}</h2>
+        <p class="sub">{{ d.subtitle || '易宸短剧出品' }}</p>
       </article>
     </section>
 
-    <p v-if="!loading && !dramas.length && !error" class="empty">这个分类还没有剧</p>
+    <div v-if="!loading && !dramas.length && !error" class="empty">
+      <div class="empty-icon">🎬</div>
+      <p>这个分类还没有剧</p>
+      <button class="btn btn-ghost" @click="pickCategory(undefined)">看看推荐</button>
+    </div>
 
     <button v-if="hasMore" class="more" :disabled="loading" @click="loadDramas(false)">
       {{ loading ? '加载中…' : '加载更多' }}
     </button>
-    <p v-else-if="dramas.length" class="end">没有更多了</p>
+    <p v-else-if="dramas.length" class="end">已经到底啦</p>
   </main>
 </template>
 
 <style scoped>
 .home {
-  min-height: 100vh;
-  padding: 20px 16px 40px;
-  box-sizing: border-box;
+  padding: 0 14px 28px;
 }
 
 .top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-h1 {
-  margin: 0;
-  font-size: 22px;
-  letter-spacing: 1px;
-}
-
-.sub {
-  margin: 4px 0 0;
-  color: #8a8a92;
-  font-size: 12px;
-}
-
-.who {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: #cfcfd6;
+  justify-content: space-between;
+  padding: 14px 0 10px;
+  background: linear-gradient(180deg, var(--bg) 72%, rgba(8, 8, 10, 0));
 }
 
-.nick {
-  max-width: 96px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
-.link {
-  border: none;
-  background: none;
-  color: #6ea8fe;
-  font-size: 13px;
-  padding: 0;
+.logo {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  background: linear-gradient(120deg, #fff, #ff8fa3 70%, #ff2d55);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.slogan {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.3px;
+}
+
+.avatar {
+  min-width: 44px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12px;
+  border: 1px solid var(--line);
+}
+
+.avatar.on {
+  border-color: rgba(255, 45, 85, 0.4);
+  color: #fff;
+  background: var(--accent-soft);
 }
 
 .cats {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  margin: 18px 0 12px;
-  padding-bottom: 4px;
+  padding: 2px 0 12px;
+  scrollbar-width: none;
 }
 
-.cats button,
-.sorts button {
-  flex: none;
-  padding: 7px 14px;
+.chip {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 15px;
   border-radius: 999px;
-  border: 1px solid #2e2e34;
-  background: transparent;
-  color: #cfcfd6;
+  background: var(--surface);
+  color: var(--text-2);
   font-size: 13px;
+  border: 1px solid var(--line);
+  transition: all 0.18s ease;
 }
 
-.cats button.on,
-.sorts button.on {
-  border-color: #ff5f6d;
-  background: rgba(255, 95, 109, 0.14);
-  color: #ff8a93;
+.chip.on {
+  background: #fff;
+  color: #0b0b0e;
+  border-color: #fff;
+  font-weight: 600;
 }
 
 .sorts {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
+  padding: 2px 2px 12px;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .sorts button {
-  padding: 5px 12px;
-  font-size: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  transition: color 0.18s ease;
+}
+
+.sorts button.on {
+  color: #fff;
+  font-weight: 600;
+}
+
+.dot {
+  color: var(--line-strong);
 }
 
 .count {
   margin-left: auto;
-  color: #6f6f78;
-  font-size: 12px;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  gap: 14px 12px;
 }
 
-.card h2 {
-  margin: 8px 0 2px;
-  font-size: 14px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.card {
+  min-width: 0;
+  cursor: pointer;
 }
 
 .cover {
   position: relative;
-  aspect-ratio: 3 / 4;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   overflow: hidden;
-  background: linear-gradient(160deg, #2b2b33, #17171b);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.22s ease;
+}
+
+.card:active .cover {
+  transform: scale(0.975);
+}
+
+.shade {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 46%;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.72));
+}
+
+.badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.heat {
+  position: absolute;
+  left: 9px;
+  bottom: 8px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
 }
 
-.cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.heat svg {
+  width: 12px;
+  height: 12px;
+  fill: var(--gold);
 }
 
-.initial {
-  font-size: 34px;
-  color: #4a4a55;
-}
-
-.meta {
-  margin: 0;
-  color: #8a8a92;
-  font-size: 12px;
+.title {
+  margin-top: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.heat {
-  margin: 4px 0 0;
-  color: #6f6f78;
-  font-size: 12px;
+.sub {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.error,
-.empty,
-.end {
+.cover-ph {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-m);
+}
+
+.line {
+  height: 12px;
+  margin-top: 9px;
+  border-radius: 6px;
+}
+
+.state {
+  padding: 40px 0;
   text-align: center;
-  color: #8a8a92;
+  color: var(--muted);
   font-size: 13px;
-  padding: 20px 0;
+}
+
+.retry {
+  margin-left: 8px;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.empty {
+  padding: 64px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.empty-icon {
+  font-size: 34px;
+  opacity: 0.7;
 }
 
 .more {
+  display: block;
   width: 100%;
+  height: 44px;
   margin-top: 20px;
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid #2e2e34;
-  background: transparent;
-  color: #cfcfd6;
-  font-size: 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.end {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
 }
 </style>

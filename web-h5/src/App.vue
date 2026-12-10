@@ -1,29 +1,119 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from './stores/auth'
+
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+
+// 详情与播放是全屏沉浸式，不显示底栏
+const showTabBar = computed(() => route.path === '/' || route.path === '/me')
+
+function go(path: string) {
+  if (route.path === path) return
+  void router.push(path)
+}
+
+function goLogin() {
+  void router.push({ path: '/login', query: { redirect: route.fullPath } })
+}
+</script>
+
 <template>
   <div class="app">
-    <router-view />
+    <div class="screen" :class="{ 'with-tab': showTabBar }">
+      <router-view />
+    </div>
+
+    <nav v-if="showTabBar" class="tabbar">
+      <button class="tab" :class="{ on: route.path === '/' }" @click="go('/')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M3 10.4 12 3l9 7.4V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"
+            fill="currentColor"
+          />
+        </svg>
+        <span>首页</span>
+      </button>
+
+      <button class="tab" :class="{ on: route.path === '/me' }" @click="auth.loggedIn ? go('/me') : goLogin()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8.5" r="4" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <path d="M4.5 20c1.4-3.8 4-5.6 7.5-5.6s6.1 1.8 7.5 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span>我的</span>
+      </button>
+    </nav>
   </div>
 </template>
 
-<style>
-html,
-body {
-  margin: 0;
-  background: #0f0f12;
-  color: #f5f5f7;
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-button {
-  font-family: inherit;
-  cursor: pointer;
-}
-
-/* 手机竖屏优先，桌面居中限宽，App 内是 WebView */
+<style scoped>
 .app {
-  max-width: 480px;
-  margin: 0 auto;
   min-height: 100vh;
-  background: #0f0f12;
+  background: var(--bg);
+  display: flex;
+  justify-content: center;
+}
+
+.screen {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  background: var(--bg);
+  position: relative;
+  overflow-x: hidden;
+}
+
+.screen.with-tab {
+  padding-bottom: calc(64px + var(--safe-bottom));
+}
+
+@media (min-width: 520px) {
+  .app {
+    background: #000;
+  }
+
+  .screen {
+    box-shadow: 0 0 0 1px var(--line);
+  }
+}
+
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding-bottom: var(--safe-bottom);
+  background: rgba(10, 10, 12, 0.86);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid var(--line);
+}
+
+.tab {
+  flex: 0 0 96px;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  transition: color 0.18s ease;
+}
+
+.tab svg {
+  width: 23px;
+  height: 23px;
+}
+
+.tab.on {
+  color: #fff;
 }
 </style>
