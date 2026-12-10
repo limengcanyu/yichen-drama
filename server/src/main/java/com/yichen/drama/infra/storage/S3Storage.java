@@ -1,0 +1,112 @@
+package com.yichen.drama.infra.storage;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
+
+import java.time.Duration;
+
+/** S3 协议实现：RustFS 本地、OSS/COS 线上共用，差异只在配置。 */
+public class S3Storage implements ObjectStorage {
+
+    private static final Logger log = LoggerFactory.getLogger(S3Storage.class);
+    private static final Duration MAX_TTL = Duration.ofDays(7);
+
+    private final S3Client s3Client;
+    private final S3Presigner presigner;
+    private final StorageProperties props;
+
+    public S3Storage(S3Client s3Client, S3Presigner presigner, StorageProperties props) {
+        this.s3Client = s3Client;
+        this.presigner = presigner;
+        this.props = props;
+    }
+
+    @Override
+    public String presignPut(String key, String contentType, Duration ttl) {
+        checkTtl(ttl);
+        try {
+            PutObjectRequest request = PutObjectRequest.builder()
+                    .bucket(props.getBucket())
+                    .key(key)
+                    .contentType(contentType)
+                    .build();
+            return presigner.presignPutObject(PutObjectPresignRequest.builder()
+                            .signatureDuration(ttl)
+                            .putObjectRequest(request)
+                            .build())
+                    .url().toString();
+        } catch (RuntimeException e) {
+            throw new StorageException("presign put failed, key=" + key, e);
+        }
+    }
+
+    @Override
+    public String presignGet(String key, Duration ttl) {
+        checkTtl(ttl);
+        try {
+            return presigner.presignGetObject(GetObjectPresignRequest.builder()
+                            .signatureDuration(ttl)
+                            .getObjectRequest(b -> b.bucket(props.getBucket()).key(key))
+                            .build())
+                    .url().toString();
+        } catch (RuntimeException e) {
+            throw new StorageException("presign get failed, key=" + key, e);
+        }
+    }
+
+    @Override
+    public boolean exists(String key) {
+        try {
+            s3Client.headObject(headRequest(key));
+            return true;
+        } catch (NoSuchKeyException e) {
+            return false;
+        } catch (S3Exception e) {
+            if (e.statusCode() == 404) {
+                return false;
+            }
+            throw new StorageException("head object failed, key=" + key, e);
+        }
+    }
+
+    @Override
+    public long size(String key) {
+        try {
+            return s3Client.headObject(headRequest(key)).contentLength();
+        } catch (S3Exception e) {
+            throw new StorageException("head object failed, key=" + key, e);
+        }
+    }
+
+    @Override
+    public void delete(String key) {
+        try {
+            s3Client.deleteObject(DeleteObjectRequest.builder()
+                    .bucket(props.getBucket())
+                    .key(key)
+                    .build());
+        } catch (S3Exception e) {
+            log.warn("delete object failed, key={}", key, e);
+            throw new StorageException("delete object failed, key=" + key, e);
+        }
+    }
+
+    private HeadObjectRequest headRequest(String key) {
+        return HeadObjectRequest.builder().bucket(props.getBucket()).key(key).build();
+    }
+
+    private void checkTtl(Duration ttl) {
+        if (ttl == null || ttl.isZero() || ttl.isNegative() || ttl.compareTo(MAX_TTL) > 0) {
+            throw new IllegalArgumentException("ttl must be within (0, 7d], got " + ttl);
+        }
+    }
+}

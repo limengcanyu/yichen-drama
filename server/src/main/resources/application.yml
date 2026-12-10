@@ -55,3 +55,11 @@ management:
 yichen:
   drama:
     version: @project.version@
+    storage:
+      endpoint: ${STORAGE_ENDPOINT:http://127.0.0.1:19000}
+      region: ${STORAGE_REGION:us-east-1}
+      access-key: ${STORAGE_ACCESS_KEY:ycadmin}
+      secret-key: ${STORAGE_SECRET_KEY:yichen-drama-dev-secret}
+      bucket: ${STORAGE_BUCKET:yichen-drama-media}
+      path-style: true
+      auto-create-bucket: false

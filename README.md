@@ -64,6 +64,8 @@ cd ../web-h5 && npm i && npm run dev                        # H5 :5173，后台 
 
 ## 当前进度
 
-**P0 已通过验收**：三工程骨架就位；本地三件套健康；Flyway 自动建出 `app_user`；`/api/v1/system/info` 返回统一响应体并带 traceId；`/actuator/health` UP；4 个用例全绿；CI 已配置。
+**P0 已通过验收**：三工程骨架就位；本地三件套健康；Flyway 自动建出 `app_user`；`/api/v1/system/info` 返回统一响应体并带 traceId；`/actuator/health` UP；CI 已配置。
 
-下一步 P1（媒体管线）：先落 `ObjectStorage` 接口 + AWS SDK v2 预签名 PUT，再搭 FFmpeg 转码 Worker。
+**P1-01 对象存储已完成**（待你验收）：`ObjectStorage` 接口 + AWS SDK v2 实现；预签名 PUT/GET；key 生成收敛到 `StorageKey`。真实 RustFS 上跑通「签 PUT → 上传 → head → 签 GET → 读回 → 删除」，并验证 Content-Type 与签名绑定。
+
+下一步 P1-02：转码任务表 + Worker 抢占 + FFmpeg 输出多码率 HLS。

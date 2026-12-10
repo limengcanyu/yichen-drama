@@ -16,3 +16,5 @@ yichen:
     storage:
       endpoint: ${STORAGE_ENDPOINT:http://127.0.0.1:19000}
       bucket: ${STORAGE_BUCKET:yichen-drama-media-dev}
+      # 本地免手动建桶；线上必须为 false
+      auto-create-bucket: true
