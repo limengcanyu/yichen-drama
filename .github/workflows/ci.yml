@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  server:
+    name: server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: 编译 + 单测
+        working-directory: server
+        run: ./mvnw -B -ntp verify
+
+  web:
+    name: web-${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ web-h5, web-admin ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 检查依赖锁文件
+        id: guard
+        run: |
+          if [ -f "${{ matrix.app }}/package-lock.json" ]; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::未找到 ${{ matrix.app }}/package-lock.json，跳过前端构建（首次 npm install 后生效）"
+          fi
+
+      - name: 安装依赖并构建
+        if: steps.guard.outputs.ready == 'yes'
+        working-directory: ${{ matrix.app }}
+        run: npm ci && npm run build

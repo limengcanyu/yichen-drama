@@ -1,0 +1,29 @@
+# 构建产物
+target/
+dist/
+*.jar
+
+# 依赖
+node_modules/
+
+# 本地环境与密钥
+.env
+.env.local
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 系统与日志
+.DS_Store
+*.log
+logs/
+
+# 测试素材（用脚本下载，不入库）
+fixtures/
+*.mp4
+*.m3u8
+*.ts
