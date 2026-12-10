@@ -63,10 +63,15 @@
 | `meWithoutToken` / `refreshTokenCannotCallMe` | 集成（需 MySQL+Redis） | 未登录 401/20001；refresh 冒充 access 被拒 | `AuthFlowIntegrationTest` |
 | `wrongCodeThenReuse` / `bannedUser` / `logoutRevokesRefresh` / `invalidPhone` | 集成（需 MySQL+Redis） | 错码 20003、封禁 403/20004、退出撤销 refresh、手机号 10001 | `AuthFlowIntegrationTest` |
 
+| `dramaChecks` / `episodeChecks` | 单元 | 剧不存在/草稿/下线同码 30001；集不存在 30003、下架 30004、未就绪 50001 | `PlayAccessServiceTest` |
+| `freeEpisodeUnlocked` / `paidEpisodeLocked` / `paidEpisodeUnlockedByPolicy` / `uidPassedToPolicy` | 单元 | 免费集放行、付费集锁定带价、P4 策略放行、uid 透传 | `PlayAccessServiceTest` |
+| `paidEpisode_shouldRequireLoginWhenAnonymous` / `paidEpisode_shouldReportLockedWhenLoggedIn` | 集成（需 MySQL） | 付费集匿名 401/20001；已登录 200+locked 且无任何凭证 | `PlayGatewayIntegrationTest` |
+| `episodeStateChecks` / `readyEpisodeWithoutMaster` | 集成（需 MySQL） | 30003 / 30004 / 50001（待转码与产物缺失） | `PlayGatewayIntegrationTest` |
+
 ## 执行结果
 
 ```
-默认：    Tests run: 82, Failures: 0, Errors: 0, Skipped: 30
+默认：    Tests run: 91, Failures: 0, Errors: 0, Skipped: 33
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -75,9 +80,17 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 内容查询：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ContentQueryIntegrationTest）
 验证码：  Tests run: 5,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.redis=true -Dtest=SmsCodeServiceIntegrationTest）
 登录链路：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.auth=true -Dtest=AuthFlowIntegrationTest）
+播放鉴权：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.play=true -Dtest=PlayGatewayIntegrationTest）
+四组同跑：Tests run: 91, Failures: 0, Errors: 0, Skipped: 4   （play+db+auth+redis 门控齐开）
 ```
 
 集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。
+
+**注意**：`ContentQueryIntegrationTest` 断言的是全表总数，会清空 `category`/`drama`/`episode`。手工演示数据用 `scripts/seed_demo.sql` 重灌：
+
+```
+docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 yichen_drama < scripts/seed_demo.sql
+```
 
 ## 已知未覆盖项
 

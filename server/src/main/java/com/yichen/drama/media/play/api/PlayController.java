@@ -4,8 +4,10 @@ import com.yichen.drama.common.api.Result;
 import com.yichen.drama.common.error.BizException;
 import com.yichen.drama.common.error.ErrorCode;
 import com.yichen.drama.infra.storage.ObjectStorage;
+import com.yichen.drama.common.auth.UserContext;
 import com.yichen.drama.infra.storage.StorageKey;
 import com.yichen.drama.media.domain.Profile;
+import com.yichen.drama.media.play.service.PlayAccessService;
 import com.yichen.drama.media.play.service.PlayTokenService;
 import com.yichen.drama.media.play.service.PlaylistRewriter;
 import org.slf4j.Logger;
@@ -43,16 +45,33 @@ public class PlayController {
 
     private final ObjectStorage storage;
     private final PlayTokenService tokens;
+    private final PlayAccessService access;
 
-    public PlayController(ObjectStorage storage, PlayTokenService tokens) {
+    public PlayController(ObjectStorage storage, PlayTokenService tokens, PlayAccessService access) {
         this.storage = storage;
         this.tokens = tokens;
+        this.access = access;
     }
 
+    /**
+     * 免费集匿名可播；付费集必须登录，未解锁时只回报锁定与价格，不签发凭证。
+     */
     @GetMapping("/{dramaId}/episodes/{episodeNo}")
     public Result<PlayInfoResp> info(@PathVariable long dramaId, @PathVariable int episodeNo) {
+        Long uid = UserContext.uid();
+        PlayAccessService.PlayAccess checked = access.check(dramaId, episodeNo, uid);
+
+        if (checked.locked()) {
+            if (uid == null) {
+                throw new BizException(ErrorCode.UNAUTHORIZED);
+            }
+            return Result.ok(new PlayInfoResp(dramaId, episodeNo, true, checked.coinPrice(),
+                    null, null, null, java.util.List.of()));
+        }
+
         String masterKey = StorageKey.hlsMaster(dramaId, episodeNo);
         if (!storage.exists(masterKey)) {
+            // 集状态已就绪但产物缺失，多半是转码上传中断，按处理中对外
             throw new BizException(ErrorCode.TRANSCODING);
         }
         String master = readText(masterKey);
@@ -60,7 +79,7 @@ public class PlayController {
         String base = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
         String masterUrl = base + "/api/v1/play/hls/" + dramaId + "/" + episodeNo
                 + "/master.m3u8?token=" + token.value();
-        return Result.ok(new PlayInfoResp(dramaId, episodeNo, masterUrl, token.value(),
+        return Result.ok(new PlayInfoResp(dramaId, episodeNo, false, 0L, masterUrl, token.value(),
                 token.expiresAt().toEpochMilli(), PlaylistRewriter.parseProfiles(master)));
     }
 

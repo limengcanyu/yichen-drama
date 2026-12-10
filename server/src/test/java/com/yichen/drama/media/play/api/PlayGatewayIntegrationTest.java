@@ -2,19 +2,26 @@ package com.yichen.drama.media.play.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yichen.drama.auth.domain.JwtProvider;
 import com.yichen.drama.infra.ffmpeg.FfmpegExecutor;
 import com.yichen.drama.infra.storage.ObjectStorage;
 import com.yichen.drama.infra.storage.StorageKey;
 import com.yichen.drama.media.config.TranscodeProperties;
 import com.yichen.drama.media.service.HlsTranscoder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.nio.file.Files;
@@ -30,6 +37,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * ./mvnw test -Dyc.it.play=true -Dtest=PlayGatewayIntegrationTest
  * 前置：compose 的 RustFS 在跑、本机有 ffmpeg。
  * 用真实端口跑：切片是流式响应，MockMvc 拿不到异步写出的字节。
+ * 剧号用 9401，避开本地演示数据 9301。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "yichen.drama.transcode.enabled=false",
@@ -41,8 +49,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @EnabledIfSystemProperty(named = "yc.it.play", matches = "true")
 class PlayGatewayIntegrationTest {
 
-    private static final long DRAMA_ID = 9301;
+    private static final long DRAMA_ID = 9401;
     private static final int EPISODE_NO = 1;
+    private static final long VIEWER_UID = 9401001L;
 
     @Autowired
     private TestRestTemplate http;
@@ -56,10 +65,37 @@ class PlayGatewayIntegrationTest {
     @Autowired
     private TranscodeProperties transcodeProps;
 
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private JwtProvider jwtProvider;
+
     private final ObjectMapper json = new ObjectMapper();
 
+    @BeforeEach
+    void seedContent() {
+        cleanContent();
+        jdbc.update("""
+                INSERT INTO drama (id, title, slug, total_episodes, status, published_at)
+                VALUES (?, '播放联调剧', 'it-play', 5, 1, NOW(3))
+                """, DRAMA_ID);
+        // 1 免费可播、2 付费可播、3 免费但产物缺失、4 待转码、5 已下架
+        jdbc.update("""
+                INSERT INTO episode (drama_id, no, free, coin_price, status)
+                VALUES (?, 1, 1, 0, 1), (?, 2, 0, 30, 1), (?, 3, 1, 0, 1),
+                       (?, 4, 1, 0, 0), (?, 5, 1, 0, 3)
+                """, DRAMA_ID, DRAMA_ID, DRAMA_ID, DRAMA_ID, DRAMA_ID);
+    }
+
+    @AfterEach
+    void cleanContent() {
+        jdbc.update("DELETE FROM episode WHERE drama_id = ?", DRAMA_ID);
+        jdbc.update("DELETE FROM drama WHERE id = ?", DRAMA_ID);
+    }
+
     @Test
-    @DisplayName("取播放信息 → 拉 master → 拉单档清单 → 拉首个切片，四步都通")
+    @DisplayName("免费集匿名可播：取播放信息 → 拉 master → 单档清单 → 首个切片，四步都通")
     void playChain_shouldServeRewrittenPlaylistsAndSegments() throws Exception {
         assumeTrue(FfmpegExecutor.available(transcodeProps.getFfmpegPath()), "ffmpeg 不可用，跳过");
         prepareEpisode();
@@ -69,6 +105,7 @@ class PlayGatewayIntegrationTest {
         assertThat(info.getStatusCode()).isEqualTo(HttpStatus.OK);
 
         JsonNode data = json.readTree(info.getBody()).get("data");
+        assertThat(data.get("locked").asBoolean()).isFalse();
         String masterUrl = data.get("masterUrl").asText();
         String token = data.get("token").asText();
         assertThat(data.get("profiles").get(0).asText()).isEqualTo("360p");
@@ -98,6 +135,62 @@ class PlayGatewayIntegrationTest {
     }
 
     @Test
+    @DisplayName("付费集匿名：401 + 20001，前端据此跳登录")
+    void paidEpisode_shouldRequireLoginWhenAnonymous() throws Exception {
+        ResponseEntity<String> resp = http.getForEntity(
+                "/api/v1/play/{dramaId}/episodes/{episodeNo}", String.class, DRAMA_ID, 2);
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(json.readTree(resp.getBody()).get("code").asInt()).isEqualTo(20001);
+    }
+
+    @Test
+    @DisplayName("付费集已登录未解锁：200 + locked，带价格但拿不到任何凭证")
+    void paidEpisode_shouldReportLockedWhenLoggedIn() throws Exception {
+        ResponseEntity<String> resp = withToken(
+                "/api/v1/play/" + DRAMA_ID + "/episodes/2", jwtProvider.issueAccess(VIEWER_UID).value());
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode data = json.readTree(resp.getBody()).get("data");
+        assertThat(data.get("locked").asBoolean()).isTrue();
+        assertThat(data.get("coinPrice").asLong()).isEqualTo(30L);
+        // non_null 序列化下 null 字段直接不出现，前端拿到的是「没有这个键」
+        assertThat(data.hasNonNull("masterUrl")).isFalse();
+        assertThat(data.hasNonNull("token")).isFalse();
+        assertThat(data.hasNonNull("expiresAt")).isFalse();
+        assertThat(data.get("profiles")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("集号不存在 30003，已下架 30004，待转码 50001")
+    void episodeStateChecks() throws Exception {
+        ResponseEntity<String> missing = http.getForEntity(
+                "/api/v1/play/{dramaId}/episodes/{episodeNo}", String.class, DRAMA_ID, 99);
+        assertThat(missing.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(json.readTree(missing.getBody()).get("code").asInt()).isEqualTo(30003);
+
+        ResponseEntity<String> offline = http.getForEntity(
+                "/api/v1/play/{dramaId}/episodes/{episodeNo}", String.class, DRAMA_ID, 5);
+        assertThat(offline.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(json.readTree(offline.getBody()).get("code").asInt()).isEqualTo(30004);
+
+        ResponseEntity<String> pending = http.getForEntity(
+                "/api/v1/play/{dramaId}/episodes/{episodeNo}", String.class, DRAMA_ID, 4);
+        assertThat(pending.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(json.readTree(pending.getBody()).get("code").asInt()).isEqualTo(50001);
+    }
+
+    @Test
+    @DisplayName("集标记可播但产物缺失，仍按处理中返回 50001")
+    void readyEpisodeWithoutMaster() throws Exception {
+        ResponseEntity<String> resp = http.getForEntity(
+                "/api/v1/play/{dramaId}/episodes/{episodeNo}", String.class, DRAMA_ID, 3);
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(json.readTree(resp.getBody()).get("code").asInt()).isEqualTo(50001);
+    }
+
+    @Test
     @DisplayName("token 失效、换集、篡改一律 403，且错误码为 50003")
     void gateway_shouldRejectBadToken() throws Exception {
         ResponseEntity<String> forged = http.getForEntity(
@@ -118,14 +211,10 @@ class PlayGatewayIntegrationTest {
         assertThat(json.readTree(wrongEpisode.getBody()).get("code").asInt()).isEqualTo(50003);
     }
 
-    @Test
-    @DisplayName("未转码的集返回 50001 处理中")
-    void info_shouldReportTranscodingWhenMasterMissing() throws Exception {
-        ResponseEntity<String> resp = http.getForEntity(
-                "/api/v1/play/{dramaId}/episodes/{episodeNo}", String.class, DRAMA_ID, 99);
-
-        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(json.readTree(resp.getBody()).get("code").asInt()).isEqualTo(50001);
+    private ResponseEntity<String> withToken(String path, String accessToken) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(accessToken);
+        return http.exchange(path, HttpMethod.GET, new HttpEntity<>(headers), String.class);
     }
 
     private void prepareEpisode() throws Exception {

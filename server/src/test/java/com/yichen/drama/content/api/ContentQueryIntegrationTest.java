@@ -43,9 +43,11 @@ class ContentQueryIntegrationTest {
 
     @BeforeEach
     void seed() {
-        jdbc.update("DELETE FROM episode WHERE drama_id IN (?,?,?)", DRAMA_ONLINE_A, DRAMA_ONLINE_B, DRAMA_DRAFT);
-        jdbc.update("DELETE FROM drama WHERE id IN (?,?,?)", DRAMA_ONLINE_A, DRAMA_ONLINE_B, DRAMA_DRAFT);
-        jdbc.update("DELETE FROM category WHERE name IN ('逆袭','都市')");
+        // 内容接口是「全表可见」的，断言总数就必须独占这三张表；
+        // 手工演示数据放在 scripts/seed_demo.sql，跑完测试重新灌一次即可。
+        jdbc.update("DELETE FROM episode");
+        jdbc.update("DELETE FROM drama");
+        jdbc.update("DELETE FROM category");
 
         jdbc.update("INSERT INTO category (name, sort, status) VALUES ('逆袭', 1, 1), ('都市', 2, 1)");
 
@@ -67,9 +69,9 @@ class ContentQueryIntegrationTest {
     @AfterEach
     void cleanup() {
         // 别把测试数据留在本地开发库里
-        jdbc.update("DELETE FROM episode WHERE drama_id IN (?,?,?)", DRAMA_ONLINE_A, DRAMA_ONLINE_B, DRAMA_DRAFT);
-        jdbc.update("DELETE FROM drama WHERE id IN (?,?,?)", DRAMA_ONLINE_A, DRAMA_ONLINE_B, DRAMA_DRAFT);
-        jdbc.update("DELETE FROM category WHERE name IN ('逆袭','都市')");
+        jdbc.update("DELETE FROM episode");
+        jdbc.update("DELETE FROM drama");
+        jdbc.update("DELETE FROM category");
     }
 
     @Test
@@ -120,7 +122,9 @@ class ContentQueryIntegrationTest {
         assertThat(episodes).hasSize(2);
         assertThat(episodes.get(0).get("no").asInt()).isEqualTo(1);
         assertThat(episodes.get(0).get("free").asBoolean()).isTrue();
+        assertThat(episodes.get(0).get("locked").asBoolean()).isFalse();
         assertThat(episodes.get(1).get("coinPrice").asLong()).isEqualTo(30L);
+        assertThat(episodes.get(1).get("locked").asBoolean()).isTrue();
     }
 
     @Test

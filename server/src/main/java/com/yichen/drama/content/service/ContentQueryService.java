@@ -109,13 +109,16 @@ public class ContentQueryService {
     }
 
     private EpisodeResp toEpisode(EpisodeEntity episode) {
+        boolean free = episode.getFree() != null && episode.getFree() == 1;
         return new EpisodeResp(
                 episode.getId(),
                 episode.getNo(),
                 episode.getTitle(),
                 episode.getDurationSec() == null ? 0 : episode.getDurationSec(),
-                episode.getFree() != null && episode.getFree() == 1,
-                episode.getCoinPrice() == null ? 0L : episode.getCoinPrice());
+                free,
+                episode.getCoinPrice() == null ? 0L : episode.getCoinPrice(),
+                // P4 接解锁记录后改为按 uid 判断，前端已按这个字段渲染锁
+                !free);
     }
 
     /** 封面缺失或签名失败都不该让列表 500：降级为 null，前端放占位图。 */
