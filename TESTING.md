@@ -46,16 +46,22 @@
 | `playChain_shouldServeRewrittenPlaylistsAndSegments` | 集成（需 RustFS + ffmpeg） | 播放信息 → master → index → 首个切片逐层 200 | `PlayGatewayIntegrationTest` |
 | `gateway_shouldRejectBadToken` | 集成（需 RustFS + ffmpeg） | 伪造/换集 token 返回 403 + 50003 | `PlayGatewayIntegrationTest` |
 | `info_shouldReportTranscodingWhenMasterMissing` | 集成 | 未转码返回 409 + 50001 | `PlayGatewayIntegrationTest` |
+| `of_shouldKeepValidInput` / `of_shouldClampOutOfRange` / `of_shouldFallbackUnknownSort` | 单元 | 分页夹取与排序白名单 | `PageParamsTest` |
+| `categories_shouldOrderBySort` | 集成（需 MySQL） | 分类按 sort 升序 | `ContentQueryIntegrationTest` |
+| `listDramas_shouldHideDraftAndSortByHot` / `listDramas_shouldSortByPublishedAt` / `listDramas_shouldClampSize` | 集成（需 MySQL） | 只出上线剧、hot/new 排序、size 夹取 | `ContentQueryIntegrationTest` |
+| `dramaDetail_shouldOnlyExposeReadyEpisodes` | 集成（需 MySQL） | 详情只含可播集 | `ContentQueryIntegrationTest` |
+| `dramaDetail_shouldHideDraft` / `dramaDetail_shouldReturn30001ForMissing` | 集成（需 MySQL） | 草稿与不存在同码 30001 | `ContentQueryIntegrationTest` |
 
 ## 执行结果
 
 ```
-默认：    Tests run: 43, Failures: 0, Errors: 0, Skipped: 11
+默认：    Tests run: 53, Failures: 0, Errors: 0, Skipped: 18
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
 Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker=true）
 播放链路：Tests run: 3,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.play=true）
+内容查询：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ContentQueryIntegrationTest）
 ```
 
 集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。
@@ -64,7 +70,7 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 
 | 项 | 原因 | 计划 |
 | --- | --- | --- |
-| Flyway 迁移脚本正确性 | 仍为手工验证（`app_user`、`transcode_task` 均已建出） | 需要时改用 Testcontainers 自动化 |
+| Flyway 迁移脚本正确性 | 手工验证（V1~V3 均已建出） | 需要时改用 Testcontainers 做「空库全量迁移」 |
 | ffmpeg 进程超时/强杀分支 | 需构造卡死进程，成本高 | 视故障复盘决定 |
 | 真实 OSS/COS | 只有本地 RustFS | 上线前用预发桶跑一遍 |
 | 全局异常兜底分支（未知异常） | 需构造触发 500 的场景 | P1 |

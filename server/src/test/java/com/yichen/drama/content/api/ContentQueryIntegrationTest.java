@@ -1,0 +1,151 @@
+package com.yichen.drama.content.api;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * 内容查询打到真 MySQL（默认不跑）：
+ * ./mvnw test -Dyc.it.db=true -Dtest=ContentQueryIntegrationTest
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "yichen.drama.transcode.enabled=false",
+        "yichen.drama.storage.auto-create-bucket=false"
+})
+@ActiveProfiles("local")
+@EnabledIfSystemProperty(named = "yc.it.db", matches = "true")
+class ContentQueryIntegrationTest {
+
+    private static final long DRAMA_ONLINE_A = 7001;
+    private static final long DRAMA_ONLINE_B = 7002;
+    private static final long DRAMA_DRAFT = 7003;
+
+    @Autowired
+    private TestRestTemplate http;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private final ObjectMapper json = new ObjectMapper();
+
+    @BeforeEach
+    void seed() {
+        jdbc.update("DELETE FROM episode WHERE drama_id IN (?,?,?)", DRAMA_ONLINE_A, DRAMA_ONLINE_B, DRAMA_DRAFT);
+        jdbc.update("DELETE FROM drama WHERE id IN (?,?,?)", DRAMA_ONLINE_A, DRAMA_ONLINE_B, DRAMA_DRAFT);
+        jdbc.update("DELETE FROM category WHERE name IN ('逆袭','都市')");
+
+        jdbc.update("INSERT INTO category (name, sort, status) VALUES ('逆袭', 1, 1), ('都市', 2, 1)");
+
+        jdbc.update("""
+                INSERT INTO drama (id, title, slug, subtitle, total_episodes, heat, hot_score, status, published_at)
+                VALUES (?, '热剧A', 'it-a', '副标题A', 3, 900, 100, 1, '2026-12-01 10:00:00'),
+                       (?, '热剧B', 'it-b', '副标题B', 2, 300, 50, 1, '2026-12-05 10:00:00'),
+                       (?, '草稿C', 'it-c', '未上线', 1, 0, 0, 0, NULL)
+                """, DRAMA_ONLINE_A, DRAMA_ONLINE_B, DRAMA_DRAFT);
+
+        jdbc.update("""
+                INSERT INTO episode (drama_id, no, title, duration_sec, free, coin_price, status)
+                VALUES (?, 1, '第一集', 90, 1, 0, 1),
+                       (?, 2, '第二集', 95, 0, 30, 1),
+                       (?, 3, '第三集', 88, 0, 30, 0)
+                """, DRAMA_ONLINE_A, DRAMA_ONLINE_A, DRAMA_ONLINE_A);
+    }
+
+    @AfterEach
+    void cleanup() {
+        // 别把测试数据留在本地开发库里
+        jdbc.update("DELETE FROM episode WHERE drama_id IN (?,?,?)", DRAMA_ONLINE_A, DRAMA_ONLINE_B, DRAMA_DRAFT);
+        jdbc.update("DELETE FROM drama WHERE id IN (?,?,?)", DRAMA_ONLINE_A, DRAMA_ONLINE_B, DRAMA_DRAFT);
+        jdbc.update("DELETE FROM category WHERE name IN ('逆袭','都市')");
+    }
+
+    @Test
+    @DisplayName("分类按 sort 升序返回")
+    void categories_shouldOrderBySort() throws Exception {
+        JsonNode data = okData("/api/v1/content/categories");
+
+        assertThat(data.isArray()).isTrue();
+        assertThat(data.get(0).get("name").asText()).isEqualTo("逆袭");
+        assertThat(data.get(1).get("name").asText()).isEqualTo("都市");
+    }
+
+    @Test
+    @DisplayName("列表只出上线的剧，默认按热度排序，分页统计正确")
+    void listDramas_shouldHideDraftAndSortByHot() throws Exception {
+        JsonNode data = okData("/api/v1/content/dramas");
+
+        assertThat(data.get("total").asLong()).isEqualTo(2);
+        assertThat(data.get("page").asInt()).isEqualTo(1);
+        assertThat(data.get("list").get(0).get("title").asText()).isEqualTo("热剧A");
+        assertThat(data.get("list").get(1).get("title").asText()).isEqualTo("热剧B");
+    }
+
+    @Test
+    @DisplayName("sort=new 按上线时间倒序，只影响顺序不影响数量")
+    void listDramas_shouldSortByPublishedAt() throws Exception {
+        JsonNode data = okData("/api/v1/content/dramas?sort=new");
+
+        assertThat(data.get("total").asLong()).isEqualTo(2);
+        assertThat(data.get("list").get(0).get("title").asText()).isEqualTo("热剧B");
+    }
+
+    @Test
+    @DisplayName("size 超限被夹到 50 并如实回显")
+    void listDramas_shouldClampSize() throws Exception {
+        JsonNode data = okData("/api/v1/content/dramas?size=1000");
+
+        assertThat(data.get("size").asInt()).isEqualTo(PageParams.MAX_SIZE);
+    }
+
+    @Test
+    @DisplayName("详情只返回可播的集，待转码的不出现")
+    void dramaDetail_shouldOnlyExposeReadyEpisodes() throws Exception {
+        JsonNode data = okData("/api/v1/content/dramas/" + DRAMA_ONLINE_A);
+
+        assertThat(data.get("title").asText()).isEqualTo("热剧A");
+        JsonNode episodes = data.get("episodes");
+        assertThat(episodes).hasSize(2);
+        assertThat(episodes.get(0).get("no").asInt()).isEqualTo(1);
+        assertThat(episodes.get(0).get("free").asBoolean()).isTrue();
+        assertThat(episodes.get(1).get("coinPrice").asLong()).isEqualTo(30L);
+    }
+
+    @Test
+    @DisplayName("草稿剧对公网等同不存在，返回 30001")
+    void dramaDetail_shouldHideDraft() throws Exception {
+        ResponseEntity<String> resp = http.getForEntity("/api/v1/content/dramas/" + DRAMA_DRAFT, String.class);
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(json.readTree(resp.getBody()).get("code").asInt()).isEqualTo(30001);
+    }
+
+    @Test
+    @DisplayName("不存在的剧同样 30001，不泄露是否存在")
+    void dramaDetail_shouldReturn30001ForMissing() throws Exception {
+        ResponseEntity<String> resp = http.getForEntity("/api/v1/content/dramas/99999999", String.class);
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(json.readTree(resp.getBody()).get("code").asInt()).isEqualTo(30001);
+    }
+
+    private JsonNode okData(String url) throws Exception {
+        ResponseEntity<String> resp = http.getForEntity(url, String.class);
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode body = json.readTree(resp.getBody());
+        assertThat(body.get("code").asInt()).isZero();
+        return body.get("data");
+    }
+}

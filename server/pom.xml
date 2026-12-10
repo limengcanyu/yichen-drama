@@ -45,6 +45,13 @@
             <version>${mybatis-plus.version}</version>
         </dependency>
 
+        <!-- MP 3.5.9 起分页插件独立到 mybatis-plus-jsqlparser，只引 starter 会缺 PaginationInnerInterceptor -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-jsqlparser</artifactId>
+            <version>${mybatis-plus.version}</version>
+        </dependency>
+
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>

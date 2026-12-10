@@ -1,0 +1,133 @@
+package com.yichen.drama.content.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yichen.drama.common.api.PageResult;
+import com.yichen.drama.common.error.BizException;
+import com.yichen.drama.common.error.ErrorCode;
+import com.yichen.drama.content.api.CategoryResp;
+import com.yichen.drama.content.api.DramaBriefResp;
+import com.yichen.drama.content.api.DramaDetailResp;
+import com.yichen.drama.content.api.EpisodeResp;
+import com.yichen.drama.content.api.PageParams;
+import com.yichen.drama.content.domain.ContentStatus;
+import com.yichen.drama.content.domain.DramaSort;
+import com.yichen.drama.content.entity.CategoryEntity;
+import com.yichen.drama.content.entity.DramaEntity;
+import com.yichen.drama.content.entity.EpisodeEntity;
+import com.yichen.drama.content.mapper.CategoryMapper;
+import com.yichen.drama.content.mapper.DramaMapper;
+import com.yichen.drama.content.mapper.EpisodeMapper;
+import com.yichen.drama.infra.storage.ObjectStorage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.util.List;
+
+/** 内容只读查询。写接口在后台模块，这里不碰状态变更。 */
+@Service
+public class ContentQueryService {
+
+    private static final Logger log = LoggerFactory.getLogger(ContentQueryService.class);
+
+    private static final Duration COVER_TTL = Duration.ofMinutes(15);
+
+    private final CategoryMapper categoryMapper;
+    private final DramaMapper dramaMapper;
+    private final EpisodeMapper episodeMapper;
+    private final ObjectStorage storage;
+
+    public ContentQueryService(CategoryMapper categoryMapper, DramaMapper dramaMapper,
+                               EpisodeMapper episodeMapper, ObjectStorage storage) {
+        this.categoryMapper = categoryMapper;
+        this.dramaMapper = dramaMapper;
+        this.episodeMapper = episodeMapper;
+        this.storage = storage;
+    }
+
+    public List<CategoryResp> listCategories() {
+        List<CategoryEntity> rows = categoryMapper.selectList(new LambdaQueryWrapper<CategoryEntity>()
+                .eq(CategoryEntity::getStatus, ContentStatus.CATEGORY_ENABLED)
+                .orderByAsc(CategoryEntity::getSort)
+                .orderByAsc(CategoryEntity::getId));
+        return rows.stream().map(c -> new CategoryResp(c.getId(), c.getName())).toList();
+    }
+
+    public PageResult<DramaBriefResp> listDramas(Long categoryId, PageParams params) {
+        LambdaQueryWrapper<DramaEntity> query = new LambdaQueryWrapper<DramaEntity>()
+                .eq(DramaEntity::getStatus, ContentStatus.DRAMA_ONLINE);
+        if (categoryId != null) {
+            query.eq(DramaEntity::getCategoryId, categoryId);
+        }
+        if (params.sort() == DramaSort.NEW) {
+            query.orderByDesc(DramaEntity::getPublishedAt);
+        } else {
+            query.orderByDesc(DramaEntity::getHotScore);
+        }
+        query.orderByDesc(DramaEntity::getId);
+
+        Page<DramaEntity> page = dramaMapper.selectPage(
+                Page.of(params.page(), params.size()), query);
+        List<DramaBriefResp> list = page.getRecords().stream().map(this::toBrief).toList();
+        return PageResult.of(list, page.getTotal(), params.page(), params.size());
+    }
+
+    public DramaDetailResp getDrama(long dramaId) {
+        DramaEntity drama = dramaMapper.selectById(dramaId);
+        // 下架与不存在对外同码，避免借此探测未发布的剧
+        if (drama == null || drama.getStatus() != ContentStatus.DRAMA_ONLINE) {
+            throw new BizException(ErrorCode.DRAMA_NOT_FOUND);
+        }
+        List<EpisodeEntity> episodes = episodeMapper.selectList(new LambdaQueryWrapper<EpisodeEntity>()
+                .eq(EpisodeEntity::getDramaId, dramaId)
+                .eq(EpisodeEntity::getStatus, ContentStatus.EPISODE_READY)
+                .orderByAsc(EpisodeEntity::getNo));
+
+        return new DramaDetailResp(
+                drama.getId(),
+                drama.getTitle(),
+                drama.getSlug(),
+                drama.getSubtitle(),
+                drama.getDescription(),
+                coverUrl(drama.getCoverKey()),
+                drama.getTotalEpisodes() == null ? 0 : drama.getTotalEpisodes(),
+                drama.getHeat() == null ? 0L : drama.getHeat(),
+                episodes.stream().map(this::toEpisode).toList());
+    }
+
+    private DramaBriefResp toBrief(DramaEntity drama) {
+        return new DramaBriefResp(
+                drama.getId(),
+                drama.getTitle(),
+                drama.getSlug(),
+                drama.getSubtitle(),
+                coverUrl(drama.getCoverKey()),
+                drama.getTotalEpisodes() == null ? 0 : drama.getTotalEpisodes(),
+                drama.getHeat() == null ? 0L : drama.getHeat());
+    }
+
+    private EpisodeResp toEpisode(EpisodeEntity episode) {
+        return new EpisodeResp(
+                episode.getId(),
+                episode.getNo(),
+                episode.getTitle(),
+                episode.getDurationSec() == null ? 0 : episode.getDurationSec(),
+                episode.getFree() != null && episode.getFree() == 1,
+                episode.getCoinPrice() == null ? 0L : episode.getCoinPrice());
+    }
+
+    /** 封面缺失或签名失败都不该让列表 500：降级为 null，前端放占位图。 */
+    private String coverUrl(String coverKey) {
+        if (coverKey == null || coverKey.isBlank()) {
+            return null;
+        }
+        try {
+            return storage.presignGet(coverKey, COVER_TTL);
+        } catch (RuntimeException e) {
+            log.warn("presign cover failed key={}", coverKey, e);
+            return null;
+        }
+    }
+}
