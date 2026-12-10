@@ -72,3 +72,7 @@ yichen:
       timeout: 10m
       max-retry: 3
       poll-interval-ms: 5000
+    play:
+      # 生产必须注入 YC_PLAY_SECRET，且不得与其它系统复用
+      secret: ${YC_PLAY_SECRET:dev-only-change-me}
+      token-ttl: 10m

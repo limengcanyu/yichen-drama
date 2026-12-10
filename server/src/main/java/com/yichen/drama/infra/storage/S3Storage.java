@@ -16,6 +16,7 @@ import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignReques
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -121,6 +122,18 @@ public class S3Storage implements ObjectStorage {
                     RequestBody.fromFile(file));
         } catch (RuntimeException e) {
             throw new StorageException("put object failed, key=" + key, e);
+        }
+    }
+
+    @Override
+    public InputStream getStream(String key) {
+        try {
+            return s3Client.getObject(GetObjectRequest.builder()
+                    .bucket(props.getBucket())
+                    .key(key)
+                    .build());
+        } catch (RuntimeException e) {
+            throw new StorageException("open stream failed, key=" + key, e);
         }
     }
 

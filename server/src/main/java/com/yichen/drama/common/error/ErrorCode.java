@@ -29,7 +29,8 @@ public enum ErrorCode {
     ORDER_ALREADY_PROCESSED(40003, "订单已处理", HttpStatus.CONFLICT),
 
     TRANSCODING(50001, "视频处理中，请稍后再试", HttpStatus.CONFLICT),
-    PLAY_URL_FAILED(50002, "播放地址获取失败", HttpStatus.INTERNAL_SERVER_ERROR);
+    PLAY_URL_FAILED(50002, "播放地址获取失败", HttpStatus.INTERNAL_SERVER_ERROR),
+    PLAY_TOKEN_INVALID(50003, "播放凭证已失效，请重新获取", HttpStatus.FORBIDDEN);
 
     private final int code;
     private final String message;

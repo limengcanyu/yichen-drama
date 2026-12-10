@@ -27,4 +27,7 @@ public interface ObjectStorage {
 
     /** 下载到本地文件，转码 Worker 取源片用。 */
     void download(String key, Path target);
+
+    /** 以流方式读取对象，播放网关转发切片用；调用方负责关闭。 */
+    java.io.InputStream getStream(String key);
 }

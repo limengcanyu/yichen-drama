@@ -22,3 +22,7 @@ yichen:
       # 本地只跑两档，整条链路几十秒跑完；线上配四档
       profiles: 360p,540p
       timeout: 5m
+    web:
+      cors:
+        # 放行 H5 与后台开发服务器；生产留空，由网关与 CDN 负责
+        allowed-origins: http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174

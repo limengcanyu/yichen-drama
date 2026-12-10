@@ -6,7 +6,8 @@
 
 - JDK 25 运行时，编译目标 release 21（与本机一致，CI 用 21）
 - 单测不依赖数据库与容器，`./mvnw test` 可直接跑
-- 集成测试用系统属性门控（`yc.it.storage` / `yc.it.transcode` / `yc.it.db` / `yc.it.worker`），CI 默认全部跳过
+- 集成测试用系统属性门控（`yc.it.storage` / `yc.it.transcode` / `yc.it.db` / `yc.it.worker` / `yc.it.play`），CI 默认全部跳过
+- 播放网关用例起真实端口（流式切片在 MockMvc 下取不到字节）
 - 本机 ffmpeg 由静态包安装于 `/usr/local/bin/ffmpeg`（v9.1，含 libx264 与 aac）
 
 ## 当前用例清单
@@ -38,15 +39,23 @@
 | `markFailed_shouldRequeueThenFail` | 集成（需 MySQL） | 重试回队列→次数用尽终结 | `TranscodeTaskClaimIntegrationTest` |
 | `markSuccess_shouldRemoveTaskFromQueue` | 集成（需 MySQL） | 成功后不再被抢占 | `TranscodeTaskClaimIntegrationTest` |
 | `worker_shouldTranscodeQueuedTask` | 集成（需 MySQL + RustFS + ffmpeg） | 落任务 → Worker 自动转码上传 → 置成功、临时文件清理 | `TranscodeWorkerIntegrationTest` |
+| `issueThenVerify_shouldPass` / `verify_shouldRejectWhenBindingMismatch` | 单元 | 播放凭证签发-校验、绑定剧目与集号 | `PlayTokenServiceTest` |
+| `verify_shouldRejectExpired` / `verify_shouldRejectTampered` / `verify_shouldRejectOtherSecret` | 单元 | 过期、篡改、换密钥一律拒绝 | `PlayTokenServiceTest` |
+| `rewriteMaster_shouldRewriteUrisOnly` / `rewriteMedia_shouldRewriteSegments` | 单元 | 清单只改 URI 行，标签原样 | `PlaylistRewriterTest` |
+| `parseProfiles_shouldFollowPlaylistOrder` / `rewrite_shouldTolerateEmpty` / `rewrite_shouldNotLeakStoragePath` | 单元 | 档位解析、空清单、不泄露存储地址 | `PlaylistRewriterTest` |
+| `playChain_shouldServeRewrittenPlaylistsAndSegments` | 集成（需 RustFS + ffmpeg） | 播放信息 → master → index → 首个切片逐层 200 | `PlayGatewayIntegrationTest` |
+| `gateway_shouldRejectBadToken` | 集成（需 RustFS + ffmpeg） | 伪造/换集 token 返回 403 + 50003 | `PlayGatewayIntegrationTest` |
+| `info_shouldReportTranscodingWhenMasterMissing` | 集成 | 未转码返回 409 + 50001 | `PlayGatewayIntegrationTest` |
 
 ## 执行结果
 
 ```
-默认：    Tests run: 30, Failures: 0, Errors: 0, Skipped: 8
+默认：    Tests run: 43, Failures: 0, Errors: 0, Skipped: 11
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
 Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker=true）
+播放链路：Tests run: 3,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.play=true）
 ```
 
 集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。
@@ -59,7 +68,8 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 | ffmpeg 进程超时/强杀分支 | 需构造卡死进程，成本高 | 视故障复盘决定 |
 | 真实 OSS/COS | 只有本地 RustFS | 上线前用预发桶跑一遍 |
 | 全局异常兜底分支（未知异常） | 需构造触发 500 的场景 | P1 |
-| 前端构建 | 依赖尚未 `npm install` | P2 前补齐 lock 文件，CI 自动接管 |
+| 前端 e2e | 目前靠手工在浏览器点一遍 | P2 引入 Playwright，覆盖起播与切档 |
+| 切片 Range 请求 | 单片 < 2MB，暂不需要 | 出现拖动卡顿时补 |
 | 大文件分片上传 | 本步只做单次 PUT | P6 前按需要补 |
 
 ## 手工验收记录（P0）
