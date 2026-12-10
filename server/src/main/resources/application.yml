@@ -25,6 +25,16 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true
 
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 4
+
   jackson:
     default-property-inclusion: non_null
     time-zone: Asia/Shanghai
@@ -76,3 +86,15 @@ yichen:
       # 生产必须注入 YC_PLAY_SECRET，且不得与其它系统复用
       secret: ${YC_PLAY_SECRET:dev-only-change-me}
       token-ttl: 10m
+    auth:
+      # 生产必须注入 YC_JWT_SECRET，至少 32 字节，短于 32 字节直接启动失败
+      jwt-secret: ${YC_JWT_SECRET:dev-only-jwt-secret-change-me-32bytes}
+      access-ttl: 15m
+      refresh-ttl: 30d
+      sms:
+        mock: ${YC_SMS_MOCK:true}
+        return-code: false
+        interval: 60s
+        daily-limit: 10
+        max-fail: 5
+        lock: 10m

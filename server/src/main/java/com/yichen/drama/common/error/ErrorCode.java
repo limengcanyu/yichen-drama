@@ -20,6 +20,7 @@ public enum ErrorCode {
     UNAUTHORIZED(20001, "请先登录", HttpStatus.UNAUTHORIZED),
     TOKEN_EXPIRED(20002, "登录已过期，请重新登录", HttpStatus.UNAUTHORIZED),
     SMS_CODE_INVALID(20003, "验证码不正确", HttpStatus.BAD_REQUEST),
+    ACCOUNT_BANNED(20004, "账号已被封禁", HttpStatus.FORBIDDEN),
 
     DRAMA_NOT_FOUND(30001, "剧集不存在", HttpStatus.NOT_FOUND),
     DRAMA_OFFLINE(30002, "剧集已下架", HttpStatus.CONFLICT),

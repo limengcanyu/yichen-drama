@@ -1,0 +1,135 @@
+package com.yichen.drama.auth.service;
+
+import com.yichen.drama.auth.config.AuthProperties;
+import com.yichen.drama.common.error.BizException;
+import com.yichen.drama.common.error.ErrorCode;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.data.redis.core.StringRedisTemplate;
+
+import java.time.Duration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * 验证码频控、一次性、失败锁定，打到本地真 Redis（默认不跑）：
+ * ./mvnw test -Dyc.it.redis=true -Dtest=SmsCodeServiceIntegrationTest
+ */
+@EnabledIfSystemProperty(named = "yc.it.redis", matches = "true")
+class SmsCodeServiceIntegrationTest {
+
+    private static final String PHONE = "13900009999";
+
+    private static LettuceConnectionFactory factory;
+    private static StringRedisTemplate redis;
+
+    private AuthProperties props;
+    private SmsCodeService service;
+
+    @BeforeAll
+    static void connect() {
+        int port = Integer.getInteger("yc.redis.port", 16379);
+        factory = new LettuceConnectionFactory(new RedisStandaloneConfiguration("127.0.0.1", port));
+        factory.afterPropertiesSet();
+        redis = new StringRedisTemplate(factory);
+    }
+
+    @AfterAll
+    static void close() {
+        if (factory != null) {
+            factory.destroy();
+        }
+    }
+
+    @AfterEach
+    void cleanKeys() {
+        redis.delete(java.util.List.of(
+                "yc:v1:sms:code:" + PHONE,
+                "yc:v1:sms:interval:" + PHONE,
+                "yc:v1:sms:fail:" + PHONE,
+                "yc:v1:sms:lock:" + PHONE));
+        redis.keys("yc:v1:sms:daily:" + PHONE + "*").forEach(redis::delete);
+    }
+
+    @Test
+    @DisplayName("发码后能校验通过，且只能用一次")
+    void issueThenVerifyOnce() {
+        String code = service().issue(PHONE);
+
+        assertThat(code).hasSize(6);
+        assertThatCode(() -> service().verify(PHONE, code)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> service().verify(PHONE, code))
+                .extracting(e -> ((BizException) e).errorCode())
+                .isEqualTo(ErrorCode.SMS_CODE_INVALID);
+    }
+
+    @Test
+    @DisplayName("同一号码 60 秒内不能重复发码")
+    void rateLimitedWithinInterval() {
+        SmsCodeService svc = service();
+        svc.issue(PHONE);
+
+        assertThatThrownBy(() -> svc.issue(PHONE))
+                .extracting(e -> ((BizException) e).errorCode())
+                .isEqualTo(ErrorCode.RATE_LIMITED);
+    }
+
+    @Test
+    @DisplayName("超过当日上限后拒绝发码")
+    void dailyLimit() {
+        SmsCodeService svc = service();
+        props.getSms().setDailyLimit(1);
+        svc.issue(PHONE);
+        // 把 60 秒频控键删掉，让第二枪只受日上限约束
+        redis.delete("yc:v1:sms:interval:" + PHONE);
+
+        assertThatThrownBy(() -> svc.issue(PHONE))
+                .extracting(e -> ((BizException) e).errorCode())
+                .isEqualTo(ErrorCode.RATE_LIMITED);
+    }
+
+    @Test
+    @DisplayName("连续错 5 次锁定，锁定期内正确验证码也不放行")
+    void lockAfterTooManyFailures() {
+        SmsCodeService svc = service();
+        String code = svc.issue(PHONE);
+
+        for (int i = 0; i < 4; i++) {
+            assertThatThrownBy(() -> svc.verify(PHONE, "000000"))
+                    .extracting(e -> ((BizException) e).errorCode())
+                    .isEqualTo(ErrorCode.SMS_CODE_INVALID);
+        }
+        assertThatThrownBy(() -> svc.verify(PHONE, "000000"))
+                .extracting(e -> ((BizException) e).errorCode())
+                .isEqualTo(ErrorCode.RATE_LIMITED);
+        assertThatThrownBy(() -> svc.verify(PHONE, code))
+                .extracting(e -> ((BizException) e).errorCode())
+                .isEqualTo(ErrorCode.RATE_LIMITED);
+    }
+
+    @Test
+    @DisplayName("没发过码直接校验按已失效处理")
+    void verifyWithoutIssue() {
+        assertThatThrownBy(() -> service().verify(PHONE, "123456"))
+                .extracting(e -> ((BizException) e).errorCode())
+                .isEqualTo(ErrorCode.SMS_CODE_INVALID);
+    }
+
+    private SmsCodeService service() {
+        if (service == null) {
+            props = new AuthProperties();
+            props.getSms().setMock(true);
+            props.getSms().setInterval(Duration.ofSeconds(60));
+            service = new SmsCodeService(redis, props);
+        }
+        return service;
+    }
+}

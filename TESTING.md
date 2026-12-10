@@ -52,16 +52,29 @@
 | `dramaDetail_shouldOnlyExposeReadyEpisodes` | 集成（需 MySQL） | 详情只含可播集 | `ContentQueryIntegrationTest` |
 | `dramaDetail_shouldHideDraft` / `dramaDetail_shouldReturn30001ForMissing` | 集成（需 MySQL） | 草稿与不存在同码 30001 | `ContentQueryIntegrationTest` |
 
+| `issueAccessThenParse` / `accessAndRefreshAreNotInterchangeable` | 单元 | 签发往返、access/refresh 不可互换 | `JwtProviderTest` |
+| `invalidTokensAreRejected` / `expiredToken` | 单元 | 篡改、换密钥、过期一律 20002；空令牌 20001 | `JwtProviderTest` |
+| `rejectShortSecret` / `acceptEnoughBytes` | 单元 | 密钥短于 32 字节启动失败（按 UTF-8 字节算） | `AuthConfigTest` |
+| `acceptValid` / `rejectInvalid` / `maskAndNickname` | 单元 | 手机号校验、脱敏、默认昵称 | `PhoneNumbersTest` |
+| `issueThenVerifyOnce` | 集成（需 Redis） | 验证码 6 位、校验后立即作废 | `SmsCodeServiceIntegrationTest` |
+| `rateLimitedWithinInterval` / `dailyLimit` | 集成（需 Redis） | 60 秒频控与日上限 | `SmsCodeServiceIntegrationTest` |
+| `lockAfterTooManyFailures` / `verifyWithoutIssue` | 集成（需 Redis） | 错 5 次锁 10 分钟；没发码直接按失效 | `SmsCodeServiceIntegrationTest` |
+| `loginRefreshRotate` | 集成（需 MySQL+Redis） | 发码→登录自动注册→`/me`→refresh 轮换→旧 refresh 20002 | `AuthFlowIntegrationTest` |
+| `meWithoutToken` / `refreshTokenCannotCallMe` | 集成（需 MySQL+Redis） | 未登录 401/20001；refresh 冒充 access 被拒 | `AuthFlowIntegrationTest` |
+| `wrongCodeThenReuse` / `bannedUser` / `logoutRevokesRefresh` / `invalidPhone` | 集成（需 MySQL+Redis） | 错码 20003、封禁 403/20004、退出撤销 refresh、手机号 10001 | `AuthFlowIntegrationTest` |
+
 ## 执行结果
 
 ```
-默认：    Tests run: 53, Failures: 0, Errors: 0, Skipped: 18
+默认：    Tests run: 82, Failures: 0, Errors: 0, Skipped: 30
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
 Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker=true）
 播放链路：Tests run: 3,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.play=true）
 内容查询：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ContentQueryIntegrationTest）
+验证码：  Tests run: 5,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.redis=true -Dtest=SmsCodeServiceIntegrationTest）
+登录链路：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.auth=true -Dtest=AuthFlowIntegrationTest）
 ```
 
 集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。

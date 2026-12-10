@@ -6,6 +6,9 @@ spring:
     url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:13306}/${MYSQL_DATABASE:yichen_drama}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
   flyway:
     url: ${spring.datasource.url}
+  data:
+    redis:
+      port: ${REDIS_PORT:16379}
 
 logging:
   level:
@@ -22,6 +25,11 @@ yichen:
       # 本地只跑两档，整条链路几十秒跑完；线上配四档
       profiles: 360p,540p
       timeout: 5m
+    auth:
+      sms:
+        mock: true
+        # 本地把验证码回给前端，免得每次翻日志
+        return-code: true
     web:
       cors:
         # 放行 H5 与后台开发服务器；生产留空，由网关与 CDN 负责
