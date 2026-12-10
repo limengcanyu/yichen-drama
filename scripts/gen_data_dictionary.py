@@ -23,7 +23,7 @@ TABLES = [
     ("内容", "episode", "集", "P2", "uk_episode_drama_no", "集与播放状态、解锁价格"),
     ("媒体", "transcode_task", "转码任务", "P1 已建", "idx_transcode_task_status", "Worker 抢占与重试载体"),
     ("用户", "favorite", "收藏", "P3", "uk_favorite_uid_drama", "字段待 P3 定稿"),
-    ("用户", "play_record", "播放进度", "P3", "uk_play_record_uid_episode", "字段待 P3 定稿"),
+    ("用户", "play_record", "播放进度", "P3 已建", "uk_play_record_uid_episode；idx_play_record_uid_updated", "一条记录 = 某用户看某集的最新位置，不做流水"),
     ("交易", "coin_account", "金币账户", "P3", "uk_coin_account_uid；version 乐观锁", "字段待 P3 定稿"),
     ("交易", "coin_flow", "金币流水", "P3", "uk_coin_flow_biz", "只插入，biz_type + biz_id 防重复发币"),
     ("交易", "unlock_record", "解锁记录", "P3", "uk_unlock_uid_episode", "字段待 P3 定稿"),
@@ -38,6 +38,17 @@ TABLES = [
 # 字段明细：表名, 字段, 类型, 允许空, 默认值, 中文含义, 索引/约束, 备注
 FIELDS = [
     # app_user
+    # play_record（P3-01）
+    ("play_record", "id", "BIGINT UNSIGNED", "否", "自增", "主键", "PK", ""),
+    ("play_record", "uid", "BIGINT UNSIGNED", "否", "-", "用户 ID", "uk_play_record_uid_episode", ""),
+    ("play_record", "drama_id", "BIGINT UNSIGNED", "否", "-", "剧 ID", "", "冗余，历史列表免 join"),
+    ("play_record", "episode_id", "BIGINT UNSIGNED", "否", "-", "集 ID", "uk_play_record_uid_episode", ""),
+    ("play_record", "episode_no", "INT", "否", "-", "集号", "", "冗余，前端跳转直接用"),
+    ("play_record", "position_sec", "INT", "否", "0", "已看到第几秒", "", "只增不减"),
+    ("play_record", "duration_sec", "INT", "否", "0", "该集时长（秒）", "", "上报时带"),
+    ("play_record", "finished", "TINYINT", "否", "0", "是否看完", "", ">= 时长 90% 记 1，不回退"),
+    ("play_record", "created_at", "DATETIME(3)", "否", "CURRENT_TIMESTAMP(3)", "创建时间", "", ""),
+    ("play_record", "updated_at", "DATETIME(3)", "否", "CURRENT_TIMESTAMP(3)", "最近观看时间", "idx_play_record_uid_updated", "历史列表按此倒序"),
     ("app_user", "id", "BIGINT UNSIGNED", "否", "自增", "主键", "PK", ""),
     ("app_user", "phone", "VARCHAR(20)", "否", "-", "手机号", "uk_app_user_phone", "展示层脱敏为 138****1234"),
     ("app_user", "nickname", "VARCHAR(32)", "是", "NULL", "昵称", "", ""),

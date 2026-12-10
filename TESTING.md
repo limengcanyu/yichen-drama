@@ -68,10 +68,15 @@
 | `paidEpisode_shouldRequireLoginWhenAnonymous` / `paidEpisode_shouldReportLockedWhenLoggedIn` | 集成（需 MySQL） | 付费集匿名 401/20001；已登录 200+locked 且无任何凭证 | `PlayGatewayIntegrationTest` |
 | `episodeStateChecks` / `readyEpisodeWithoutMaster` | 集成（需 MySQL） | 30003 / 30004 / 50001（待转码与产物缺失） | `PlayGatewayIntegrationTest` |
 
+| `advances` / `neverGoesBack` / `clamps` / `unknownDuration` / `finished` / `resume` | 单元 | 进度只前进、夹取、时长为 0 兜底、90% 完播、看完归零续播 | `ProgressRulesTest` |
+| `reportNeverGoesBack` / `finishedResetsResume` / `resumeKeepsPosition` | 集成（需 MySQL） | 上报落库、再报更小值不回退、完播后续播归零 | `PlaybackIntegrationTest` |
+| `historyListsRecent` | 集成（需 MySQL） | 历史倒序、标题与百分比、最近观看时间 | `PlaybackIntegrationTest` |
+| `anonymousRejected` / `lockedEpisodeRejected` / `invalidEpisode` | 集成（需 MySQL） | 未登录 401、未解锁 403/30005、集号不存在 30003、待转码 50001 | `PlaybackIntegrationTest` |
+
 ## 执行结果
 
 ```
-默认：    Tests run: 91, Failures: 0, Errors: 0, Skipped: 33
+默认：    Tests run: 104, Failures: 0, Errors: 0, Skipped: 40
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -81,7 +86,8 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 验证码：  Tests run: 5,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.redis=true -Dtest=SmsCodeServiceIntegrationTest）
 登录链路：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.auth=true -Dtest=AuthFlowIntegrationTest）
 播放鉴权：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.play=true -Dtest=PlayGatewayIntegrationTest）
-四组同跑：Tests run: 91, Failures: 0, Errors: 0, Skipped: 4   （play+db+auth+redis 门控齐开）
+播放进度：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=PlaybackIntegrationTest）
+七组同跑：Tests run: 104, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 ```
 
 集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。
@@ -91,6 +97,19 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 ```
 docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 yichen_drama < scripts/seed_demo.sql
 ```
+
+## 手工验收记录（P3-01 播放进度，2026-12-10）
+
+接口实测（本地 8080，演示剧 9301）：
+
+| 项 | 结果 |
+| --- | --- |
+| 上报 42s/120s | `positionSec=42, finished=false` |
+| 再报更小值 10s | 仍为 42，库里没改小 |
+| 播放信息 `resumeAt` | 42；匿名访问为 0 |
+| 观看历史 | 1 条，剧名/集号/42s/35%/未完成，按最近观看排序 |
+| 付费未解锁集上报 | 403 + 30005 |
+| 完播后再报 30s | 位置保持 120、`finished=true`、`resumeAt` 归 0 |
 
 ## 已知未覆盖项
 

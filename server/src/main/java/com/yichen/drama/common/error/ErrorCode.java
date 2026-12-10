@@ -26,6 +26,7 @@ public enum ErrorCode {
     DRAMA_OFFLINE(30002, "剧集已下架", HttpStatus.CONFLICT),
     EPISODE_NOT_FOUND(30003, "分集不存在", HttpStatus.NOT_FOUND),
     EPISODE_OFFLINE(30004, "该集已下架", HttpStatus.NOT_FOUND),
+    EPISODE_LOCKED(30005, "该集未解锁", HttpStatus.FORBIDDEN),
 
     BALANCE_NOT_ENOUGH(40001, "金币不足", HttpStatus.BAD_REQUEST),
     ORDER_NOT_FOUND(40002, "订单不存在", HttpStatus.NOT_FOUND),

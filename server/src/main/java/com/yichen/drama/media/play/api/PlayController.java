@@ -10,6 +10,7 @@ import com.yichen.drama.media.domain.Profile;
 import com.yichen.drama.media.play.service.PlayAccessService;
 import com.yichen.drama.media.play.service.PlayTokenService;
 import com.yichen.drama.media.play.service.PlaylistRewriter;
+import com.yichen.drama.media.playback.service.PlaybackService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
@@ -46,11 +47,14 @@ public class PlayController {
     private final ObjectStorage storage;
     private final PlayTokenService tokens;
     private final PlayAccessService access;
+    private final PlaybackService playback;
 
-    public PlayController(ObjectStorage storage, PlayTokenService tokens, PlayAccessService access) {
+    public PlayController(ObjectStorage storage, PlayTokenService tokens, PlayAccessService access,
+                          PlaybackService playback) {
         this.storage = storage;
         this.tokens = tokens;
         this.access = access;
+        this.playback = playback;
     }
 
     /**
@@ -66,7 +70,7 @@ public class PlayController {
                 throw new BizException(ErrorCode.UNAUTHORIZED);
             }
             return Result.ok(new PlayInfoResp(dramaId, episodeNo, true, checked.coinPrice(),
-                    null, null, null, java.util.List.of()));
+                    null, null, null, java.util.List.of(), 0));
         }
 
         String masterKey = StorageKey.hlsMaster(dramaId, episodeNo);
@@ -79,8 +83,9 @@ public class PlayController {
         String base = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
         String masterUrl = base + "/api/v1/play/hls/" + dramaId + "/" + episodeNo
                 + "/master.m3u8?token=" + token.value();
+        int resumeAt = playback.resumeAt(uid, dramaId, episodeNo);
         return Result.ok(new PlayInfoResp(dramaId, episodeNo, false, 0L, masterUrl, token.value(),
-                token.expiresAt().toEpochMilli(), PlaylistRewriter.parseProfiles(master)));
+                token.expiresAt().toEpochMilli(), PlaylistRewriter.parseProfiles(master), resumeAt));
     }
 
     @GetMapping(value = "/hls/{dramaId}/{episodeNo}/master.m3u8", produces = M3U8)
