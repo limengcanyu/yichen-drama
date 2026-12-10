@@ -100,3 +100,30 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 | `GET /api/v1/system/info` | 200，返回版本 0.1.0 与 traceId |
 | `GET /actuator/health` | `{"status":"UP"}` |
 | RustFS S3 端口 | 匿名请求返回标准 S3 `AccessDenied`，协议正常 |
+## 手工验收记录（P0~P2-02 全链路，2026-12-10）
+
+启动前置：`cd deploy && docker compose up -d`、后端 `local` profile、H5 `npm run dev`。
+
+| 项 | 结果 |
+| --- | --- |
+| 全量测试（storage/transcode/db/worker/play/redis/auth 七个门控全开） | 82 跑 0 跳过，全绿 |
+| `GET /api/v1/system/info` | 200，version 0.1.0，profile local，带 traceId |
+| `GET /api/v1/content/categories` | 200，三条分类按 sort 升序 |
+| `GET /api/v1/content/dramas?sort=hot` | 200，只出上线剧，hot_score 降序，total 正确 |
+| `GET /api/v1/content/dramas/9301` | 200，分集只含 status=1（草稿集被过滤） |
+| `GET /api/v1/content/dramas/9303`（草稿剧） | 404 + 30001，与不存在同码 |
+| `GET /api/v1/play/9301/episodes/1` | 200，返回 masterUrl/token/profiles=[360p] |
+| master → index → seg_000.ts 三跳 | 全部 200，Content-Type 分别 mpegurl / mpegurl / mp2t，切片 255 KB |
+| 伪造 token 拉 master | 403 + 50003 |
+| 未转码的 `9302/1` | 409 + 50001 |
+| 发码 | 200，expireIn=300，local 回传 debugCode |
+| 60 秒内重复发码 | 429 + 10002 |
+| 错码登录 | 400 + 20003 |
+| 正确码登录 | 200，自动注册昵称「用户6666」，手机号脱敏 139****6666 |
+| `/api/v1/user/me` 带 token / 不带 token / 带 refresh | 200 / 401+20001 / 401 |
+| refresh 轮换 | 200 换新对；旧 refresh 再用 → 401 + 20002 |
+| 已消费的验证码复用 | 400 + 20003（提示已失效） |
+| 手机号格式非法 | 400 + 10001 |
+| 浏览器实际播放（`localhost:5173/play/9301/1`） | 视频自动起播、进度条前进、360p 档可选，控制台无 warn/error |
+
+已知观察：H5 首页仍是 P0 的探活页（只有版本号与播放联调入口），内容接口尚未接到页面上——前端消费内容 API 属于 P2-03 之后的前端联调。
