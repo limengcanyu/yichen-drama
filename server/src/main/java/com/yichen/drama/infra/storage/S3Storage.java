@@ -2,8 +2,11 @@ package com.yichen.drama.infra.storage;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.core.sync.ResponseTransformer;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -12,6 +15,9 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 
 /** S3 协议实现：RustFS 本地、OSS/COS 线上共用，差异只在配置。 */
@@ -102,6 +108,38 @@ public class S3Storage implements ObjectStorage {
 
     private HeadObjectRequest headRequest(String key) {
         return HeadObjectRequest.builder().bucket(props.getBucket()).key(key).build();
+    }
+
+    @Override
+    public void put(String key, Path file, String contentType) {
+        try {
+            s3Client.putObject(PutObjectRequest.builder()
+                            .bucket(props.getBucket())
+                            .key(key)
+                            .contentType(contentType)
+                            .build(),
+                    RequestBody.fromFile(file));
+        } catch (RuntimeException e) {
+            throw new StorageException("put object failed, key=" + key, e);
+        }
+    }
+
+    @Override
+    public void download(String key, Path target) {
+        try {
+            Files.createDirectories(target.getParent());
+            // SDK 的 toFile 遇到已存在文件会直接失败；残留同名文件（上次崩溃）先清掉
+            Files.deleteIfExists(target);
+            s3Client.getObject(GetObjectRequest.builder()
+                            .bucket(props.getBucket())
+                            .key(key)
+                            .build(),
+                    ResponseTransformer.toFile(target));
+        } catch (IOException e) {
+            throw new StorageException("prepare target failed, key=" + key, e);
+        } catch (RuntimeException e) {
+            throw new StorageException("download object failed, key=" + key, e);
+        }
     }
 
     private void checkTtl(Duration ttl) {

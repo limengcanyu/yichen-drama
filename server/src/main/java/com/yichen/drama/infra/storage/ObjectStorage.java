@@ -1,5 +1,6 @@
 package com.yichen.drama.infra.storage;
 
+import java.nio.file.Path;
 import java.time.Duration;
 
 /**
@@ -20,4 +21,10 @@ public interface ObjectStorage {
     long size(String key);
 
     void delete(String key);
+
+    /** 上传本地文件，转码 Worker 用。 */
+    void put(String key, Path file, String contentType);
+
+    /** 下载到本地文件，转码 Worker 取源片用。 */
+    void download(String key, Path target);
 }

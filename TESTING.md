@@ -6,7 +6,8 @@
 
 - JDK 25 运行时，编译目标 release 21（与本机一致，CI 用 21）
 - 单测不依赖数据库与容器，`./mvnw test` 可直接跑
-- 集成测试（Testcontainers）在 P1 首个组件引入时补齐
+- 集成测试用系统属性门控（`yc.it.storage` / `yc.it.transcode` / `yc.it.db` / `yc.it.worker`），CI 默认全部跳过
+- 本机 ffmpeg 由静态包安装于 `/usr/local/bin/ffmpeg`（v9.1，含 libx264 与 aac）
 
 ## 当前用例清单
 
@@ -25,12 +26,27 @@
 | `keys_shouldRejectIllegalInput` | 单元 | 非法扩展名、非法集号 | `StorageKeyTest` |
 | `presignedRoundTrip_shouldWork` | 集成（需 RustFS） | 签 PUT → 上传 → head → 签 GET → 读回 → 删除 | `S3StorageIntegrationTest` |
 | `presignPut_shouldRejectWrongContentType` | 集成（需 RustFS） | Content-Type 与签名绑定 | `S3StorageIntegrationTest` |
+| `of_shouldResolveKnownProfiles` / `require_shouldRejectUnknownProfile` | 单元 | 清晰度档解析与白名单 | `ProfileTest` |
+| `bandwidth_shouldExceedBitrateSum` | 单元 | 声明带宽高于码率之和 | `ProfileTest` |
+| `shouldAllowExpectedTransitions` / `shouldRejectIllegalTransitions` | 单元 | 任务状态机合法与非法迁移 | `TranscodeStatusTest` |
+| `retryPolicy_shouldStopAtMaxRetry` / `retryPolicy_shouldRejectNegativeMax` | 单元 | 重试上限与非法配置 | `TranscodeStatusTest` |
+| `hlsCommand_shouldContainExpectedArgs` / `hlsCommand_shouldUseAbsolutePaths` | 单元 | ffmpeg 参数与绝对路径 | `FfmpegCommandTest` |
+| `masterPlaylist_shouldListAllProfilesInOrder` / `masterPlaylist_shouldWorkWithSingleProfile` | 单元 | master 列表结构与档位顺序 | `MasterPlaylistTest` |
+| `transcodeAndUpload_shouldProducePlayableHls` | 集成（需 RustFS + ffmpeg） | 造样片 → 转码 → 上传 → master 与分片可读回 | `HlsTranscodeIntegrationTest` |
+| `claimNext_shouldNotHandSameTaskToTwoWorkers` | 集成（需 MySQL） | 两个线程并发抢占不重复 | `TranscodeTaskClaimIntegrationTest` |
+| `claimNext_shouldReturnNullWhenEmpty` | 集成（需 MySQL） | 空队列返回 null | `TranscodeTaskClaimIntegrationTest` |
+| `markFailed_shouldRequeueThenFail` | 集成（需 MySQL） | 重试回队列→次数用尽终结 | `TranscodeTaskClaimIntegrationTest` |
+| `markSuccess_shouldRemoveTaskFromQueue` | 集成（需 MySQL） | 成功后不再被抢占 | `TranscodeTaskClaimIntegrationTest` |
+| `worker_shouldTranscodeQueuedTask` | 集成（需 MySQL + RustFS + ffmpeg） | 落任务 → Worker 自动转码上传 → 置成功、临时文件清理 | `TranscodeWorkerIntegrationTest` |
 
 ## 执行结果
 
 ```
-默认：Tests run: 13, Failures: 0, Errors: 0, Skipped: 2
-集成：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
+默认：    Tests run: 30, Failures: 0, Errors: 0, Skipped: 8
+对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
+转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
+任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
+Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker=true）
 ```
 
 集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。
@@ -39,7 +55,9 @@
 
 | 项 | 原因 | 计划 |
 | --- | --- | --- |
-| Flyway 迁移脚本正确性 | P0 只用手工验证（已建出 `app_user`） | P1 转码任务表落地时一并改为 Testcontainers 自动化 |
+| Flyway 迁移脚本正确性 | 仍为手工验证（`app_user`、`transcode_task` 均已建出） | 需要时改用 Testcontainers 自动化 |
+| ffmpeg 进程超时/强杀分支 | 需构造卡死进程，成本高 | 视故障复盘决定 |
+| 真实 OSS/COS | 只有本地 RustFS | 上线前用预发桶跑一遍 |
 | 全局异常兜底分支（未知异常） | 需构造触发 500 的场景 | P1 |
 | 前端构建 | 依赖尚未 `npm install` | P2 前补齐 lock 文件，CI 自动接管 |
 | 大文件分片上传 | 本步只做单次 PUT | P6 前按需要补 |

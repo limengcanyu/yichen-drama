@@ -31,6 +31,23 @@ public final class StorageKey {
         return "drama/" + dramaId + "/ep" + episodeNo + "/hls/" + profile + "/index.m3u8";
     }
 
+    public static String hlsMaster(long dramaId, int episodeNo) {
+        requirePositive(episodeNo, "episodeNo");
+        return "drama/" + dramaId + "/ep" + episodeNo + "/hls/master.m3u8";
+    }
+
+    /** HLS 目录下的任意文件（切片、单档 m3u8），文件名做白名单校验防路径穿越。 */
+    public static String hlsFile(long dramaId, int episodeNo, String profile, String fileName) {
+        requirePositive(episodeNo, "episodeNo");
+        if (!PROFILES.contains(profile)) {
+            throw new IllegalArgumentException("unsupported profile: " + profile);
+        }
+        if (fileName == null || !fileName.matches("[A-Za-z0-9._-]{1,64}")) {
+            throw new IllegalArgumentException("illegal file name: " + fileName);
+        }
+        return "drama/" + dramaId + "/ep" + episodeNo + "/hls/" + profile + "/" + fileName;
+    }
+
     private static String safeExt(String ext) {
         if (ext == null || !ext.matches("[a-zA-Z0-9]{1,5}")) {
             throw new IllegalArgumentException("illegal extension: " + ext);

@@ -68,4 +68,6 @@ cd ../web-h5 && npm i && npm run dev                        # H5 :5173，后台 
 
 **P1-01 对象存储已完成**（待你验收）：`ObjectStorage` 接口 + AWS SDK v2 实现；预签名 PUT/GET；key 生成收敛到 `StorageKey`。真实 RustFS 上跑通「签 PUT → 上传 → head → 签 GET → 读回 → 删除」，并验证 Content-Type 与签名绑定。
 
-下一步 P1-02：转码任务表 + Worker 抢占 + FFmpeg 输出多码率 HLS。
+**P1-02 转码任务已完成**（待你验收）：`transcode_task` 表 + `SKIP LOCKED` 抢占 + 定时 Worker + FFmpeg 切片多档 HLS + 产物上传；重试上限 3，失败按策略回队列或终结。实测四类集成用例全绿：真实转码链路、MySQL 并发抢占、Worker 端到端。
+
+下一步 P1-03：播放地址签发（预签名 m3u8 / 分片）+ hls.js 端到端播放，把「上传→转码→播放」连成一条线。

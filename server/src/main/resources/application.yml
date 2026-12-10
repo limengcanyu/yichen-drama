@@ -63,3 +63,12 @@ yichen:
       bucket: ${STORAGE_BUCKET:yichen-drama-media}
       path-style: true
       auto-create-bucket: false
+    transcode:
+      enabled: true
+      ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
+      work-dir: ${TRANSCODE_WORK_DIR:${java.io.tmpdir}/yichen-drama}
+      profiles: 360p,540p,720p,1080p
+      concurrency: 1
+      timeout: 10m
+      max-retry: 3
+      poll-interval-ms: 5000
