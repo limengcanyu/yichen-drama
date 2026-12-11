@@ -16,6 +16,9 @@ logging:
 
 yichen:
   drama:
+    admin:
+      # 本地开发默认超管；生产改 YC_ADMIN_PASSWORD
+      bootstrap-password: ${YC_ADMIN_PASSWORD:yc-admin-dev-2026}
     storage:
       endpoint: ${STORAGE_ENDPOINT:http://127.0.0.1:19000}
       bucket: ${STORAGE_BUCKET:yichen-drama-media-dev}

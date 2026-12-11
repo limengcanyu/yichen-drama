@@ -99,6 +99,12 @@ yichen:
       enabled: ${YC_RECONCILE_ENABLED:true}
       cron: ${YC_RECONCILE_CRON:0 10 3 * * *}
       admin-key: ${YC_RECONCILE_ADMIN_KEY:}
+    admin:
+      # 表为空时用这组账号建首个超管；生产必须注入 YC_ADMIN_PASSWORD
+      bootstrap-username: ${YC_ADMIN_USERNAME:admin}
+      bootstrap-password: ${YC_ADMIN_PASSWORD:}
+      bootstrap-display-name: ${YC_ADMIN_DISPLAY_NAME:易宸超管}
+      token-ttl: 8h
     auth:
       # 生产必须注入 YC_JWT_SECRET，至少 32 字节，短于 32 字节直接启动失败
       jwt-secret: ${YC_JWT_SECRET:dev-only-jwt-secret-change-me-32bytes}

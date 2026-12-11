@@ -22,6 +22,8 @@ public enum ErrorCode {
     SMS_CODE_INVALID(20003, "验证码不正确", HttpStatus.BAD_REQUEST),
     ACCOUNT_BANNED(20004, "账号已被封禁", HttpStatus.FORBIDDEN),
     FAVORITE_LIMIT(20005, "追剧数量已达上限，请先清理一些", HttpStatus.CONFLICT),
+    ADMIN_LOGIN_FAILED(20006, "账号或密码不正确", HttpStatus.UNAUTHORIZED),
+    ADMIN_FORBIDDEN(20007, "没有后台访问权限", HttpStatus.FORBIDDEN),
 
     DRAMA_NOT_FOUND(30001, "剧集不存在", HttpStatus.NOT_FOUND),
     DRAMA_OFFLINE(30002, "剧集已下架", HttpStatus.CONFLICT),

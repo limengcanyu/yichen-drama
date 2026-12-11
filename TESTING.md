@@ -111,6 +111,12 @@
 | `rerunIsIdempotent` / `cleanUserHasNoDiff` | 集成（需 MySQL） | 重跑同一天差异不翻倍；账对平的用户不产生差异 | `ReconcileIntegrationTest` |
 | `reconcileNeverWritesMoney` | 集成（需 MySQL） | 对账后余额与流水原样不动 | `ReconcileIntegrationTest` |
 
+| `saltedAndVerifiable` / `rejectsWrongOrMalformed` / `rejectsBlank` | 单元 | 盐随机、校验通过、错密码与坏格式 false、空密码拒绝 | `PasswordHasherTest` |
+| `loginSucceeds` / `loginRejectsWrongCredentials` | 集成（需 MySQL） | 登录返回令牌与角色、回填登录时间；密码错与账号不存在同文案 20006 | `AdminAuthIntegrationTest` |
+| `disabledAdminIsBlocked` / `roleComesFromDatabase` | 集成（需 MySQL） | 停用后登录 403 且旧令牌失效；角色以库为准 | `AdminAuthIntegrationTest` |
+| `meRequiresAdminToken` / `adminTokenCannotUseUserApi` | 集成（需 MySQL） | 后台/观众令牌互不通用；无令牌 401 | `AdminAuthIntegrationTest` |
+| `bootstrapCreatesOnlyWhenEmpty` | 集成（需 MySQL） | 表为空时建超管，重复引导不重复建 | `AdminAuthIntegrationTest` |
+
 前端（`web-h5`，`npm test`）：
 
 | 用例组 | 覆盖点 | 文件 |
@@ -126,7 +132,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 151, Failures: 0, Errors: 0, Skipped: 72
+默认：    Tests run: 161, Failures: 0, Errors: 0, Skipped: 79
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -141,7 +147,7 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 金币解锁：Tests run: 12, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='CoinRulesTest,WalletIntegrationTest'）
 充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
 三方对账：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ReconcileIntegrationTest）
-七组同跑：Tests run: 151, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+七组同跑：Tests run: 161, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 57 passed (57)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
 ```

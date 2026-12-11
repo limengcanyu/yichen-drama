@@ -24,8 +24,12 @@ public class JwtProvider {
 
     public static final String TYPE_ACCESS = "access";
     public static final String TYPE_REFRESH = "refresh";
+    public static final String TYPE_ADMIN = "admin";
     private static final String CLAIM_TYPE = "typ";
     private static final String CLAIM_UID = "uid";
+    private static final String CLAIM_ADMIN_ID = "adm";
+    private static final String CLAIM_ADMIN_NAME = "name";
+    private static final String CLAIM_ADMIN_ROLE = "role";
 
     private final AuthProperties props;
     private final SecretKey key;
@@ -37,6 +41,38 @@ public class JwtProvider {
 
     public IssuedToken issueAccess(long uid) {
         return issue(uid, TYPE_ACCESS, props.getAccessTtl().toSeconds());
+    }
+
+    /** 后台令牌：与观众令牌同密钥但 typ 不同，互相不能混用。 */
+    public IssuedToken issueAdmin(long adminId, String displayName, String role, long ttlSeconds) {
+        Instant now = Instant.now();
+        Instant exp = now.plusSeconds(ttlSeconds);
+        String jti = UUID.randomUUID().toString();
+        String token = Jwts.builder()
+                .subject(String.valueOf(adminId))
+                .id(jti)
+                .claim(CLAIM_TYPE, TYPE_ADMIN)
+                .claim(CLAIM_ADMIN_ID, adminId)
+                .claim(CLAIM_ADMIN_NAME, displayName)
+                .claim(CLAIM_ADMIN_ROLE, role)
+                .claim(CLAIM_UID, adminId)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(exp))
+                .signWith(key)
+                .compact();
+        return new IssuedToken(token, jti, exp, ttlSeconds);
+    }
+
+    public Claims parseAdmin(String token) {
+        return parse(token, TYPE_ADMIN);
+    }
+
+    public long adminIdOf(Claims claims) {
+        Object id = claims.get(CLAIM_ADMIN_ID);
+        if (id == null) {
+            throw new BizException(ErrorCode.TOKEN_EXPIRED);
+        }
+        return Long.parseLong(id.toString());
     }
 
     public IssuedToken issueRefresh(long uid) {
