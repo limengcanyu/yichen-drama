@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.yichen.drama.common.error.BizException;
 import com.yichen.drama.common.error.ErrorCode;
 import com.yichen.drama.content.entity.EpisodeEntity;
+import com.yichen.drama.content.heat.service.HeatCounter;
 import com.yichen.drama.media.play.service.PlayAccessService;
 import com.yichen.drama.wallet.api.UnlockResp;
 import com.yichen.drama.wallet.entity.UnlockRecordEntity;
@@ -28,15 +29,17 @@ public class UnlockService {
     private final UnlockRecordMapper unlockMapper;
     private final CoinAccountMapper accountMapper;
     private final WalletService walletService;
+    private final HeatCounter heatCounter;
 
     public UnlockService(PlayAccessService playAccessService, UnlockTxService unlockTxService,
                          UnlockRecordMapper unlockMapper, CoinAccountMapper accountMapper,
-                         WalletService walletService) {
+                         WalletService walletService, HeatCounter heatCounter) {
         this.playAccessService = playAccessService;
         this.unlockTxService = unlockTxService;
         this.unlockMapper = unlockMapper;
         this.accountMapper = accountMapper;
         this.walletService = walletService;
+        this.heatCounter = heatCounter;
     }
 
     public UnlockResp unlock(long uid, long dramaId, int episodeNo) {
@@ -62,6 +65,8 @@ public class UnlockService {
         walletService.account(uid); // 老用户兜底建户，避免扣币影响 0 行被误判成余额不足
         try {
             UnlockTxService.Outcome outcome = unlockTxService.unlock(uid, dramaId, episode, price);
+            // 事务已提交，这里才加分；重复解锁走上面的分支，不会进到这一步
+            heatCounter.unlock(dramaId);
             return new UnlockResp(dramaId, episode.getId(), episode.getNo(),
                     true, false, outcome.cost(), outcome.balance());
         } catch (DuplicateKeyException e) {

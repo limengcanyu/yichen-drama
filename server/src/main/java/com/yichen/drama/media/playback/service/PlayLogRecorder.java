@@ -1,6 +1,7 @@
 package com.yichen.drama.media.playback.service;
 
 import com.yichen.drama.content.entity.EpisodeEntity;
+import com.yichen.drama.content.heat.service.HeatCounter;
 import com.yichen.drama.media.playback.config.PlayLogProperties;
 import com.yichen.drama.media.playback.domain.PlaySession;
 import com.yichen.drama.media.playback.entity.PlayLogEntity;
@@ -32,12 +33,14 @@ public class PlayLogRecorder {
     private final PlayLogMapper playLogMapper;
     private final StringRedisTemplate redis;
     private final PlayLogProperties props;
+    private final HeatCounter heatCounter;
 
     public PlayLogRecorder(PlayLogMapper playLogMapper, StringRedisTemplate redis,
-                           PlayLogProperties props) {
+                           PlayLogProperties props, HeatCounter heatCounter) {
         this.playLogMapper = playLogMapper;
         this.redis = redis;
         this.props = props;
+        this.heatCounter = heatCounter;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -48,31 +51,42 @@ public class PlayLogRecorder {
         LocalDateTime now = LocalDateTime.now(ZONE).truncatedTo(ChronoUnit.MILLIS);
         int finishedFlag = finished ? 1 : 0;
 
+        boolean continued = false;
         if (session != null) {
             int rows = playLogMapper.touch(session.playLogId(), session.startedAt(), now,
                     positionSec, durationSec, finishedFlag);
             if (rows > 0) {
                 finishOrRenew(key, session, finished);
-                return;
+                continued = true;
+            } else {
+                // 行不在了（分区被清理）或分区内定位不到：当作新会话重开
+                log.debug("play session row {} missing, opening a new one", session.playLogId());
+                deleteQuietly(key);
             }
-            // 行不在了（分区被清理）或分区内定位不到：当作新会话重开
-            log.debug("play session row {} missing, opening a new one", session.playLogId());
-            deleteQuietly(key);
         }
 
-        PlayLogEntity row = new PlayLogEntity();
-        row.setUid(uid);
-        row.setDramaId(dramaId);
-        row.setEpisodeId(episode.getId());
-        row.setEpisodeNo(episode.getNo());
-        row.setStartedAt(now);
-        row.setLastAt(now);
-        row.setMaxPositionSec(positionSec);
-        row.setDurationSec(durationSec);
-        row.setFinished(finishedFlag);
-        playLogMapper.insert(row);
-        finishOrRenew(key, new PlaySession(row.getId(), now.atZone(ZONE).toInstant().toEpochMilli()),
-                finished);
+        if (!continued) {
+            PlayLogEntity row = new PlayLogEntity();
+            row.setUid(uid);
+            row.setDramaId(dramaId);
+            row.setEpisodeId(episode.getId());
+            row.setEpisodeNo(episode.getNo());
+            row.setStartedAt(now);
+            row.setLastAt(now);
+            row.setMaxPositionSec(positionSec);
+            row.setDurationSec(durationSec);
+            row.setFinished(finishedFlag);
+            playLogMapper.insert(row);
+            // 热度按会话计：一次播放会话 +1，续写不重复加
+            heatCounter.play(dramaId);
+            finishOrRenew(key, new PlaySession(row.getId(), now.atZone(ZONE).toInstant().toEpochMilli()),
+                    finished);
+        }
+
+        if (finished) {
+            // 完播本身带幂等（同一人同集同天只算一次），两个分支都可以直接调
+            heatCounter.finish(uid, dramaId, episode.getId());
+        }
     }
 
     /** 完播就结束会话，下次再看算新的一次播放；否则续期 */

@@ -100,6 +100,10 @@
 | `separateUsersAndEpisodes` / `hitsCurrentPartition` | 集成（需 MySQL） | 用户与集互不串行；当月会话落在当月分区而非 pmax | `PlayLogIntegrationTest` |
 | `dashboardUsesSessions` / `rejectedReportWritesNothing` | 集成（需 MySQL） | 看板播放次数按会话、播放集数按用户×集；被拒的上报不写明细 | `PlayLogIntegrationTest` |
 | `maintainIsIdempotent` / `recreatesMissingFuturePartition` | 集成（需 MySQL，会改表结构） | 分区维护幂等；缺的未来分区能从 pmax 拆回来 | `PlayLogPartitionJobTest` |
+| `weights` / `negatives` / `dayZero` / `decay` / `todayLargerThanHeat` / `futurePublish` / `clamps` / `keys` | 单元 | 权重 1/3/5、负值按 0、当日加权、每 7 天摊薄一半、heat 小于当日分按 0、未来上线按 0、int 上界、Redis key 形状 | `HeatRulesTest` |
+| `playOncePerSession` / `finishOncePerDay` | 集成（需 MySQL + Redis） | 同一会话续报只 +1；完播 +3 且同日不再加，第二场只 +1 | `HeatIntegrationTest` |
+| `unlockOnce` / `flushIsIdempotent` | 集成（需 MySQL + Redis） | 解锁 +5 且重复解锁不加；落库把当日总分加到 heat、重复执行不重复累加、hot_score 按公式 | `HeatIntegrationTest` |
+| `recomputeAllUsesFormula` / `recomputeSkipsOfflineDrama` | 集成（需 MySQL + Redis） | 全量重算按公式覆盖排序分；下线剧不参与 | `HeatIntegrationTest` |
 
 | `canAddBelowLimit` / `cannotAddAtLimit` / `alreadyFavoritedIgnoresLimit` / `deletedFlag` / `limitMatchesDoc` | 单元 | 500 部上限边界、已在追不占额度、软删标记翻转 | `FavoriteRulesTest` |
 | `toggleIsIdempotent` / `removeIsIdempotent` | 集成（需 MySQL） | 重复追剧/重复取消都不报错、不重复计数 | `FavoriteIntegrationTest` |
@@ -181,7 +185,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 201, Failures: 0, Errors: 0, Skipped: 108
+默认：    Tests run: 270, Failures: 0, Errors: 0, Skipped: 157
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -197,7 +201,7 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
 三方对账：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ReconcileIntegrationTest）
 运营查询：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=AdminInsightIntegrationTest）
-七组同跑：Tests run: 201, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+七组同跑：Tests run: 270, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 57 passed (57)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
 后台单测：Tests 35 passed (35)                              （cd web-admin && npm test）
@@ -505,6 +509,33 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | --- | --- |
 | 后端默认 | 255 跑 / 151 跳过 |
 | 后端七组门控齐开 | 255 跑 / 0 跳过 |
+| H5（vitest） | 67 |
+| 后台（vitest） | 66 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P3-08 热度计数，2026-12-11）
+
+接口 + Redis + 库实测（后端 local，真实播放上报与解锁）：
+
+| 项 | 结果 |
+| --- | --- |
+| 播放计分 | ep1 上报 10s / 30s / 60s 三次 → ZSET `yc:v1:heat:drama:daily:20261211` 中 9301 = 1（同一会话续报不加） |
+| 完播计分 | 报到 115s（120s 的 95.8%，达 90% 线）→ 总 4；再报 118s（完播后已是新会话）→ 总 5，第二场只加播放分，去重键 `yc:v1:heat:finish:20261211:9812043:2188` 生效 |
+| 解锁计分 | 解锁 9301 第 2 集（30 金币）→ +5 = 10；重复解锁返回 `alreadyUnlocked=true`、`cost=0`，分数不变 |
+| 增量落库 | 19:30 批次日志 `heat flushed dramas=1 (yesterday=0, today=1)`，`heat` 1200 → 1205、`hot_score` 494 → 509 |
+| 二次落库 | 19:35 批次把解锁的 5 分刷进：`heat` 1210、`hot_score` 524；19:40 批次无新增，`heat` 仍 1210（`flushed` ZSET = 10，求差为 0） |
+| 公式核对 | heat 1210、当日 10、上线第 10 天 → (1210−10)/(1+10/7) = 494，再加 10×3 = 524，与库中一致 |
+| 列表排序 | `GET /api/v1/content/dramas?sort=hot` 首位仍是 9301，`heat=1205`（当时批次尚未刷第二次） |
+| 前端 | 零改动，排序本来就走 `hot_score` |
+
+实测用 `13900008888` 播放 9301 ep1 并解锁 ep2，给 9301 实际加了 10 分；`./scripts/check.sh --full` 会重灌 `seed_demo.sql` 把 `heat` 重置回 1200，两条路径都不影响演示。
+
+## 用例统计（P3-08 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 270 跑 / 157 跳过 |
+| 后端七组门控齐开 | 270 跑 / 0 跳过 |
 | H5（vitest） | 67 |
 | 后台（vitest） | 66 |
 | 接口冒烟 | 34 |
