@@ -89,6 +89,11 @@ yichen:
     wallet:
       # 新注册赠币数；改成 0 即关闭。靠 coin_flow 唯一键保证每人只发一次
       register-gift-coins: ${YC_WALLET_REGISTER_GIFT:60}
+    pay:
+      # 内测只开 Mock 渠道；生产必须注入 YC_PAY_CALLBACK_SECRET 并关掉 mock
+      mock-enabled: ${YC_PAY_MOCK:true}
+      callback-secret: ${YC_PAY_CALLBACK_SECRET:dev-only-pay-callback-secret}
+      channel: MOCK
     auth:
       # 生产必须注入 YC_JWT_SECRET，至少 32 字节，短于 32 字节直接启动失败
       jwt-secret: ${YC_JWT_SECRET:dev-only-jwt-secret-change-me-32bytes}

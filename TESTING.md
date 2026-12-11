@@ -101,6 +101,13 @@
 | `accountAndFlows` | 集成（需 MySQL） | 余额/累计值正确，流水按时间倒序 | `WalletIntegrationTest` |
 | `unlockValidatesTarget` / `anonymousRejected` | 集成（需 MySQL） | 30001/30003、未登录三接口 20001 | `WalletIntegrationTest` |
 
+| `signIsStable` / `verify` / `orderNo` / `packages` | 单元 | 签名稳定且小写 hex、大小写与篡改校验、单号 22 位、三档套餐金币=金额 | `PaySignatureTest` |
+| `packagesArePublic` / `createValidates` | 集成（需 MySQL） | 套餐公开可读且金币金额一致；下单未登录 401、套餐不存在 10001 | `OrderIntegrationTest` |
+| `mockPayGrantsOnce` | 集成（需 MySQL） | Mock 支付后余额 600，重复支付不叠加、流水一条 | `OrderIntegrationTest` |
+| `callbackRejectsBadInput` | 集成（需 MySQL） | 签名错 40005、金额不符 40004，都不发币 | `OrderIntegrationTest` |
+| `callbackIsIdempotent` / `concurrentCallbackGrantsOnce` | 集成（需 MySQL） | 重复回调与并发回调都只发一次币 | `OrderIntegrationTest` |
+| `orderIsolation` / `unsupportedChannel` / `accountReflectsRecharge` | 集成（需 MySQL） | 别人的单 40002、未开通渠道 40006、余额与流水对平 | `OrderIntegrationTest` |
+
 前端（`web-h5`，`npm test`）：
 
 | 用例组 | 覆盖点 | 文件 |
@@ -115,7 +122,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 134, Failures: 0, Errors: 0, Skipped: 59
+默认：    Tests run: 147, Failures: 0, Errors: 0, Skipped: 68
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -128,7 +135,8 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 播放进度：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=PlaybackIntegrationTest）
 追剧收藏：Tests run: 14, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='FavoriteRulesTest,FavoriteIntegrationTest'）
 金币解锁：Tests run: 12, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='CoinRulesTest,WalletIntegrationTest'）
-七组同跑：Tests run: 134, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
+七组同跑：Tests run: 147, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 47 passed (47)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
 ```
@@ -225,3 +233,22 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 要点：单 `<video>` 单 hls、切集原地换流不重挂组件、自动连播可关、末集不循环、`resumeAt` 只对入口集生效、倍速与连播开关落 `localStorage`、URL 始终等于当前集。
 
 未覆盖：末集「全剧终」卡片（演示数据缺少第 2 集可播媒体）、真机 touch 手势（桌面环境用键盘 ↑↓ 与单击验证同一指令链）。
+
+## 手工验收记录（P4-02 充值下单与支付回调，2026-12-11）
+
+接口实测（本地 8080，新号 13900005001，未转码样片不影响本链路）：
+
+| 项 | 结果 |
+| --- | --- |
+| `GET /api/v1/orders/packages` | 200，三档 600/1800/3000，金币与金额一致 |
+| 新号余额 | 60（新人赠币） |
+| `POST /api/v1/orders` packageId=2 | 200，`orderNo=YC…`（22 位）、`amountCents=1800`、`status=0`、`mockPay=true` |
+| `POST /orders/{no}/mock-pay` | 200，`status=1`、`paidAt` 有值；余额 1860 |
+| 再次 `mock-pay` | 200，`status=1`，余额仍 1860（不重复发币） |
+| 流水 | 「充值 1800 金币 +1800 / 余额 1860」「新人见面礼 +60」倒序两条 |
+| 回调错签名 | 403 + `40005` |
+| 回调金额 500 ≠ 600 | 400 + `40004`，不发币 |
+| 回调正确签名（`orderNo|channelNo|amountCents`） | 200，`status=1`，余额 2460 |
+| 重复回调同一流水 | 200，余额仍 2460，只发一次 |
+
+迁移踩坑记录：`V7__create_recharge_order.sql` 文件尾部曾被写入 shell 收尾行（`__agent_infra_status=$?` 等），Flyway 在空库执行时报 `1064` 并**把失败记录写进 `flyway_schema_history`**；后续每次启动都因「Detected failed migration to version 7」直接失败。修复方式：删掉脚本里的杂行后 `DELETE FROM flyway_schema_history WHERE version='7'`（必要时先 `DROP TABLE recharge_order`）再重启。教训：迁移脚本写入后要看一眼文件尾部，Flyway 失败后必须先清历史行再重跑。

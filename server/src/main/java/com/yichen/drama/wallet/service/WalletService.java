@@ -61,6 +61,24 @@ public class WalletService {
     }
 
     /**
+     * 入账（充值、赠币共用）：同一业务号只发一次，先看流水再动账户，和扣币对称。
+     * 必须在事务里调用，账户与流水要么都成、要么都不成。
+     */
+    @Transactional
+    public boolean grant(long uid, long amount, CoinBizType type, String bizId, String remark) {
+        if (amount <= 0) {
+            return false;
+        }
+        if (flowExists(type, bizId)) {
+            return false;
+        }
+        ensureAccount(uid);
+        accountMapper.add(uid, amount);
+        writeFlow(uid, type, bizId, amount, remark);
+        return true;
+    }
+
+    /**
      * 注册赠币：每次登录都会调，靠流水的唯一键做到只发一次。
      * biz_id 用 uid，重复调用直接返回 false。
      */
@@ -69,20 +87,14 @@ public class WalletService {
         if (registerGiftCoins <= 0) {
             return false;
         }
-        String bizId = CoinRules.giftBizId(uid);
-        if (flowExists(CoinBizType.REGISTER_GIFT, bizId)) {
-            return false;
-        }
-        ensureAccount(uid);
         try {
-            accountMapper.add(uid, registerGiftCoins);
-            writeFlow(uid, CoinBizType.REGISTER_GIFT, bizId, registerGiftCoins, "新人见面礼");
+            return grant(uid, registerGiftCoins, CoinBizType.REGISTER_GIFT,
+                    CoinRules.giftBizId(uid), "新人见面礼");
         } catch (DuplicateKeyException e) {
             // 并发登录：另一条已经发过了，这里回滚掉即可
             log.debug("register gift already granted uid={}", uid);
             return false;
         }
-        return true;
     }
 
     /** 我的金币流水（倒序分页） */

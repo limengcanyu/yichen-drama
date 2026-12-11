@@ -32,6 +32,9 @@ public enum ErrorCode {
     BALANCE_NOT_ENOUGH(40001, "金币不足", HttpStatus.BAD_REQUEST),
     ORDER_NOT_FOUND(40002, "订单不存在", HttpStatus.NOT_FOUND),
     ORDER_ALREADY_PROCESSED(40003, "订单已处理", HttpStatus.CONFLICT),
+    ORDER_AMOUNT_MISMATCH(40004, "订单金额不一致", HttpStatus.BAD_REQUEST),
+    PAY_SIGNATURE_INVALID(40005, "支付回调验签失败", HttpStatus.FORBIDDEN),
+    PAY_CHANNEL_DISABLED(40006, "该支付渠道未开通", HttpStatus.FORBIDDEN),
 
     TRANSCODING(50001, "视频处理中，请稍后再试", HttpStatus.CONFLICT),
     PLAY_URL_FAILED(50002, "播放地址获取失败", HttpStatus.INTERNAL_SERVER_ERROR),
