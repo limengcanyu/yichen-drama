@@ -224,3 +224,28 @@ export interface DashboardData {
   series: DailyPoint[]
   topDramas: TopDrama[]
 }
+
+export interface AdminAuditLog {
+  id: number
+  adminId: number
+  adminName: string
+  action: string
+  actionLabel: string
+  targetType: string
+  targetLabel: string
+  targetId: string
+  detail: string
+  ip: string
+  createdAt: number
+}
+
+export interface AuditQuery {
+  adminId?: number
+  action?: string
+  targetType?: string
+  keyword?: string
+  dateFrom?: string
+  dateTo?: string
+  page: number
+  size: number
+}

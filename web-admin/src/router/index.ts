@@ -22,6 +22,12 @@ const router = createRouter({
         { path: 'orders', name: 'orders', component: () => import('../pages/OrdersView.vue') },
         { path: 'dashboard', name: 'dashboard', component: () => import('../pages/DashboardView.vue') },
         {
+          path: 'audit-logs',
+          name: 'audit-logs',
+          component: () => import('../pages/AuditLogsView.vue'),
+          meta: { superOnly: true },
+        },
+        {
           path: 'admins',
           name: 'admins',
           component: () => import('../pages/AdminUsersView.vue'),

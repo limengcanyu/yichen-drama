@@ -12,6 +12,7 @@ const auth = useAdminAuthStore()
 const active = computed(() => {
   if (route.path.startsWith('/dramas')) return '/dramas'
   if (route.path.startsWith('/admins')) return '/admins'
+  if (route.path.startsWith('/audit-logs')) return '/audit-logs'
   return route.path
 })
 
@@ -38,6 +39,7 @@ async function logout() {
         <el-menu-item index="/dramas">剧集管理</el-menu-item>
         <el-menu-item index="/orders">订单与流水</el-menu-item>
         <el-menu-item index="/dashboard">数据看板</el-menu-item>
+        <el-menu-item v-if="canManageAccounts(auth.user?.role)" index="/audit-logs">操作日志</el-menu-item>
         <el-menu-item v-if="canManageAccounts(auth.user?.role)" index="/admins">账号管理</el-menu-item>
       </el-menu>
     </el-aside>

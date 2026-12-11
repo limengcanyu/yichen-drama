@@ -1,6 +1,8 @@
 import { request } from './http'
 import type {
   AdminAccount,
+  AdminAuditLog,
+  AuditQuery,
   AdminAccountForm,
   AdminDiff,
   AdminFlow,
@@ -156,4 +158,19 @@ export function listReconcileRuns(limit = 10) {
 
 export function fetchDashboard(days: number) {
   return request<DashboardData>({ url: '/api/v1/admin/dashboard', params: { days } })
+}
+
+export function listAuditLogs(query: AuditQuery) {
+  const params = new URLSearchParams()
+  if (query.adminId) params.set('adminId', String(query.adminId))
+  if (query.action) params.set('action', query.action)
+  if (query.targetType) params.set('targetType', query.targetType)
+  if (query.keyword) params.set('keyword', query.keyword)
+  if (query.dateFrom) params.set('dateFrom', query.dateFrom)
+  if (query.dateTo) params.set('dateTo', query.dateTo)
+  params.set('page', String(query.page))
+  params.set('size', String(query.size))
+  return request<PageResult<AdminAuditLog>>({
+    url: `/api/v1/admin/audit-logs?${params.toString()}`,
+  })
 }
