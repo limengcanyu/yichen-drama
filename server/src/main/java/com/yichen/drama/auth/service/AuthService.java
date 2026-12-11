@@ -8,6 +8,7 @@ import com.yichen.drama.common.error.BizException;
 import com.yichen.drama.common.error.ErrorCode;
 import com.yichen.drama.user.entity.AppUserEntity;
 import com.yichen.drama.user.service.UserService;
+import com.yichen.drama.wallet.service.WalletService;
 import io.jsonwebtoken.Claims;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -29,14 +30,17 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final StringRedisTemplate redis;
     private final AuthProperties props;
+    private final WalletService walletService;
 
     public AuthService(SmsCodeService smsCodeService, UserService userService,
-                       JwtProvider jwtProvider, StringRedisTemplate redis, AuthProperties props) {
+                       JwtProvider jwtProvider, StringRedisTemplate redis, AuthProperties props,
+                       WalletService walletService) {
         this.smsCodeService = smsCodeService;
         this.userService = userService;
         this.jwtProvider = jwtProvider;
         this.redis = redis;
         this.props = props;
+        this.walletService = walletService;
     }
 
     public LoginResp login(String rawPhone, String code) {
@@ -48,6 +52,8 @@ public class AuthService {
             throw new BizException(ErrorCode.ACCOUNT_BANNED);
         }
         userService.touchLogin(user.getId());
+        // 新人赠币：每次登录都调，靠流水唯一键保证只发一次
+        walletService.grantRegisterGift(user.getId());
         return issuePair(user.getId());
     }
 

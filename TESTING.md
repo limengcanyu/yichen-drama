@@ -91,6 +91,16 @@
 | `dramaDetail_shouldMarkFavoritedFalseForAnonymous` | 集成（需 MySQL） | 匿名看详情追剧标记恒为 false | `ContentQueryIntegrationTest` |
 | `withFavoritedReturnsNewInstance` / `withFavoritedKeepsOtherFields` / `withFavoritedCanUnmark` | 单元 | 追剧标记补写走新实例、其它字段不丢 | `DramaDetailRespTest` |
 
+| `unlockBizId` / `normalizePrice` / `chargeable` | 单元 | 解锁幂等键格式、负价归零、免费与 0 价不算可扣 | `CoinRulesTest` |
+| `registerGiftIsIdempotent` | 集成（需 MySQL） | 赠币只发一次、重复调用余额不叠加、流水仅一条 | `WalletIntegrationTest` |
+| `unlockPaidEpisode` | 集成（需 MySQL） | 扣 30 后余额 30，再解锁 `cost=0`、记录与流水各一条 | `WalletIntegrationTest` |
+| `freeEpisodeUnlock` | 集成（需 MySQL） | 免费集不扣币、不写解锁记录 | `WalletIntegrationTest` |
+| `insufficientBalance` | 集成（需 MySQL） | 余额 10 解锁 30 → 40001，余额不变、无记录无流水 | `WalletIntegrationTest` |
+| `concurrentUnlockChargesOnce` | 集成（需 MySQL） | 双线程抢同一集：只扣一次、记录流水各一条 | `WalletIntegrationTest` |
+| `accessAfterUnlock` | 集成（需 MySQL） | 解锁后播放放行、未解锁集仍锁、匿名仍锁、详情页锁标同步 | `WalletIntegrationTest` |
+| `accountAndFlows` | 集成（需 MySQL） | 余额/累计值正确，流水按时间倒序 | `WalletIntegrationTest` |
+| `unlockValidatesTarget` / `anonymousRejected` | 集成（需 MySQL） | 30001/30003、未登录三接口 20001 | `WalletIntegrationTest` |
+
 前端（`web-h5`，`npm test`）：
 
 | 用例组 | 覆盖点 | 文件 |
@@ -104,7 +114,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 122, Failures: 0, Errors: 0, Skipped: 50
+默认：    Tests run: 134, Failures: 0, Errors: 0, Skipped: 59
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -116,7 +126,8 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 播放鉴权：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.play=true -Dtest=PlayGatewayIntegrationTest）
 播放进度：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=PlaybackIntegrationTest）
 追剧收藏：Tests run: 14, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='FavoriteRulesTest,FavoriteIntegrationTest'）
-七组同跑：Tests run: 122, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+金币解锁：Tests run: 12, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='CoinRulesTest,WalletIntegrationTest'）
+七组同跑：Tests run: 134, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 38 passed (38)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
 ```

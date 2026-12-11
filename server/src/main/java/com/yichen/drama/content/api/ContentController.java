@@ -5,6 +5,7 @@ import com.yichen.drama.common.api.Result;
 import com.yichen.drama.common.auth.UserContext;
 import com.yichen.drama.content.service.ContentQueryService;
 import com.yichen.drama.user.favorite.service.FavoriteService;
+import com.yichen.drama.wallet.service.UnlockService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,10 +21,13 @@ public class ContentController {
 
     private final ContentQueryService contentQueryService;
     private final FavoriteService favoriteService;
+    private final UnlockService unlockService;
 
-    public ContentController(ContentQueryService contentQueryService, FavoriteService favoriteService) {
+    public ContentController(ContentQueryService contentQueryService, FavoriteService favoriteService,
+                             UnlockService unlockService) {
         this.contentQueryService = contentQueryService;
         this.favoriteService = favoriteService;
+        this.unlockService = unlockService;
     }
 
     @GetMapping("/categories")
@@ -43,8 +47,14 @@ public class ContentController {
     @GetMapping("/dramas/{dramaId}")
     public Result<DramaDetailResp> drama(@PathVariable long dramaId) {
         DramaDetailResp detail = contentQueryService.getDrama(dramaId);
+        Long uid = UserContext.uid();
         // 未登录就是 false；内容域保持只读，不认识用户，标记由这里补
-        return Result.ok(detail.withFavorited(
-                favoriteService.isFavorited(UserContext.uid(), dramaId)));
+        DramaDetailResp marked = detail.withFavorited(favoriteService.isFavorited(uid, dramaId));
+        if (uid != null) {
+            // 已解锁的集不再显示锁，减少用户点进播放页才发现能看的次数
+            marked = marked.withUnlocked(unlockService.unlockedEpisodeIds(uid,
+                    detail.episodes().stream().map(EpisodeResp::id).toList()));
+        }
+        return Result.ok(marked);
     }
 }
