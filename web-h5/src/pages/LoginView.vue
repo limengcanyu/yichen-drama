@@ -23,6 +23,15 @@ const phoneValid = computed(() => /^1[3-9]\d{9}$/.test(phone.value.trim()))
 const canSubmit = computed(() => phoneValid.value && code.value.trim().length >= 4 && !submitting.value)
 const redirect = computed(() => (route.query.redirect as string) || '/')
 
+// 必须由用户主动勾选，默认不勾——「登录即代表同意」在应用商店审核中判违规
+const agreed = ref(false)
+const agreeWarn = ref(false)
+
+function toggleAgree() {
+  agreed.value = !agreed.value
+  if (agreed.value) agreeWarn.value = false
+}
+
 function startCountdown(seconds: number) {
   countdown.value = seconds
   window.clearInterval(timer)
@@ -59,6 +68,11 @@ async function requestCode() {
 async function submit() {
   if (!canSubmit.value) return
   error.value = ''
+  if (!agreed.value) {
+    agreeWarn.value = true
+    error.value = '请先勾选「我已阅读并同意」后再登录'
+    return
+  }
   submitting.value = true
   try {
     await auth.login(phone.value.trim(), code.value.trim())
@@ -121,14 +135,31 @@ onBeforeUnmount(() => window.clearInterval(timer))
         </div>
       </label>
 
+      <div class="agree" :class="{ warn: agreeWarn }">
+        <button
+          class="check"
+          :class="{ on: agreed }"
+          role="checkbox"
+          :aria-checked="agreed"
+          aria-label="同意用户协议与隐私政策"
+          @click="toggleAgree"
+        >
+          <svg v-if="agreed" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <p class="agree-text">
+          <span @click="toggleAgree">我已阅读并同意</span>
+          <router-link to="/policy/terms">《用户协议》</router-link>
+          与
+          <router-link to="/policy/privacy">《隐私政策》</router-link>
+        </p>
+      </div>
+
       <p v-if="error" class="error">{{ error }}</p>
       <p v-else-if="tip" class="tip">{{ tip }}</p>
 
       <button class="btn btn-primary submit" :disabled="!canSubmit" @click="submit">
         {{ submitting ? '登录中…' : '登录 / 注册' }}
       </button>
-
-      <p class="agree">登录即代表同意《用户协议》与《隐私政策》</p>
     </section>
   </main>
 </template>
@@ -279,9 +310,51 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .agree {
-  margin-top: 4px;
-  text-align: center;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.check {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  background: transparent;
+  color: #fff;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.check.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.check svg {
+  width: 12px;
+  height: 12px;
+}
+
+.agree.warn .check {
+  border-color: #ff7a90;
+  box-shadow: 0 0 0 3px rgba(255, 45, 85, 0.16);
+}
+
+.agree-text {
+  flex: 1;
   font-size: 11px;
+  line-height: 1.6;
   color: var(--muted);
+}
+
+.agree-text a {
+  color: var(--accent);
+  text-decoration: none;
 }
 </style>

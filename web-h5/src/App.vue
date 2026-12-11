@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
+import LegalGate from './components/LegalGate.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -45,6 +46,8 @@ function goLogin() {
         <span>我的</span>
       </button>
     </nav>
+
+    <LegalGate />
   </div>
 </template>
 

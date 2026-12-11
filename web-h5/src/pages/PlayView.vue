@@ -482,6 +482,8 @@ onBeforeUnmount(() => {
       <div class="scrim top"></div>
       <div class="scrim bottom"></div>
 
+      <p class="minor">未成年人请在监护人指导下观看</p>
+
       <header class="bar">
         <button class="icon" aria-label="返回" @click="goDetail">
           <svg viewBox="0 0 24 24">
@@ -745,6 +747,18 @@ onBeforeUnmount(() => {
 .titles {
   flex: 1;
   min-width: 0;
+}
+
+.minor {
+  position: absolute;
+  top: calc(62px + env(safe-area-inset-top, 0px));
+  right: 14px;
+  z-index: 3;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.42);
+  letter-spacing: 0.2px;
+  pointer-events: none;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 
 .drama {

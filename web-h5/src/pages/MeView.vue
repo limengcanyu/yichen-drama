@@ -7,6 +7,7 @@ import { fetchHistory } from '../api/playback'
 import { fetchAccount } from '../api/wallet'
 import type { FavoriteItem, HistoryItem } from '../api/types'
 import { useAuthStore } from '../stores/auth'
+import { APP_META } from '../content/about'
 import PosterCover from '../components/PosterCover.vue'
 
 const router = useRouter()
@@ -274,7 +275,15 @@ onMounted(load)
       </div>
     </template>
 
-    <p class="footer">易宸短剧 · V1 内测</p>
+    <div class="legal-links">
+      <button @click="router.push('/about')">关于易宸</button>
+      <i>·</i>
+      <button @click="router.push('/policy/terms')">用户协议</button>
+      <i>·</i>
+      <button @click="router.push('/policy/privacy')">隐私政策</button>
+    </div>
+
+    <p class="footer">{{ APP_META.name }} · v{{ APP_META.version }} {{ APP_META.buildLabel }}</p>
   </main>
 </template>
 
@@ -647,8 +656,28 @@ onMounted(load)
   opacity: 0.7;
 }
 
-.footer {
+.legal-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   margin-top: 34px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.legal-links button {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.legal-links i {
+  font-style: normal;
+  opacity: 0.5;
+}
+
+.footer {
+  margin-top: 10px;
   text-align: center;
   font-size: 10px;
   color: #44444c;

@@ -6,6 +6,8 @@ import LoginView from '../pages/LoginView.vue'
 import MeView from '../pages/MeView.vue'
 import WalletView from '../pages/WalletView.vue'
 import SearchView from '../pages/SearchView.vue'
+import LegalView from '../pages/LegalView.vue'
+import AboutView from '../pages/AboutView.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -18,6 +20,9 @@ export const router = createRouter({
     { path: '/login', name: 'login', component: LoginView },
     { path: '/me', name: 'me', component: MeView },
     { path: '/wallet', name: 'wallet', component: WalletView },
+    { path: '/policy/privacy', name: 'privacy', component: LegalView, props: { doc: 'privacy' } },
+    { path: '/policy/terms', name: 'terms', component: LegalView, props: { doc: 'terms' } },
+    { path: '/about', name: 'about', component: AboutView },
     { path: '/:pathMatch(.*)*', redirect: '/' }
   ]
 })
