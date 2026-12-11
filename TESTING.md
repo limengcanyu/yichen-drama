@@ -118,6 +118,7 @@
 | 登录态 | 登录/退出写清 localStorage、401 刷新一次后重放、并发 401 只刷新一次、刷新失败清空、非 401 不刷新、无 refresh 不刷新、重放仍 401 不死循环 | `auth.test.ts` |
 | 追剧按钮 | 乐观翻转、取消、以后端返回为准、失败回滚并透传后端文案、无 message 兜底、未登录只跳登录、连点只发一次、请求中 sync 不覆盖、clearHint | `useFavoriteToggle.test.ts` |
 | 解锁弹层 | 先确认再请求、成功刷新余额、alreadyUnlocked 当成功、40001 单独标记、其它错误透传文案、401 跳登录、连点只发一次、取消与请求中取消 | `useUnlock.test.ts` |
+| 充值弹层 | 打开拉套餐且只拉一次、默认选第一档、拉套餐失败留弹层、切档同步金额、下单后支付并回调一次、Mock 关闭如实提示、下单失败透传、连点只走一次、支付中不许关、401 跳登录 | `useRecharge.test.ts` |
 
 ## 执行结果
 
@@ -137,7 +138,7 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 金币解锁：Tests run: 12, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='CoinRulesTest,WalletIntegrationTest'）
 充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
 七组同跑：Tests run: 147, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
-前端单测：Tests 47 passed (47)                              （cd web-h5 && npm test）
+前端单测：Tests 57 passed (57)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
 ```
 

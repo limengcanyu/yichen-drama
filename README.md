@@ -98,3 +98,5 @@ cd ../web-h5 && npm i && npm run dev                        # H5 :5173，后台 
 
 **下一步 P4 充值**：接支付商户号做充值下单与回调，把 `/wallet` 的「充值」按钮真正打通；再往后是后台管理与合规收尾。
 **P4-02 充值下单与支付回调（Mock 渠道）已完成**（待你验收）：`recharge_order` 表 + `V7` 迁移；`GET /orders/packages` 三档套餐（1 分 = 1 金币，600/1800/3000）；下单、查单、`mock-pay` 一条链路；回调 `POST /orders/callback/{channel}` 用 HMAC-SHA256（`orderNo|channelNo|amountCents`）验签，签错 403 `40005`、金额不符 400 `40004`、渠道未开通 403 `40006`；发币靠「`status=0 → 1` 条件更新 + `coin_flow (RECHARGE, orderNo)` 唯一键」双保险，并发重复回调只发一次币。`mock-pay` 只在 `yichen.drama.pay.mock-enabled=true` 时开放，生产必须关掉；真实微信/支付宝等拿到企业资质后按渠道适配层接入，订单与钱包不动。踩坑：`V7` 脚本尾部混进 shell 收尾行导致 `1064`，Flyway 把失败记录写进 `flyway_schema_history` 后每次启动都拒绝迁移，清理历史行后才恢复。
+
+**P4-03 充值前端已完成**（待你验收）：金币页「充值」按钮接真实链路——底部弹层三档套餐（价格只从后端 `GET /orders/packages` 取）、选档后「支付 ¥18」一步完成「下单 → Mock 支付」，成功后弹层关闭、余额与明细原地刷新并给 toast；订单回 `mockPay=false`（生产关闭 Mock）时如实提示「支付渠道接入中」，不伪造到账。逻辑抽到 `composables/useRecharge.ts`，10 条单测覆盖每档边界。

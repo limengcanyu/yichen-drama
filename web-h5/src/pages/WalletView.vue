@@ -2,8 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '../api/http'
-import { fetchAccount, fetchFlows } from '../api/wallet'
+import { createOrder, fetchAccount, fetchFlows, fetchPackages, mockPay } from '../api/wallet'
 import type { CoinFlow, WalletAccount } from '../api/types'
+import { useRecharge } from '../composables/useRecharge'
 import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
@@ -17,7 +18,31 @@ const size = 20
 const loading = ref(true)
 const loadingMore = ref(false)
 const error = ref('')
-const rechargeHint = ref('')
+const toast = ref('')
+
+const {
+  open: rechargeOpen,
+  loading: rechargeLoading,
+  paying: rechargePaying,
+  hint: rechargeHint,
+  packages: rechargePackages,
+  selectedId: rechargeSelectedId,
+  selected: rechargeSelected,
+  openSheet,
+  closeSheet: closeRecharge,
+  select: selectPackage,
+  pay: payRecharge
+} = useRecharge({
+  loadPackages: () => fetchPackages(),
+  createOrder: (packageId) => auth.withAuth((token) => createOrder(token, packageId)),
+  payOrder: (orderNo) => auth.withAuth((token) => mockPay(token, orderNo)),
+  onPaid: (order) => {
+    toast.value = `充值成功 +${order.coins} 金币`
+    window.setTimeout(() => (toast.value = ''), 2400)
+    void load()
+  },
+  onLogin: goLogin
+})
 
 const hasMore = computed(() => flows.value.length < total.value)
 
@@ -68,11 +93,6 @@ function goLogin() {
   void router.push({ path: '/login', query: { redirect: '/wallet' } })
 }
 
-function showRechargeHint() {
-  rechargeHint.value = '充值将在支付接入后开放，先用新人赠币看剧'
-  window.setTimeout(() => (rechargeHint.value = ''), 2400)
-}
-
 function timeText(ts: number) {
   const d = new Date(ts)
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -113,10 +133,9 @@ onMounted(load)
           <p class="stat-num">{{ account ? account.totalSpent : '—' }}</p>
           <p class="stat-label">累计消耗</p>
         </div>
-        <button class="recharge" @click="showRechargeHint">充值</button>
+        <button class="recharge" @click="openSheet">充值</button>
       </div>
       <p class="rule">金币用于解锁剧集，解锁后永久有效；金币不可提现、不可转让。</p>
-      <p v-if="rechargeHint" class="recharge-hint">{{ rechargeHint }}</p>
     </section>
 
     <section v-else class="guest">
@@ -165,6 +184,60 @@ onMounted(load)
         <button class="btn btn-ghost" @click="router.push('/')">去看剧</button>
       </div>
     </template>
+
+    <Transition name="toast">
+      <p v-if="toast" class="toast">{{ toast }}</p>
+    </Transition>
+
+    <Transition name="sheet">
+      <div v-if="rechargeOpen" class="sheet-mask" @click.self="closeRecharge">
+        <section class="sheet" role="dialog" aria-label="充值">
+          <header class="sheet-head">
+            <h2>充值金币</h2>
+            <button class="sheet-close" aria-label="关闭" @click="closeRecharge">✕</button>
+          </header>
+          <p class="sheet-sub">1 元 = 100 金币，一集 30 金币约 0.3 元</p>
+
+          <div v-if="rechargeLoading" class="pkg-list">
+            <div v-for="i in 3" :key="i" class="skeleton pkg-skeleton"></div>
+          </div>
+
+          <div v-else-if="rechargePackages.length" class="pkg-list">
+            <button
+              v-for="item in rechargePackages"
+              :key="item.id"
+              class="pkg"
+              :class="{ active: rechargeSelectedId === item.id }"
+              :disabled="rechargePaying"
+              @click="selectPackage(item.id)"
+            >
+              <span class="pkg-coins">{{ item.coins }}<em>金币</em></span>
+              <span class="pkg-price">¥{{ (item.amountCents / 100).toFixed(0) }}</span>
+              <span v-if="rechargeSelectedId === item.id" class="pkg-check">✓</span>
+            </button>
+          </div>
+
+          <p v-else class="sheet-empty">暂时没有可购买的套餐</p>
+
+          <p v-if="rechargeHint" class="sheet-hint">{{ rechargeHint }}</p>
+
+          <button
+            class="btn btn-primary pay"
+            :disabled="rechargePaying || !rechargeSelected"
+            @click="payRecharge"
+          >
+            {{
+              rechargePaying
+                ? '支付中…'
+                : rechargeSelected
+                  ? `支付 ¥${(rechargeSelected.amountCents / 100).toFixed(0)}`
+                  : '选择套餐'
+            }}
+          </button>
+          <p class="sheet-rule">充值后金币立即到账，不可提现、不可转让；支付即视为同意金币规则。</p>
+        </section>
+      </div>
+    </Transition>
   </main>
 </template>
 
@@ -272,6 +345,187 @@ onMounted(load)
   margin-top: 8px;
   font-size: 12px;
   color: var(--gold);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + var(--safe-bottom));
+  transform: translateX(-50%);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #241a06;
+  background: linear-gradient(135deg, #ffd479, var(--gold));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  z-index: 30;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 8px);
+}
+
+.sheet-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+.sheet {
+  width: 100%;
+  padding: 18px 16px calc(18px + var(--safe-bottom));
+  border-radius: 20px 20px 0 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.sheet-enter-active,
+.sheet-leave-active {
+  transition: opacity 0.22s;
+}
+
+.sheet-enter-active .sheet,
+.sheet-leave-active .sheet {
+  transition: transform 0.22s ease;
+}
+
+.sheet-enter-from,
+.sheet-leave-to {
+  opacity: 0;
+}
+
+.sheet-enter-from .sheet,
+.sheet-leave-to .sheet {
+  transform: translateY(100%);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+}
+
+.sheet-head h2 {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sheet-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 13px;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sheet-sub {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pkg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.pkg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+}
+
+.pkg.active {
+  border-color: rgba(255, 192, 70, 0.7);
+  background: rgba(255, 192, 70, 0.08);
+}
+
+.pkg-coins {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pkg-coins em {
+  margin-left: 4px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.pkg-price {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pkg-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+  color: #241a06;
+  background: var(--gold);
+}
+
+.pkg-skeleton {
+  height: 54px;
+  border-radius: var(--radius-m);
+}
+
+.sheet-empty {
+  padding: 22px 0;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.sheet-hint {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #ff8a7a;
+}
+
+.pay {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.pay:disabled {
+  opacity: 0.5;
+}
+
+.sheet-rule {
+  margin-top: 10px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--muted);
+  text-align: center;
 }
 
 .guest {
