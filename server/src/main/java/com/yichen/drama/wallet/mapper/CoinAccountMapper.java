@@ -34,4 +34,19 @@ public interface CoinAccountMapper extends BaseMapper<CoinAccountEntity> {
 
     @Select("SELECT balance FROM coin_account WHERE uid = #{uid}")
     Long selectBalance(@Param("uid") long uid);
+
+    /**
+     * 注销清零：余额并入 total_spent 后归零。条件里带 balance &gt; 0，
+     * 并发重复调用只有一次能命中，返回 0 就不再写流水。
+     */
+    @Update("""
+            UPDATE coin_account
+            SET total_spent = total_spent + balance,
+                balance     = 0,
+                version     = version + 1,
+                updated_at  = NOW()
+            WHERE uid = #{uid}
+              AND balance > 0
+            """)
+    int writeOff(@Param("uid") long uid);
 }

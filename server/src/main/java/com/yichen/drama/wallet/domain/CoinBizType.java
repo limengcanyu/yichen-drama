@@ -8,5 +8,7 @@ public enum CoinBizType {
     /** 解锁单集：biz_id = uid:episodeId */
     EPISODE_UNLOCK,
     /** 充值发币（P4 接支付后用） */
-    RECHARGE
+    RECHARGE,
+    /** 注销清零：biz_id = delete:{uid}，amount 为负数，把余额抹平以维持对账等式 */
+    WRITE_OFF
 }

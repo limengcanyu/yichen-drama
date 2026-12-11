@@ -15,6 +15,7 @@ public class AppUserEntity {
     private String nickname;
     private String avatarKey;
     private Integer status;
+    private LocalDateTime deletedAt;
     private LocalDateTime lastLoginAt;
     private Integer deleted;
     private LocalDateTime createdAt;
@@ -58,6 +59,14 @@ public class AppUserEntity {
 
     public void setStatus(Integer status) {
         this.status = status;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(LocalDateTime deletedAt) {
+        this.deletedAt = deletedAt;
     }
 
     public LocalDateTime getLastLoginAt() {

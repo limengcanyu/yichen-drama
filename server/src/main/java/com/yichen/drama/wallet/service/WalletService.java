@@ -97,6 +97,24 @@ public class WalletService {
         }
     }
 
+    /**
+     * 账号注销时把余额清零。返回被作废的金额（0 表示本来就没钱）。
+     * 必须写一条负数流水，否则对账的 `balance = SUM(amount)` 立刻报差异。
+     */
+    @Transactional
+    public long writeOff(long uid, String remark) {
+        ensureAccount(uid);
+        Long balance = accountMapper.selectBalance(uid);
+        if (balance == null || balance <= 0) {
+            return 0L;
+        }
+        if (accountMapper.writeOff(uid) == 0) {
+            return 0L;
+        }
+        writeFlow(uid, CoinBizType.WRITE_OFF, "delete:" + uid, -balance, remark);
+        return balance;
+    }
+
     /** 我的金币流水（倒序分页） */
     public PageResult<FlowItemResp> flows(long uid, PageParams params) {
         long total = nullSafe(flowMapper.selectCount(new LambdaQueryWrapper<CoinFlowEntity>()

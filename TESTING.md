@@ -188,11 +188,12 @@
 | 协议同意 | 默认未同意、同意后写版本号且重建仍生效、旧版本要求重新同意、撤回清空、存储不可用按未同意且不抛错 | `stores/legal.test.ts` |
 | 同意弹窗 | 未同意显示遮罩与两个协议入口、同意后消失并落本地、点不同意切说明态不关闭、协议页时收起、回首页再盖上 | `LegalGate.test.ts` |
 | 登录勾选 | 未勾选不发请求并提示、勾选后正常提交、勾选框默认不选中 | `LoginView.test.ts` |
+| 注销账号 | 未勾选不发码、发码自动填码、验证码不足不可提交、成功后只回调一次并关弹层、失败保留文案、提交中不可重复提交、提交中不可取消、重开清空状态 | `useDeleteAccount.test.ts` |
 
 ## 执行结果
 
 ```
-默认：    Tests run: 270, Failures: 0, Errors: 0, Skipped: 157
+默认：    Tests run: 285, Failures: 0, Errors: 0, Skipped: 172
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -207,11 +208,12 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 金币解锁：Tests run: 12, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='CoinRulesTest,WalletIntegrationTest'）
 充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
 三方对账：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ReconcileIntegrationTest）
+注销账号：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dyc.it.redis=true -Dtest=UserDeletionIntegrationTest）
 运营查询：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=AdminInsightIntegrationTest）
-七组同跑：Tests run: 270, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
-前端单测：Tests 57 passed (57)                              （cd web-h5 && npm test）
+七组同跑：Tests run: 285, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+前端单测：Tests 87 passed (87)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
-后台单测：Tests 35 passed (35)                              （cd web-admin && npm test）
+后台单测：Tests 66 passed (66)                              （cd web-admin && npm test）
 后台构建：vue-tsc --noEmit 通过，vite build 通过
 接口冒烟：34 项全过                                         （./scripts/smoke.sh）
 ```
@@ -606,5 +608,32 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | 后端默认 | 279 跑 / 166 跳过 |
 | 后端七组门控齐开 | 279 跑 / 0 跳过 |
 | H5（vitest） | 79 |
+| 后台（vitest） | 66 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P6-02 自助注销账号，2026-12-11）
+
+浏览器实测（H5 5173，测试号 `13900005555`，uid=28，登录赠币 60）：
+
+| 项 | 结果 |
+| --- | --- |
+| 入口 | 「关于」页底部危险区「注销账号」按钮 + 「注销后账号无法恢复，请谨慎操作」，与协议链接分开 |
+| 弹层 | 底部弹层：5 条后果（删进度/追剧、金币作废、凭证保留、手机号释放、不可恢复）+ 勾选行 + 验证码行 + 「再想想」/「确认注销」；未勾选时「确认注销」为禁用灰态 |
+| 未勾选发码 | 不发请求，就地红色提示「请先勾选「我已了解上述后果」」 |
+| 频控 | 登录发码后 60 秒内点「获取验证码」→「操作太频繁，请稍后再试」；满 60 秒后成功 |
+| 发码成功 | 验证码自动填入 `651379`，提示「本地联调：验证码已自动填入」，「确认注销」转为可点 |
+| 确认注销 | 弹层关闭，页面变「账号已注销 / 感谢使用易宸短剧，数据已按隐私政策处理 + 返回首页」；首页右上角回到「登录」 |
+| DB 核对 | `app_user#28`：`phone=del:28`、`nickname=已注销用户`、`avatar_key=NULL`、`status=3`、`deleted=1`、`deleted_at=2026-12-11 20:34:19`；`coin_account.balance=0`；流水 `REGISTER_GIFT +60` → `WRITE_OFF -60「账号注销清零」`；`play_record` 剩 0 条 |
+| 手机号释放 | 同号重新登录得新 uid=9812106、昵称「用户5555」、赠币 60；旧行 `del:28` 仍在、`deleted=1` |
+
+回归：`./scripts/check.sh --full` 全绿（后端 285 跑 / 172 跳过，门控 285 跑 / 0 跳过，H5 87，后台 66），`./scripts/smoke.sh` 34 项通过。
+
+## 用例统计（P6-02 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 285 跑 / 172 跳过 |
+| 后端七组门控齐开 | 285 跑 / 0 跳过 |
+| H5（vitest） | 87 |
 | 后台（vitest） | 66 |
 | 接口冒烟 | 34 |
