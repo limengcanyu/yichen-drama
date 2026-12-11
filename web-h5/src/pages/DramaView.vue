@@ -2,9 +2,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getDrama } from '../api/content'
+import { toggleFavorite } from '../api/favorite'
 import { ApiError } from '../api/http'
 import type { DramaDetail, Episode } from '../api/types'
 import { useAuthStore } from '../stores/auth'
+import { useFavoriteToggle } from '../composables/useFavoriteToggle'
 import PosterCover from '../components/PosterCover.vue'
 
 const props = defineProps<{ dramaId: string }>()
@@ -21,11 +23,27 @@ const dramaId = computed(() => Number(props.dramaId))
 const firstEpisode = computed(() => drama.value?.episodes[0] ?? null)
 const freeCount = computed(() => drama.value?.episodes.filter((e) => e.free).length ?? 0)
 
+const {
+  favorited,
+  pending: favoritePending,
+  hint: favoriteHint,
+  sync: syncFavorite,
+  toggle: toggleFav
+} = useFavoriteToggle(false, {
+  toggle: (id, favorite) => auth.withAuth((token) => toggleFavorite(token, id, favorite)),
+  isLoggedIn: () => auth.loggedIn,
+  // 未登录只跳登录，登录回来再看详情接口怎么给（不替他自动追剧）
+  requireLogin: () =>
+    void router.push({ path: '/login', query: { redirect: route.fullPath } })
+})
+
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    drama.value = await getDrama(dramaId.value)
+    const detail = await auth.withAuth((token) => getDrama(dramaId.value, token))
+    drama.value = detail
+    syncFavorite(detail.favorited ?? false)
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : '加载失败'
   } finally {
@@ -44,6 +62,10 @@ function play(episode: Episode) {
     return
   }
   void router.push(`/play/${dramaId.value}/${episode.no}`)
+}
+
+function onFavorite() {
+  void toggleFav(dramaId.value)
 }
 
 function startWatching() {
@@ -124,10 +146,37 @@ onMounted(load)
       </section>
 
       <div class="cta">
-        <button class="btn btn-primary wide" @click="startWatching">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
-          立即观看
-        </button>
+        <p v-if="favoriteHint" class="cta-hint">{{ favoriteHint }}</p>
+        <div class="cta-row">
+          <button
+            class="btn btn-fav"
+            :class="{ on: favorited }"
+            :disabled="favoritePending"
+            :aria-pressed="favorited"
+            @click="onFavorite"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                v-if="favorited"
+                d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.6L6 20V5a1 1 0 0 1 1-1z"
+                fill="currentColor"
+              />
+              <path
+                v-else
+                d="M7 4.8h10a.8.8 0 0 1 .8.8v13.5l-5.8-3.5-5.8 3.5V5.6a.8.8 0 0 1 .8-.8z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </svg>
+            {{ favorited ? '已追剧' : '追剧' }}
+          </button>
+          <button class="btn btn-primary start" @click="startWatching">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+            立即观看
+          </button>
+        </div>
       </div>
     </template>
   </main>
@@ -329,13 +378,45 @@ onMounted(load)
   background: linear-gradient(180deg, rgba(8, 8, 10, 0), rgba(8, 8, 10, 0.92) 42%);
 }
 
-.wide {
-  width: 100%;
+.cta-hint {
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #ffb3c1;
+}
+
+.cta-row {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-fav {
+  flex: 0 0 96px;
+  height: 48px;
+  font-size: 14px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--line);
+}
+
+.btn-fav svg {
+  width: 17px;
+  height: 17px;
+}
+
+.btn-fav.on {
+  color: var(--gold);
+  background: rgba(255, 192, 70, 0.12);
+  border-color: rgba(255, 192, 70, 0.34);
+}
+
+.start {
+  flex: 1;
   height: 48px;
   font-size: 16px;
 }
 
-.wide svg {
+.start svg {
   width: 18px;
   height: 18px;
 }

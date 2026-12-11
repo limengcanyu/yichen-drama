@@ -2,17 +2,27 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '../api/http'
+import { fetchFavorites, toggleFavorite } from '../api/favorite'
 import { fetchHistory } from '../api/playback'
-import type { HistoryItem } from '../api/types'
+import type { FavoriteItem, HistoryItem } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import PosterCover from '../components/PosterCover.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
 
+const tab = ref<'history' | 'favorites'>('history')
+
 const history = ref<HistoryItem[]>([])
 const loading = ref(true)
 const error = ref('')
+
+const favorites = ref<FavoriteItem[]>([])
+const favTotal = ref(0)
+const favLoading = ref(false)
+const favLoaded = ref(false)
+const favError = ref('')
+const favHint = ref('')
 
 const maskedPhone = computed(() => {
   const phone = auth.user?.phone ?? ''
@@ -39,6 +49,52 @@ async function load() {
   }
 }
 
+async function loadFavorites() {
+  if (favLoading.value) return
+  favLoading.value = true
+  favError.value = ''
+  try {
+    const page = await auth.withAuth((token) => fetchFavorites(token, 1, 50))
+    favorites.value = page.list
+    favTotal.value = page.total
+    favLoaded.value = true
+  } catch (e) {
+    favError.value = e instanceof ApiError ? e.message : '加载失败'
+  } finally {
+    favLoading.value = false
+  }
+}
+
+function switchTab(next: 'history' | 'favorites') {
+  tab.value = next
+  // 拉过就不再拉；失败过允许重试
+  if (next === 'favorites' && !favLoaded.value && !favLoading.value) {
+    void loadFavorites()
+  }
+}
+
+/** 网格卡片上直接取关：乐观移除，失败整块回滚 */
+async function unfavorite(item: FavoriteItem) {
+  if (favLoading.value) return
+  const snapshot = favorites.value.slice()
+  const snapshotTotal = favTotal.value
+  favorites.value = favorites.value.filter((f) => f.dramaId !== item.dramaId)
+  favTotal.value = Math.max(0, favTotal.value - 1)
+  favHint.value = ''
+  try {
+    const result = await auth.withAuth((token) => toggleFavorite(token, item.dramaId, false))
+    favTotal.value = result.total
+  } catch (e) {
+    favorites.value = snapshot
+    favTotal.value = snapshotTotal
+    favHint.value = e instanceof ApiError ? e.message : '操作失败，请重试'
+  }
+}
+
+function openFavorite(item: FavoriteItem) {
+  void router.push(`/drama/${item.dramaId}`)
+}
+
 function open(item: HistoryItem) {
   void router.push(`/play/${item.dramaId}/${item.episodeNo}`)
 }
@@ -50,6 +106,9 @@ function goLogin() {
 async function logout() {
   await auth.logout()
   history.value = []
+  favorites.value = []
+  favTotal.value = 0
+  favLoaded.value = false
   void router.push('/')
 }
 
@@ -87,12 +146,28 @@ onMounted(load)
     </section>
 
     <template v-if="auth.loggedIn">
-      <div class="section-head">
-        <h2>最近观看</h2>
-        <span v-if="history.length" class="count">{{ history.length }} 条</span>
+      <div class="tabs" role="tablist">
+        <button
+          class="tab"
+          :class="{ active: tab === 'history' }"
+          role="tab"
+          :aria-selected="tab === 'history'"
+          @click="switchTab('history')"
+        >
+          观看历史<span v-if="history.length" class="tab-count">{{ history.length }}</span>
+        </button>
+        <button
+          class="tab"
+          :class="{ active: tab === 'favorites' }"
+          role="tab"
+          :aria-selected="tab === 'favorites'"
+          @click="switchTab('favorites')"
+        >
+          我的追剧<span v-if="favTotal" class="tab-count">{{ favTotal }}</span>
+        </button>
       </div>
 
-      <div v-if="loading" class="list">
+      <div v-if="tab === 'history' && loading" class="list">
         <div v-for="i in 3" :key="i" class="item">
           <div class="skeleton thumb"></div>
           <div class="info">
@@ -102,12 +177,12 @@ onMounted(load)
         </div>
       </div>
 
-      <p v-else-if="error" class="state">
+      <p v-else-if="tab === 'history' && error" class="state">
         {{ error }}
         <button class="retry" @click="load">重试</button>
       </p>
 
-      <div v-else-if="history.length" class="list">
+      <div v-else-if="tab === 'history' && history.length" class="list">
         <button v-for="item in history" :key="`${item.dramaId}-${item.episodeNo}`" class="item" @click="open(item)">
           <div class="thumb">
             <PosterCover :drama-id="item.dramaId" :title="item.title" :cover-url="item.coverUrl" ratio="3:4" />
@@ -128,10 +203,51 @@ onMounted(load)
         </button>
       </div>
 
-      <div v-else class="empty">
+      <div v-else-if="tab === 'history'" class="empty">
         <div class="empty-icon">🍿</div>
         <p>还没有观看记录</p>
         <button class="btn btn-ghost" @click="router.push('/')">去挑一部</button>
+      </div>
+
+      <div v-else class="fav-wrap">
+        <p v-if="favHint" class="fav-hint">{{ favHint }}</p>
+
+        <div v-if="favLoading && !favLoaded" class="fav-grid">
+          <div v-for="i in 4" :key="i" class="fav-card">
+            <div class="skeleton fav-cover"></div>
+            <div class="skeleton line" style="width: 70%"></div>
+            <div class="skeleton line" style="width: 45%; height: 10px"></div>
+          </div>
+        </div>
+
+        <p v-else-if="favError" class="state">
+          {{ favError }}
+          <button class="retry" @click="loadFavorites">重试</button>
+        </p>
+
+        <div v-else-if="favorites.length" class="fav-grid">
+          <div v-for="item in favorites" :key="item.dramaId" class="fav-card">
+            <button class="fav-main" @click="openFavorite(item)">
+              <div class="fav-cover">
+                <PosterCover
+                  :drama-id="item.dramaId"
+                  :title="item.title"
+                  :cover-url="item.coverUrl"
+                  ratio="3:4"
+                />
+              </div>
+              <p class="fav-title">{{ item.title }}</p>
+              <p class="fav-sub">全 {{ item.totalEpisodes }} 集</p>
+            </button>
+            <button class="fav-chip" title="取消追剧" @click="unfavorite(item)">已追剧</button>
+          </div>
+        </div>
+
+        <div v-else class="empty">
+          <div class="empty-icon">🔖</div>
+          <p>还没有追剧，去挑一部吧</p>
+          <button class="btn btn-ghost" @click="router.push('/')">去逛逛</button>
+        </div>
       </div>
     </template>
 
@@ -226,21 +342,109 @@ onMounted(load)
   margin-bottom: 8px;
 }
 
-.section-head {
+.tabs {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 26px 2px 12px;
+  gap: 8px;
+  margin: 24px 0 14px;
 }
 
-.section-head h2 {
-  font-size: 16px;
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.tab.active {
+  color: var(--text);
   font-weight: 700;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
-.count {
+.tab-count {
   font-size: 11px;
   color: var(--muted);
+}
+
+.tab.active .tab-count {
+  color: var(--text-2);
+}
+
+.fav-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fav-hint {
+  padding: 9px 12px;
+  border-radius: var(--radius-s);
+  background: var(--accent-soft);
+  border: 1px solid rgba(255, 45, 85, 0.24);
+  color: #ffb3c1;
+  font-size: 12px;
+}
+
+.fav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fav-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fav-main {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fav-cover {
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+}
+
+.fav-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fav-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.fav-chip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--gold);
+  background: rgba(8, 8, 10, 0.72);
+  border: 1px solid rgba(255, 192, 70, 0.4);
+  backdrop-filter: blur(6px);
 }
 
 .list {
