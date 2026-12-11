@@ -128,6 +128,15 @@ class ContentQueryIntegrationTest {
     }
 
     @Test
+    @DisplayName("匿名看详情时追剧标记恒为 false（登录态才可能是 true）")
+    void dramaDetail_shouldMarkFavoritedFalseForAnonymous() throws Exception {
+        JsonNode data = okData("/api/v1/content/dramas/" + DRAMA_ONLINE_A);
+
+        assertThat(data.has("favorited")).isTrue();
+        assertThat(data.get("favorited").asBoolean()).isFalse();
+    }
+
+    @Test
     @DisplayName("草稿剧对公网等同不存在，返回 30001")
     void dramaDetail_shouldHideDraft() throws Exception {
         ResponseEntity<String> resp = http.getForEntity("/api/v1/content/dramas/" + DRAMA_DRAFT, String.class);

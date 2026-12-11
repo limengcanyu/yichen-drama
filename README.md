@@ -88,4 +88,6 @@ cd ../web-h5 && npm i && npm run dev                        # H5 :5173，后台 
 
 **P3-02 追剧收藏（后端）已完成**（待你验收）：`favorite` 表（`uk_favorite_uid_drama`），`POST /api/v1/user/favorites` 追剧/取消（幂等，返回 `favorited` + 追剧总数）、`GET /api/v1/user/favorites` 我的追剧（只出在线剧、按收藏时间倒序、total 同口径），剧详情回带 `favorited` 标记；上限 500 部，超出 409 新错误码 `20005`；取消走软删，重新追剧是同一行复活、`created_at` 保留首次收藏时间。踩坑：`deleted` 命中 MyBatis-Plus 全局逻辑删除，MP 的 select/update 会自动带 `deleted=0`，复活必须手写 `findAny` + `setDeleted`。
 
+**回归门控已就位**：`./scripts/check.sh` 一条命令跑「后端默认全量 + 前端 `vue-tsc` + 前端 Vitest + 生产构建」，`--full` 再加七组门控并自动灌回演示数据；前端首次有了单测（播放器实例生命周期、进度上报节流与取整、续播规则、登录态 refresh 单飞），共 29 条。当前基线：后端 `122 跑 50 跳过`、七组齐开 `122 跑 0 跳过`、前端 29 通过。
+
 **下一步 P3-03 追剧前端入口**：详情页「追剧」按钮（乐观更新 + 失败回滚）、我的页「我的追剧」列表（分页、空态），顺带把 500 超限的提示文案接到 UI。

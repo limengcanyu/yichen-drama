@@ -9,6 +9,16 @@
 - 集成测试用系统属性门控（`yc.it.storage` / `yc.it.transcode` / `yc.it.db` / `yc.it.worker` / `yc.it.play`），CI 默认全部跳过
 - 播放网关用例起真实端口（流式切片在 MockMvc 下取不到字节）
 - 本机 ffmpeg 由静态包安装于 `/usr/local/bin/ffmpeg`（v9.1，含 libx264 与 aac）
+- 前端单测用 Vitest + jsdom，只覆盖纯逻辑（组合式函数、store），不测样式与真实播放：`cd web-h5 && npm test`
+
+## 一键回归
+
+```
+./scripts/check.sh          # 后端默认全量 + 前端类型检查 + 前端单测 + 生产构建
+./scripts/check.sh --full   # 再加七组门控，跑完自动灌回演示数据并重生成数据字典
+```
+
+提交前跑默认档；动过数据库、媒体、登录相关代码再跑 `--full`。集成测试会清空 `category`/`drama`/`episode`，`--full` 已把重灌与数据字典更新串进去，不用再手动记。
 
 ## 当前用例清单
 
@@ -78,11 +88,22 @@
 | `readdReusesRow` | 集成（需 MySQL） | 取消后再追是同一行复活，`created_at` 保留首次 | `FavoriteIntegrationTest` |
 | `listOnlyOnline` / `detailCarriesFavorited` | 集成（需 MySQL） | 列表只出在线剧且 total 同口径；详情按登录态回带 `favorited` | `FavoriteIntegrationTest` |
 | `addValidatesDrama` / `limitReached` / `anonymousRejected` / `dramaIdRequired` | 集成（需 MySQL） | 30001/30002、超限 20005、未登录 20001、缺参 10001 | `FavoriteIntegrationTest` |
+| `dramaDetail_shouldMarkFavoritedFalseForAnonymous` | 集成（需 MySQL） | 匿名看详情追剧标记恒为 false | `ContentQueryIntegrationTest` |
+| `withFavoritedReturnsNewInstance` / `withFavoritedKeepsOtherFields` / `withFavoritedCanUnmark` | 单元 | 追剧标记补写走新实例、其它字段不丢 | `DramaDetailRespTest` |
+
+前端（`web-h5`，`npm test`）：
+
+| 用例组 | 覆盖点 | 文件 |
+| --- | --- | --- |
+| 节流与取整 | 10 秒内只报一次、flush 无视节流、无时长不发、向下取整并夹到 0、reset 后新集立刻可报、发送失败不冒泡 | `useProgressReporter.test.ts` |
+| 续播规则 | 只有入口集用 resumeAt、非入口集不消耗 pending、显式起点优先 | `useProgressReporter.test.ts` |
+| 播放器实例 | 挂媒与 seek、切集后旧实例迟到回调被挡、403 走重签、致命错误才提示、destroy 清状态、原生 HLS 兜底、不支持时给错误 | `useEpisodePlayer.test.ts` |
+| 登录态 | 登录/退出写清 localStorage、401 刷新一次后重放、并发 401 只刷新一次、刷新失败清空、非 401 不刷新、无 refresh 不刷新、重放仍 401 不死循环 | `auth.test.ts` |
 
 ## 执行结果
 
 ```
-默认：    Tests run: 118, Failures: 0, Errors: 0, Skipped: 49
+默认：    Tests run: 122, Failures: 0, Errors: 0, Skipped: 50
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -94,7 +115,9 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 播放鉴权：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.play=true -Dtest=PlayGatewayIntegrationTest）
 播放进度：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=PlaybackIntegrationTest）
 追剧收藏：Tests run: 14, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='FavoriteRulesTest,FavoriteIntegrationTest'）
-七组同跑：Tests run: 118, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+七组同跑：Tests run: 122, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+前端单测：Tests 29 passed (29)                              （cd web-h5 && npm test）
+前端构建：vue-tsc --noEmit 通过，vite build 通过
 ```
 
 集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。

@@ -8,6 +8,7 @@ import { reportProgress } from '../api/playback'
 import type { DramaDetail } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import { useEpisodePlayer } from '../composables/useEpisodePlayer'
+import { resumeSeekAt, useProgressReporter, type ProgressPayload } from '../composables/useProgressReporter'
 import EpisodeSheet from '../components/EpisodeSheet.vue'
 
 const props = defineProps<{ dramaId: string; episodeNo: string }>()
@@ -36,7 +37,6 @@ const rateHint = ref('')
 const speedSteps = [0.75, 1, 1.25, 1.5, 2]
 let resumePending = true
 let lastRefreshAt = 0
-let lastReportAt = 0
 
 function readFlag(key: string, fallback: boolean) {
   const raw = localStorage.getItem(key)
@@ -48,6 +48,12 @@ function readNumber(key: string, fallback: number) {
   const n = raw === null ? Number.NaN : Number(raw)
   return Number.isFinite(n) && n > 0 ? n : fallback
 }
+
+const reporter = useProgressReporter({
+  // 未登录不发；token 过期由 withAuth 自动刷新后重放
+  send: (payload: ProgressPayload) =>
+    auth.loggedIn ? auth.withAuth((token) => reportProgress(token, payload)) : undefined
+})
 
 const player = useEpisodePlayer(video, {
   onExpired: () => {
@@ -119,14 +125,15 @@ async function open(no: number, startAt?: number) {
 
     profiles.value = info.profiles ?? []
 
-    let seek = 0
-    if (startAt !== undefined) {
-      seek = startAt
-    } else if (resumePending && no === entryNo) {
-      // 只有入口集续播，后续集从头播
-      seek = info.resumeAt ?? 0
-      resumePending = false
-    }
+    const resume = resumeSeekAt({
+      explicitStart: startAt,
+      resumePending,
+      currentNo: no,
+      entryNo,
+      resumeAt: info.resumeAt
+    })
+    const seek = resume.seek
+    resumePending = resume.resumePending
 
     const ok = await player.load(info.masterUrl, seek, profiles.value)
     if (!ok) return
@@ -194,6 +201,7 @@ async function reload(reason: string) {
 async function goTo(no: number) {
   if (no === currentNo.value) return
   reportNow()
+  reporter.reset()
   player.destroy()
   currentNo.value = no
   sheetOpen.value = false
@@ -257,14 +265,13 @@ function onTimeUpdate() {
   durationSec.value = el.duration || 0
   progress.value = el.duration ? el.currentTime / el.duration : 0
   if (state.value !== 'none') return
-  if (Date.now() - lastReportAt < 10_000) return
-  report(el.currentTime, el.duration)
+  reporter.tick(makePayload(el.currentTime, el.duration))
 }
 
 function onEnded() {
   const el = video.value
   playing.value = false
-  if (el && el.duration) report(el.duration, el.duration)
+  if (el && el.duration) reporter.flush(makePayload(el.duration, el.duration))
   if (!autoplay.value) return
   const n = nextNo.value
   if (n !== null) {
@@ -274,26 +281,20 @@ function onEnded() {
   }
 }
 
-function report(position: number, total: number) {
-  if (!auth.loggedIn || !total) return
-  lastReportAt = Date.now()
-  const no = currentNo.value
-  void auth
-    .withAuth((token) =>
-      reportProgress(token, {
-        dramaId: dramaId.value,
-        episodeNo: no,
-        positionSec: Math.floor(position),
-        durationSec: Math.floor(total)
-      })
-    )
-    .catch(() => undefined)
+function makePayload(position: number, total: number): ProgressPayload {
+  return {
+    dramaId: dramaId.value,
+    episodeNo: currentNo.value,
+    positionSec: position,
+    durationSec: total
+  }
 }
 
+/** 暂停、换集、离开页面时的补报：无视 10 秒节流 */
 function reportNow() {
   const el = video.value
   if (!el || state.value !== 'none' || !el.duration) return
-  report(el.currentTime, el.duration)
+  reporter.flush(makePayload(el.currentTime, el.duration))
 }
 
 function setSpeed(value: number) {
@@ -403,6 +404,7 @@ watch(
     const n = Number(value)
     if (!n || n === currentNo.value) return
     reportNow()
+    reporter.reset()
     player.destroy()
     currentNo.value = n
     void open(n, 0)
