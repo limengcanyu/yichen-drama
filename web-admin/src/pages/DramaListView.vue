@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import {
   createDrama,
+  deleteDrama,
   fetchCategories,
   listDramas,
   offlineDrama,
@@ -12,9 +13,12 @@ import {
 import type { Category, DramaBrief } from '../api/types'
 import { canOffline, canPublish, dramaStatus } from '../utils/status'
 import { formatTime } from '../utils/format'
+import { useAdminAuthStore } from '../stores/adminAuth'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAdminAuthStore()
+const isSuper = computed(() => auth.user?.role === 'SUPER_ADMIN')
 
 const query = reactive({ status: undefined as number | undefined, keyword: '', page: 1, size: 20 })
 const rows = ref<DramaBrief[]>([])
@@ -104,6 +108,17 @@ async function doOffline(row: DramaBrief) {
   load()
 }
 
+async function doDelete(row: DramaBrief) {
+  await ElMessageBox.confirm(
+    `删除会一并清掉分集、转码任务、观看进度与存储文件，不可恢复。已有用户解锁过的剧会被拒绝（只能下架）。确定删除《${row.title}》？`,
+    '删除剧',
+    { type: 'warning', confirmButtonText: '删除', confirmButtonClass: 'el-button--danger' },
+  )
+  await deleteDrama(row.id)
+  ElMessage.success('已删除')
+  load()
+}
+
 onMounted(async () => {
   fetchCategories().then((list) => (categories.value = list)).catch(() => undefined)
   await load()
@@ -162,7 +177,7 @@ onMounted(async () => {
       <el-table-column label="更新时间" width="160">
         <template #default="{ row }">{{ formatTime(row.updatedAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="170" fixed="right">
+      <el-table-column label="操作" width="220" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="router.push(`/dramas/${row.id}`)">编辑</el-button>
           <el-tooltip
@@ -181,7 +196,15 @@ onMounted(async () => {
               </el-button>
             </span>
           </el-tooltip>
-          <el-button v-if="canOffline(row.status)" link type="danger" @click="doOffline(row)">下架</el-button>
+          <el-button v-if="canOffline(row.status)" link type="warning" @click="doOffline(row)">下架</el-button>
+          <el-button
+            v-if="isSuper && row.status !== 1"
+            link
+            type="danger"
+            @click="doDelete(row)"
+          >
+            删除
+          </el-button>
         </template>
       </el-table-column>
       <template #empty>

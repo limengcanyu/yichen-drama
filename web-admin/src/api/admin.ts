@@ -77,6 +77,10 @@ export function offlineDrama(id: number) {
   return request<void>({ url: `/api/v1/admin/dramas/${id}/offline`, method: 'POST' })
 }
 
+export function deleteDrama(id: number) {
+  return request<void>({ url: `/api/v1/admin/dramas/${id}`, method: 'DELETE' })
+}
+
 export function createEpisode(dramaId: number, form: EpisodeForm) {
   return request<{ id: number }>({
     url: `/api/v1/admin/dramas/${dramaId}/episodes`,
@@ -111,6 +115,10 @@ export function offlineEpisode(id: number) {
 
 export function onlineEpisode(id: number) {
   return request<void>({ url: `/api/v1/admin/episodes/${id}/online`, method: 'POST' })
+}
+
+export function deleteEpisode(id: number) {
+  return request<void>({ url: `/api/v1/admin/episodes/${id}`, method: 'DELETE' })
 }
 
 export type { AdminEpisode }

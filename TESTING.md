@@ -104,6 +104,10 @@
 | `playOncePerSession` / `finishOncePerDay` | 集成（需 MySQL + Redis） | 同一会话续报只 +1；完播 +3 且同日不再加，第二场只 +1 | `HeatIntegrationTest` |
 | `unlockOnce` / `flushIsIdempotent` | 集成（需 MySQL + Redis） | 解锁 +5 且重复解锁不加；落库把当日总分加到 heat、重复执行不重复累加、hot_score 按公式 | `HeatIntegrationTest` |
 | `recomputeAllUsesFormula` / `recomputeSkipsOfflineDrama` | 集成（需 MySQL + Redis） | 全量重算按公式覆盖排序分；下线剧不参与 | `HeatIntegrationTest` |
+| `deleteDraftDrama` / `deleteOfflineDrama` | 集成（需 MySQL） | 草稿与下线剧可删，分集/任务/进度/追剧一并清掉 | `ContentDeleteIntegrationTest` |
+| `rejectOnlineDrama` / `rejectUnlockedDrama` | 集成（需 MySQL） | 上线剧 409 `60001`；有解锁记录 409 `60006`，数据一行没少 | `ContentDeleteIntegrationTest` |
+| `operatorForbidden` / `episodeDelete` / `episodeRejects` | 集成（需 MySQL） | 运营删剧 403 `20007`；单集可删并回写总集数；上线剧的集与已解锁的集被拒 | `ContentDeleteIntegrationTest` |
+| `episodeNoGapKept` | 集成（需 MySQL） | 删第 2 集后集号留洞 1、3，不重排 | `ContentDeleteIntegrationTest` |
 
 | `canAddBelowLimit` / `cannotAddAtLimit` / `alreadyFavoritedIgnoresLimit` / `deletedFlag` / `limitMatchesDoc` | 单元 | 500 部上限边界、已在追不占额度、软删标记翻转 | `FavoriteRulesTest` |
 | `toggleIsIdempotent` / `removeIsIdempotent` | 集成（需 MySQL） | 重复追剧/重复取消都不报错、不重复计数 | `FavoriteIntegrationTest` |
@@ -536,6 +540,40 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | --- | --- |
 | 后端默认 | 270 跑 / 157 跳过 |
 | 后端七组门控齐开 | 270 跑 / 0 跳过 |
+| H5（vitest） | 67 |
+| 后台（vitest） | 66 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P5-08 剧与集的删除，2026-12-11）
+
+接口 + 库实测（后端 local，后台超管令牌）：
+
+| 项 | 结果 |
+| --- | --- |
+| 删草稿剧（9903） | 200；日志 `content deleted, prefix=drama/9903/, objects=0`；`drama`/`episode`/`transcode_task`/`play_record` 查不到 |
+| 删上线剧（9301） | 409 `60001`「上线中的剧不能删除，请先下架」，数据不变 |
+| 删「下线 + 已解锁」剧 | 409 `60006`「该剧已有用户解锁记录，只能下架，不能删除」 |
+| 删单集（nos `[1,2]`） | 200；剩余集号 `[1]`，`total_episodes` 2→1，无重排 |
+| 删集后删剧 | 200；`episode`/`transcode_task` 按 `drama_id` 清零，`unlock_record` 仍在 |
+
+页面实测（`localhost:5174`，`admin` 超管登录）：
+
+| 项 | 结果 |
+| --- | --- |
+| 剧列表按钮 | 草稿两行「编辑 / 上架(禁用) / 删除」；上线两行只有「编辑 / 下架」，无删除 |
+| 删剧确认框 | 「删除会一并清掉分集、转码任务、观看进度与存储文件，不可恢复。已有用户解锁过的剧会被拒绝（只能下架）。确定删除《…》？」 |
+| 删剧结果 | 列表 4→3 条，toast「已删除」 |
+| 分集表按钮 | 草稿剧每集「编辑 / 上传源片 / 删除」；确认框带集号与不可恢复说明 |
+| 删集结果 | 分集 2→1，标题变「分集（0 / 1 可播）」，toast「已删除」 |
+
+回归：`./scripts/check.sh --full` 全绿，`./scripts/smoke.sh` 34 项通过；实测产生的临时剧（9903/9905/9906/9907/9908）已删净，演示数据 9301/9302/9303 恢回种子状态。
+
+## 用例统计（P5-08 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 279 跑 / 166 跳过 |
+| 后端七组门控齐开 | 279 跑 / 0 跳过 |
 | H5（vitest） | 67 |
 | 后台（vitest） | 66 |
 | 接口冒烟 | 34 |

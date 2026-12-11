@@ -48,6 +48,7 @@ public enum ErrorCode {
     NO_FREE_EPISODE(60003, "上架前至少需要一集免费", HttpStatus.BAD_REQUEST),
     EPISODE_NO_DUPLICATE(60004, "该集号已存在", HttpStatus.CONFLICT),
     SOURCE_NOT_UPLOADED(60005, "源文件尚未上传完成", HttpStatus.BAD_REQUEST),
+    CONTENT_DELETE_LOCKED(60006, "已有用户解锁记录，只能下架，不能删除", HttpStatus.CONFLICT),
 
     ADMIN_USERNAME_EXISTS(61001, "该用户名已存在", HttpStatus.CONFLICT),
     ADMIN_MODIFY_SELF(61002, "不能停用或降级自己", HttpStatus.BAD_REQUEST),

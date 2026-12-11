@@ -22,6 +22,12 @@ public interface ObjectStorage {
 
     void delete(String key);
 
+    /**
+     * 删除整个前缀下的对象（目录语义），返回删除数量。
+     * 用于删剧/删集：封面、源片、HLS 切片都在一个前缀下，逐个拼 key 删不现实。
+     */
+    int deletePrefix(String prefix);
+
     /** 上传本地文件，转码 Worker 用。 */
     void put(String key, Path file, String contentType);
 

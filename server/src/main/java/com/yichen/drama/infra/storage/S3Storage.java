@@ -8,9 +8,13 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.model.S3Object;
+import software.amazon.awssdk.services.s3.paginators.ListObjectsV2Iterable;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
@@ -105,6 +109,31 @@ public class S3Storage implements ObjectStorage {
             log.warn("delete object failed, key={}", key, e);
             throw new StorageException("delete object failed, key=" + key, e);
         }
+    }
+
+    @Override
+    public int deletePrefix(String prefix) {
+        if (prefix == null || prefix.isBlank()) {
+            throw new IllegalArgumentException("prefix must not be blank");
+        }
+        int deleted = 0;
+        try {
+            ListObjectsV2Iterable pages = s3Client.listObjectsV2Paginator(
+                    ListObjectsV2Request.builder().bucket(props.getBucket()).prefix(prefix).build());
+            for (ListObjectsV2Response page : pages) {
+                for (S3Object object : page.contents()) {
+                    s3Client.deleteObject(DeleteObjectRequest.builder()
+                            .bucket(props.getBucket())
+                            .key(object.key())
+                            .build());
+                    deleted++;
+                }
+            }
+        } catch (S3Exception e) {
+            log.warn("delete prefix failed, prefix={}, deleted={}", prefix, deleted, e);
+            throw new StorageException("delete prefix failed, prefix=" + prefix, e);
+        }
+        return deleted;
     }
 
     private HeadObjectRequest headRequest(String key) {

@@ -3,7 +3,9 @@ package com.yichen.drama.content.admin.api;
 import com.yichen.drama.common.api.Result;
 import com.yichen.drama.content.admin.service.AdminContentService;
 import com.yichen.drama.content.admin.service.AdminMediaService;
+import com.yichen.drama.content.admin.service.ContentDeleteService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -20,10 +22,13 @@ public class AdminEpisodeController {
 
     private final AdminContentService contentService;
     private final AdminMediaService mediaService;
+    private final ContentDeleteService deleteService;
 
-    public AdminEpisodeController(AdminContentService contentService, AdminMediaService mediaService) {
+    public AdminEpisodeController(AdminContentService contentService, AdminMediaService mediaService,
+                                  ContentDeleteService deleteService) {
         this.contentService = contentService;
         this.mediaService = mediaService;
+        this.deleteService = deleteService;
     }
 
     @PutMapping("/{id}")
@@ -46,6 +51,13 @@ public class AdminEpisodeController {
     @PostMapping("/{id}/offline")
     public Result<Void> offline(@PathVariable long id) {
         contentService.offlineEpisode(id);
+        return Result.ok();
+    }
+
+    /** 删除单集：仅超管；上线剧的集与有人解锁过的集会被拒。 */
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable long id) {
+        deleteService.deleteEpisode(id);
         return Result.ok();
     }
 

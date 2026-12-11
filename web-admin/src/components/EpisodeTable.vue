@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { offlineEpisode, onlineEpisode } from '../api/admin'
+import { deleteEpisode, offlineEpisode, onlineEpisode } from '../api/admin'
 import type { AdminEpisode } from '../api/types'
 import { episodeStatus } from '../utils/status'
 import { formatDuration } from '../utils/format'
@@ -9,6 +9,8 @@ const props = defineProps<{
   episodes: AdminEpisode[]
   uploadingId: number | null
   percent: number
+  dramaOnline: boolean
+  canDelete: boolean
 }>()
 const emit = defineEmits<{
   edit: [AdminEpisode]
@@ -30,6 +32,17 @@ async function toggle(episode: AdminEpisode) {
     await onlineEpisode(episode.id)
     ElMessage.success('该集已恢复')
   }
+  emit('refresh')
+}
+
+async function remove(episode: AdminEpisode) {
+  await ElMessageBox.confirm(
+    `删除第 ${episode.no} 集会清掉转码任务、观看进度与存储文件，不可恢复。已有用户解锁过这一集会被拒绝（只能下架）。确定删除？`,
+    '删除分集',
+    { type: 'warning', confirmButtonText: '删除' }
+  )
+  await deleteEpisode(episode.id)
+  ElMessage.success('已删除')
   emit('refresh')
 }
 
@@ -64,7 +77,7 @@ function uploadHint(episode: AdminEpisode) {
         </el-tooltip>
       </template>
     </el-table-column>
-    <el-table-column label="操作" width="240" fixed="right">
+    <el-table-column label="操作" width="290" fixed="right">
       <template #default="{ row }">
         <el-button link type="primary" @click="emit('edit', row)">编辑</el-button>
         <el-tooltip :content="uploadHint(row)" :disabled="!uploadHint(row)">
@@ -82,6 +95,7 @@ function uploadHint(episode: AdminEpisode) {
         </el-tooltip>
         <el-button v-if="row.status === 1" link type="danger" @click="toggle(row)">下架</el-button>
         <el-button v-else-if="row.status === 3" link type="success" @click="toggle(row)">恢复</el-button>
+        <el-button v-if="canDelete && !dramaOnline" link type="danger" @click="remove(row)">删除</el-button>
       </template>
     </el-table-column>
     <template #empty>

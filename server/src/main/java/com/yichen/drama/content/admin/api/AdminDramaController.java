@@ -4,7 +4,9 @@ import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.api.Result;
 import com.yichen.drama.content.admin.service.AdminContentService;
 import com.yichen.drama.content.admin.service.AdminMediaService;
+import com.yichen.drama.content.admin.service.ContentDeleteService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,10 +25,13 @@ public class AdminDramaController {
 
     private final AdminContentService contentService;
     private final AdminMediaService mediaService;
+    private final ContentDeleteService deleteService;
 
-    public AdminDramaController(AdminContentService contentService, AdminMediaService mediaService) {
+    public AdminDramaController(AdminContentService contentService, AdminMediaService mediaService,
+                                ContentDeleteService deleteService) {
         this.contentService = contentService;
         this.mediaService = mediaService;
+        this.deleteService = deleteService;
     }
 
     @GetMapping
@@ -77,6 +82,13 @@ public class AdminDramaController {
     @PostMapping("/{id}/offline")
     public Result<Void> offline(@PathVariable long id) {
         contentService.offlineDrama(id);
+        return Result.ok();
+    }
+
+    /** 删除整剧：仅超管；上线中与有人解锁过的剧会被拒（见 docs/design/P5-08）。 */
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable long id) {
+        deleteService.deleteDrama(id);
         return Result.ok();
     }
 
