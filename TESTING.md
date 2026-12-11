@@ -174,3 +174,11 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | 构建 | `npm run build` 通过，hls.js 为懒加载 chunk（600 kB，仅播放页加载） |
 
 前端暂无自动化测试；Playwright 端到端在 P5 前引入（见「已知未覆盖项」）。本轮浏览器实测覆盖上述 8 项。
+
+## 手工验收记录（P4-01 单窗口连播播放器，2026-12-11）
+
+前端仍无自动化，本步手工覆盖 12 项，明细见 `docs/design/P4-01-单窗口连播播放器.md` 的「验收记录」。
+
+要点：单 `<video>` 单 hls、切集原地换流不重挂组件、自动连播可关、末集不循环、`resumeAt` 只对入口集生效、倍速与连播开关落 `localStorage`、URL 始终等于当前集。
+
+未覆盖：末集「全剧终」卡片（演示数据缺少第 2 集可播媒体）、真机 touch 手势（桌面环境用键盘 ↑↓ 与单击验证同一指令链）。

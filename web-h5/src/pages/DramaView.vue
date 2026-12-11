@@ -96,7 +96,7 @@ onMounted(load)
 
         <div class="section-head">
           <h2>选集</h2>
-          <span class="tip">登录后可保留观看进度</span>
+          <span class="tip">{{ auth.loggedIn ? '看过的进度会自动保存' : '登录后可保留观看进度' }}</span>
         </div>
 
         <div v-if="drama.episodes.length" class="eps">

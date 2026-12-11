@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import type HlsType from 'hls.js'
 import { getDrama } from '../api/content'
 import { ApiError } from '../api/http'
 import { fetchPlayInfo } from '../api/play'
 import { reportProgress } from '../api/playback'
 import type { DramaDetail } from '../api/types'
 import { useAuthStore } from '../stores/auth'
+import { useEpisodePlayer } from '../composables/useEpisodePlayer'
+import EpisodeSheet from '../components/EpisodeSheet.vue'
 
 const props = defineProps<{ dramaId: string; episodeNo: string }>()
 const router = useRouter()
@@ -15,70 +16,76 @@ const auth = useAuthStore()
 
 const video = ref<HTMLVideoElement | null>(null)
 const drama = ref<DramaDetail | null>(null)
+const currentNo = ref(Number(props.episodeNo))
+const entryNo = Number(props.episodeNo)
+
+const state = ref<'loading' | 'none' | 'login' | 'locked' | 'error' | 'finished'>('loading')
 const message = ref('正在获取播放地址…')
-const levels = ref<string[]>([])
-const currentLevel = ref(-1)
-/** none=正常，login=需登录，locked=需解锁，error=其它错误 */
-const state = ref<'loading' | 'none' | 'login' | 'locked' | 'error'>('loading')
 const coinPrice = ref(0)
+const profiles = ref<string[]>([])
+const playing = ref(false)
+const muted = ref(true)
+const speed = ref(readNumber('yc.speed', 1))
+const autoplay = ref(readFlag('yc.autoplay', true))
+const sheetOpen = ref(false)
+const progress = ref(0)
+const positionSec = ref(0)
+const durationSec = ref(0)
+const rateHint = ref('')
 
-const dramaId = computed(() => Number(props.dramaId))
-const episodeNo = computed(() => Number(props.episodeNo))
-
-let hls: HlsType | null = null
+const speedSteps = [0.75, 1, 1.25, 1.5, 2]
+let resumePending = true
 let lastRefreshAt = 0
 let lastReportAt = 0
 
-/** 上报进度：登录才报，服务端只前进不后退，所以多报几次也无害。 */
-function report(positionSec: number, durationSec: number) {
-  if (!auth.loggedIn || !durationSec) return
-  lastReportAt = Date.now()
-  void auth
-    .withAuth((token) =>
-      reportProgress(token, {
-        dramaId: dramaId.value,
-        episodeNo: episodeNo.value,
-        positionSec: Math.floor(positionSec),
-        durationSec: Math.floor(durationSec)
-      })
-    )
-    .catch(() => undefined)
+function readFlag(key: string, fallback: boolean) {
+  const raw = localStorage.getItem(key)
+  return raw === null ? fallback : raw === '1'
 }
 
-function onTimeUpdate() {
-  const el = video.value
-  if (!el || state.value !== 'none') return
-  // 每 10 秒一次，够用且不打扰后端
-  if (Date.now() - lastReportAt < 10_000) return
-  report(el.currentTime, el.duration)
+function readNumber(key: string, fallback: number) {
+  const raw = localStorage.getItem(key)
+  const n = raw === null ? Number.NaN : Number(raw)
+  return Number.isFinite(n) && n > 0 ? n : fallback
 }
 
-function reportNow() {
-  const el = video.value
-  if (!el || state.value !== 'none') return
-  report(el.currentTime, el.duration)
-}
-
-const episodeNos = computed(() => drama.value?.episodes.map((e) => e.no) ?? [])
-const currentIndex = computed(() => episodeNos.value.indexOf(episodeNo.value))
-const prevNo = computed(() => (currentIndex.value > 0 ? episodeNos.value[currentIndex.value - 1] : null))
-const nextNo = computed(() => {
-  const list = episodeNos.value
-  if (currentIndex.value < 0 || currentIndex.value >= list.length - 1) return null
-  return list[currentIndex.value + 1]
-})
-const backdropStyle = computed(() => {
-  const cover = drama.value?.coverUrl || `/covers/${dramaId.value}.jpg`
-  return { backgroundImage: `url("${cover}")` }
+const player = useEpisodePlayer(video, {
+  onExpired: () => {
+    void reload('播放凭证已过期')
+  },
+  onError: (detail) => {
+    state.value = 'error'
+    message.value = detail
+  }
 })
 
-const currentEpisode = computed(() =>
-  drama.value?.episodes.find((e) => e.no === episodeNo.value) ?? null
+const dramaId = computed(() => Number(props.dramaId))
+const episodes = computed(() => drama.value?.episodes ?? [])
+const currentIndex = computed(() => episodes.value.findIndex((e) => e.no === currentNo.value))
+const currentEpisode = computed(() => episodes.value.find((e) => e.no === currentNo.value) ?? null)
+const totalEpisodes = computed(() => drama.value?.totalEpisodes ?? episodes.value.length)
+const prevNo = computed(() =>
+  currentIndex.value > 0 ? episodes.value[currentIndex.value - 1].no : null
 )
+const nextNo = computed(() =>
+  currentIndex.value >= 0 && currentIndex.value < episodes.value.length - 1
+    ? episodes.value[currentIndex.value + 1].no
+    : null
+)
+const isLast = computed(() => nextNo.value === null && episodes.value.length > 0)
+/** 上架的集数够不够整部剧：不够就是还在更新 */
+const isComplete = computed(() => episodes.value.length >= totalEpisodes.value && totalEpisodes.value > 0)
+const level = computed(() => player.currentLevel.value)
+const backdropStyle = computed(() => ({
+  backgroundImage: `url("${drama.value?.coverUrl || `/covers/${dramaId.value}.jpg`}")`
+}))
+const timeText = computed(() => `${fmt(positionSec.value)} / ${fmt(durationSec.value)}`)
 
-function destroyHls() {
-  hls?.destroy()
-  hls = null
+function fmt(sec: number) {
+  const total = Math.max(0, Math.floor(sec))
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  return `${m}:${String(s).padStart(2, '0')}`
 }
 
 async function loadDrama() {
@@ -89,32 +96,19 @@ async function loadDrama() {
   }
 }
 
-/** 凭证只有 10 分钟，失效后重新签一次并从当前位置接着播。 */
-async function reload(reason: string) {
-  const now = Date.now()
-  if (now - lastRefreshAt < 3000) {
-    message.value = `${reason}，稍后再试`
-    return
-  }
-  lastRefreshAt = now
-  const position = video.value?.currentTime ?? 0
-  destroyHls()
-  await start(position)
-}
-
-async function start(resumeAt = 0) {
-  const el = video.value
-  if (!el) return
+/** 打开某一集：同一个窗口换内容，不重挂组件 */
+async function open(no: number, startAt?: number) {
   state.value = 'loading'
   message.value = '正在获取播放地址…'
+  coinPrice.value = 0
+  profiles.value = []
   try {
-    const info = await auth.withAuth((token) =>
-      fetchPlayInfo(dramaId.value, episodeNo.value, token)
-    )
+    const info = await auth.withAuth((token) => fetchPlayInfo(dramaId.value, no, token))
+
     if (info.locked) {
       state.value = 'locked'
       coinPrice.value = info.coinPrice
-      message.value = ''
+      playing.value = false
       return
     }
     if (!info.masterUrl) {
@@ -123,216 +117,534 @@ async function start(resumeAt = 0) {
       return
     }
 
-    levels.value = info.profiles
+    profiles.value = info.profiles ?? []
+
+    let seek = 0
+    if (startAt !== undefined) {
+      seek = startAt
+    } else if (resumePending && no === entryNo) {
+      // 只有入口集续播，后续集从头播
+      seek = info.resumeAt ?? 0
+      resumePending = false
+    }
+
+    const ok = await player.load(info.masterUrl, seek, profiles.value)
+    if (!ok) return
+
+    const el = video.value
+    if (el) el.muted = muted.value
+    player.setRate(speed.value)
     state.value = 'none'
-
-    const { default: Hls } = await import('hls.js')
-
-    if (Hls.isSupported()) {
-      hls = new Hls({ lowLatencyMode: false, maxBufferLength: 20 })
-      hls.loadSource(info.masterUrl)
-      hls.attachMedia(el)
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (!data.fatal) return
-        if (data.response?.code === 403) {
-          void reload('播放凭证已过期')
-        } else {
-          state.value = 'error'
-          message.value = `播放出错：${data.details}`
-        }
-      })
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        message.value = ''
-        const seekTo = resumeAt > 0 ? resumeAt : (info.resumeAt ?? 0)
-        if (seekTo > 0) el.currentTime = seekTo
-        void el.play().catch(() => {
-          message.value = '已就绪，点播放开始'
-        })
-      })
-    } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
-      el.src = info.masterUrl
-      message.value = ''
-    } else {
-      state.value = 'error'
-      message.value = '当前浏览器不支持 HLS 播放'
-    }
+    message.value = ''
+    await play()
   } catch (e) {
-    if (e instanceof ApiError) {
-      if (e.httpStatus === 401) {
-        state.value = 'login'
-        message.value = ''
-        return
-      }
-      if (e.code === 50001) {
-        state.value = 'error'
-        message.value = '这一集还在转码，稍后再来'
-        return
-      }
-      if (e.code === 30003 || e.code === 30004) {
-        state.value = 'error'
-        message.value = '这一集不可观看'
-        return
-      }
-      state.value = 'error'
-      message.value = e.message
-      return
-    }
-    state.value = 'error'
-    message.value = '播放地址获取失败'
+    mapError(e)
   }
 }
 
-function switchLevel(index: number) {
-  if (!hls) return
-  currentLevel.value = index
-  hls.currentLevel = index
+function mapError(e: unknown) {
+  if (e instanceof ApiError) {
+    if (e.httpStatus === 401) {
+      state.value = 'login'
+      message.value = ''
+      return
+    }
+    if (e.code === 50001) {
+      state.value = 'error'
+      message.value = '这一集还在转码，稍后再来'
+      return
+    }
+    if (e.code === 30003 || e.code === 30004) {
+      state.value = 'error'
+      message.value = '这一集不可观看'
+      return
+    }
+    state.value = 'error'
+    message.value = e.message
+    return
+  }
+  state.value = 'error'
+  message.value = '播放地址获取失败'
 }
 
-function goEpisode(no: number | null) {
-  if (no === null) return
-  destroyHls()
-  void router.push(`/play/${dramaId.value}/${no}`)
+async function play() {
+  const el = video.value
+  if (!el) return
+  try {
+    await el.play()
+    playing.value = true
+  } catch {
+    playing.value = false
+    message.value = '已就绪，点一下开始'
+  }
 }
 
-function goLogin() {
-  void router.push({ path: '/login', query: { redirect: `/play/${dramaId.value}/${episodeNo.value}` } })
+/** 凭证 10 分钟过期，重签一次并从当前位置接着播 */
+async function reload(reason: string) {
+  const now = Date.now()
+  if (now - lastRefreshAt < 3000) {
+    message.value = `${reason}，稍后再试`
+    return
+  }
+  lastRefreshAt = now
+  const position = video.value?.currentTime ?? 0
+  await open(currentNo.value, position)
+}
+
+async function goTo(no: number) {
+  if (no === currentNo.value) return
+  reportNow()
+  player.destroy()
+  currentNo.value = no
+  sheetOpen.value = false
+  progress.value = 0
+  positionSec.value = 0
+  durationSec.value = 0
+  rateHint.value = ''
+  void router.replace({
+    name: 'play',
+    params: { dramaId: String(dramaId.value), episodeNo: String(no) }
+  })
+  await open(no, 0)
+}
+
+function flash(text: string) {
+  rateHint.value = text
+  window.setTimeout(() => (rateHint.value = ''), 1200)
+}
+
+function gotoNext() {
+  const n = nextNo.value
+  if (n === null) {
+    flash('已经是最后一集')
+    return
+  }
+  void goTo(n)
+}
+
+function gotoPrev() {
+  const n = prevNo.value
+  if (n === null) {
+    flash('已经是第一集')
+    return
+  }
+  void goTo(n)
+}
+
+function togglePlay() {
+  const el = video.value
+  if (!el || state.value !== 'none') return
+  if (el.paused) {
+    void play()
+  } else {
+    el.pause()
+    playing.value = false
+  }
+}
+
+function onSeek(e: MouseEvent) {
+  const el = video.value
+  if (!el || !el.duration) return
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+  el.currentTime = ratio * el.duration
+}
+
+function onTimeUpdate() {
+  const el = video.value
+  if (!el) return
+  positionSec.value = el.currentTime
+  durationSec.value = el.duration || 0
+  progress.value = el.duration ? el.currentTime / el.duration : 0
+  if (state.value !== 'none') return
+  if (Date.now() - lastReportAt < 10_000) return
+  report(el.currentTime, el.duration)
+}
+
+function onEnded() {
+  const el = video.value
+  playing.value = false
+  if (el && el.duration) report(el.duration, el.duration)
+  if (!autoplay.value) return
+  const n = nextNo.value
+  if (n !== null) {
+    void goTo(n)
+  } else {
+    state.value = 'finished'
+  }
+}
+
+function report(position: number, total: number) {
+  if (!auth.loggedIn || !total) return
+  lastReportAt = Date.now()
+  const no = currentNo.value
+  void auth
+    .withAuth((token) =>
+      reportProgress(token, {
+        dramaId: dramaId.value,
+        episodeNo: no,
+        positionSec: Math.floor(position),
+        durationSec: Math.floor(total)
+      })
+    )
+    .catch(() => undefined)
+}
+
+function reportNow() {
+  const el = video.value
+  if (!el || state.value !== 'none' || !el.duration) return
+  report(el.currentTime, el.duration)
+}
+
+function setSpeed(value: number) {
+  speed.value = value
+  localStorage.setItem('yc.speed', String(value))
+  player.setRate(value)
+}
+
+function cycleSpeed() {
+  const i = speedSteps.findIndex((s) => Math.abs(s - speed.value) < 0.01)
+  setSpeed(speedSteps[(i + 1) % speedSteps.length])
+}
+
+function setAutoplay(value: boolean) {
+  autoplay.value = value
+  localStorage.setItem('yc.autoplay', value ? '1' : '0')
+}
+
+function toggleMute() {
+  muted.value = !muted.value
+  if (video.value) video.value.muted = muted.value
 }
 
 function goDetail() {
   void router.push(`/drama/${dramaId.value}`)
 }
 
-// 同一个组件实例在 /play/:dramaId/:episodeNo 之间切换时不会重新挂载，
-// 换集必须显式重置播放器与集列表，否则还停在上一条流上。
-watch([dramaId, episodeNo], async () => {
-  reportNow()
-  destroyHls()
-  levels.value = []
-  currentLevel.value = -1
-  await loadDrama()
-  await start()
-})
+function goLogin() {
+  void router.push({
+    path: '/login',
+    query: { redirect: `/play/${dramaId.value}/${currentNo.value}` }
+  })
+}
+
+let touchStartY = 0
+let touchStartAt = 0
+let longPressTimer: number | undefined
+let tempRated = false
+
+function onTouchStart(e: TouchEvent) {
+  touchStartY = e.touches[0].clientY
+  touchStartAt = Date.now()
+  tempRated = false
+  longPressTimer = window.setTimeout(() => {
+    tempRated = true
+    player.setRate(2)
+    rateHint.value = '2× 快进中'
+  }, 350)
+}
+
+function onTouchCancel() {
+  if (longPressTimer) {
+    clearTimeout(longPressTimer)
+    longPressTimer = undefined
+  }
+  if (tempRated) {
+    tempRated = false
+    player.setRate(speed.value)
+    rateHint.value = ''
+  }
+}
+
+function onTouchEnd(e: TouchEvent) {
+  if (longPressTimer) {
+    clearTimeout(longPressTimer)
+    longPressTimer = undefined
+  }
+  if (tempRated) {
+    tempRated = false
+    player.setRate(speed.value)
+    rateHint.value = ''
+    return
+  }
+  const dy = e.changedTouches[0].clientY - touchStartY
+  const dt = Date.now() - touchStartAt
+  if (dt > 700) return
+  if (dy < -50) {
+    gotoNext()
+    return
+  }
+  if (dy > 50) {
+    gotoPrev()
+    return
+  }
+  if (Math.abs(dy) < 12) togglePlay()
+}
+
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    gotoNext()
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    gotoPrev()
+  } else if (e.key === ' ') {
+    e.preventDefault()
+    togglePlay()
+  } else if (e.key === 'Escape') {
+    goDetail()
+  }
+}
+
+// 外部导航（深链、返回、分享）改集号；自己 replace 时 currentNo 已同步，这里幂等跳过
+watch(
+  () => props.episodeNo,
+  (value) => {
+    const n = Number(value)
+    if (!n || n === currentNo.value) return
+    reportNow()
+    player.destroy()
+    currentNo.value = n
+    void open(n, 0)
+  }
+)
 
 onMounted(async () => {
+  window.addEventListener('keydown', onKey)
   await loadDrama()
-  await start()
+  await open(currentNo.value)
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
   reportNow()
-  destroyHls()
+  player.destroy()
 })
 </script>
 
 <template>
   <main class="play">
-    <header class="bar">
-      <button class="icon" aria-label="返回" @click="goDetail">
-        <svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-      <div class="titles">
-        <p class="drama">{{ drama?.title ?? '易宸短剧' }}</p>
-        <p class="ep">
-          第 {{ episodeNo }} 集<template v-if="currentEpisode?.title"> · {{ currentEpisode.title }}</template>
-        </p>
-      </div>
-    </header>
-
-    <div class="stage">
+    <div class="col">
       <div class="backdrop" :style="backdropStyle"></div>
+
       <video
-        v-show="state === 'none' || state === 'loading'"
         ref="video"
+        class="stage"
         playsinline
-        controls
         preload="metadata"
-        @playing="message = ''"
+        @play="playing = true"
+        @pause="playing = false; reportNow()"
         @timeupdate="onTimeUpdate"
-        @pause="reportNow"
-        @ended="reportNow"
+        @ended="onEnded"
+        @click="togglePlay"
+        @touchstart="onTouchStart"
+        @touchend="onTouchEnd"
+        @touchcancel="onTouchCancel"
       ></video>
 
+      <div class="scrim top"></div>
+      <div class="scrim bottom"></div>
+
+      <header class="bar">
+        <button class="icon" aria-label="返回" @click="goDetail">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M15 5 8 12l7 7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div class="titles">
+          <p class="drama">{{ drama?.title ?? '易宸短剧' }}</p>
+          <p class="ep">
+            第 {{ currentNo }} 集<template v-if="currentEpisode?.title">
+              · {{ currentEpisode.title }}</template>
+          </p>
+        </div>
+        <button class="icon" :aria-label="muted ? '取消静音' : '静音'" @click="toggleMute">
+          {{ muted ? '🔇' : '🔊' }}
+        </button>
+      </header>
+
+      <div v-if="state === 'loading'" class="center">
+        <span class="spinner"></span>
+      </div>
+
+      <button
+        v-else-if="state === 'none' && !playing"
+        class="play-hint"
+        aria-label="播放"
+        @click="togglePlay"
+      >
+        <span>▶</span>
+      </button>
+
       <div v-if="state === 'login'" class="glass">
-        <div class="glass-icon">🔒</div>
+        <div class="glass-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+            <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+          </svg>
+        </div>
         <p class="glass-title">登录后可观看本集</p>
         <p class="glass-tip">登录后记录观看进度，换设备也能接着看</p>
         <button class="btn btn-primary" @click="goLogin">手机号登录</button>
       </div>
 
       <div v-else-if="state === 'locked'" class="glass">
-        <div class="glass-icon">🎟️</div>
+        <div class="glass-icon gold">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="8" />
+            <path d="M12 8.2v7.6M9.4 10.4h3.4a1.8 1.8 0 0 1 0 3.6H9.4" />
+          </svg>
+        </div>
         <p class="glass-title">本集需 {{ coinPrice }} 金币解锁</p>
         <p class="glass-tip">金币与支付在 P4 上线，先看免费集</p>
-        <button class="btn btn-ghost" @click="goDetail">回详情看看</button>
+        <div class="glass-actions">
+          <button class="btn btn-primary" @click="goDetail">去解锁</button>
+          <button v-if="nextNo !== null" class="btn btn-ghost" @click="goTo(nextNo)">下一集</button>
+        </div>
       </div>
 
       <div v-else-if="state === 'error'" class="glass">
-        <div class="glass-icon">⚠️</div>
+        <div class="glass-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 3.6 21 19.5H3z" />
+            <path d="M12 9.6v4.2M12 16.8v.01" />
+          </svg>
+        </div>
         <p class="glass-title">{{ message }}</p>
         <button class="btn btn-ghost" @click="goDetail">回详情页</button>
       </div>
 
-      <p v-else-if="message && state === 'loading'" class="loading-text">{{ message }}</p>
-
-      <div v-if="levels.length && state === 'none'" class="levels">
-        <button :class="{ active: currentLevel === -1 }" @click="switchLevel(-1)">自动</button>
-        <button
-          v-for="(p, i) in levels"
-          :key="p"
-          :class="{ active: currentLevel === i }"
-          @click="switchLevel(i)"
-        >
-          {{ p }}
-        </button>
-      </div>
-    </div>
-
-    <footer class="sheet">
-      <div class="row">
-        <div class="now">
-          <p class="now-title">{{ drama?.title }}</p>
-          <p class="now-sub">第 {{ episodeNo }} 集 · 正在播放</p>
+      <div v-else-if="state === 'finished'" class="glass">
+        <div class="glass-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="3.6" y="9.6" width="16.8" height="10.8" rx="2" />
+            <path d="M3.6 9.6h16.8M8.4 9.6 6 4.8M13.2 9.6 10.8 4.8M18 9.6l-2.4-4.8" />
+          </svg>
         </div>
-        <button class="detail-link" @click="goDetail">选集</button>
+        <p class="glass-title">全剧终</p>
+        <p class="glass-tip">共 {{ totalEpisodes }} 集，都看完了</p>
+        <div class="glass-actions">
+          <button class="btn btn-primary" @click="goDetail">回详情看看</button>
+          <button class="btn btn-ghost" @click="goTo(episodes[0].no)">重看第一集</button>
+        </div>
       </div>
 
-      <div class="eps">
-        <button
-          v-for="no in episodeNos"
-          :key="no"
-          class="ep"
-          :class="{ on: no === episodeNo }"
-          @click="goEpisode(no)"
-        >
-          {{ no }}
+      <p v-if="rateHint" class="rate-hint">{{ rateHint }}</p>
+
+      <div class="rail">
+        <button class="rail-btn" @click="sheetOpen = true">
+          <span class="rail-main">☰</span>
+          <em>选集</em>
+        </button>
+        <button class="rail-btn" @click="cycleSpeed">
+          <span class="rail-main">{{ speed }}×</span>
+          <em>倍速</em>
         </button>
       </div>
 
-      <div class="nav">
-        <button class="btn btn-ghost half" :disabled="prevNo === null" @click="goEpisode(prevNo)">
-          上一集
+      <footer class="bottom">
+        <p class="time">{{ timeText }}</p>
+        <div class="progress" @click="onSeek">
+          <span :style="{ width: `${progress * 100}%` }"></span>
+        </div>
+        <button class="sheet-bar" @click="sheetOpen = true">
+          <span class="bar-left">
+            选集 · {{ isComplete ? '已完结' : '更新中' }} · 全 {{ totalEpisodes }} 集
+          </span>
+          <span class="bar-right">展开 ⌃</span>
         </button>
-        <button class="btn btn-ghost half" :disabled="nextNo === null" @click="goEpisode(nextNo)">
-          下一集
-        </button>
-      </div>
-    </footer>
+      </footer>
+
+      <EpisodeSheet
+        v-if="sheetOpen"
+        :episodes="episodes"
+        :current="currentNo"
+        :autoplay="autoplay"
+        :speed="speed"
+        :profiles="profiles"
+        :level="level"
+        @select="goTo"
+        @close="sheetOpen = false"
+        @update:autoplay="setAutoplay"
+        @update:speed="setSpeed"
+        @select-level="player.selectLevel"
+      />
+    </div>
   </main>
 </template>
 
 <style scoped>
 .play {
-  min-height: 100vh;
+  position: fixed;
+  inset: 0;
   display: flex;
-  flex-direction: column;
+  justify-content: center;
+  background: #000;
+  overflow: hidden;
+}
+
+.col {
+  position: relative;
+  width: min(480px, 100%);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: #000;
 }
 
+.backdrop {
+  position: absolute;
+  inset: -24px;
+  background-size: cover;
+  background-position: center 30%;
+  filter: blur(28px) brightness(0.34) saturate(1.1);
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+
+.scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.scrim.top {
+  top: 0;
+  height: 130px;
+  background: linear-gradient(rgba(0, 0, 0, 0.62), transparent);
+}
+
+.scrim.bottom {
+  bottom: 0;
+  height: 190px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+}
+
 .bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
 }
 
 .icon {
@@ -343,8 +655,11 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--line);
+  font-size: 15px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
 }
 
 .icon svg {
@@ -360,6 +675,7 @@ onBeforeUnmount(() => {
 .drama {
   font-size: 14px;
   font-weight: 600;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -368,50 +684,68 @@ onBeforeUnmount(() => {
 .ep {
   margin-top: 2px;
   font-size: 11px;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.72);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 9 / 16;
-  max-height: 66vh;
-  background: #000;
+.center {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.backdrop {
-  position: absolute;
-  inset: -20px;
-  background-size: cover;
-  background-position: center 30%;
-  filter: blur(26px) brightness(0.42) saturate(1.1);
-  opacity: 0.9;
+.spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-top-color: #fff;
+  animation: spin 0.9s linear infinite;
 }
 
-.stage video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  background: #000;
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.play-hint {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(6px);
+}
+
+.play-hint span {
+  margin-left: 3px;
 }
 
 .glass {
   position: absolute;
   inset: 0;
   margin: auto;
+  z-index: 4;
   width: 82%;
   height: fit-content;
   padding: 26px 20px;
   border-radius: var(--radius-l);
   text-align: center;
-  background: rgba(22, 22, 27, 0.86);
-  border: 1px solid var(--line);
+  background: rgba(20, 20, 24, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(20px);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
   display: flex;
@@ -421,7 +755,18 @@ onBeforeUnmount(() => {
 }
 
 .glass-icon {
-  font-size: 26px;
+  width: 34px;
+  height: 34px;
+  color: var(--accent);
+}
+
+.glass-icon.gold {
+  color: var(--gold);
+}
+
+.glass-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .glass-title {
@@ -433,113 +778,143 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: var(--muted);
   line-height: 1.6;
-  margin-bottom: 8px;
 }
 
-.loading-text {
-  position: absolute;
-  bottom: 18px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.levels {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
+.glass-actions {
   display: flex;
-  gap: 6px;
-  padding: 4px;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.glass-actions .btn {
+  flex: 1;
+  height: 40px;
+  font-size: 13px;
+}
+
+.rate-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.5);
+  font-size: 12px;
+  background: rgba(0, 0, 0, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(8px);
 }
 
-.levels button {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  color: var(--text-2);
-}
-
-.levels button.active {
-  background: #fff;
-  color: #000;
-  font-weight: 600;
-}
-
-.sheet {
-  flex: 1;
-  margin-top: -14px;
-  padding: 18px 16px calc(18px + var(--safe-bottom));
-  border-radius: 22px 22px 0 0;
-  background: var(--bg);
-  border-top: 1px solid var(--line);
-}
-
-.row {
+.rail {
+  position: absolute;
+  right: 10px;
+  bottom: 150px;
+  z-index: 3;
   display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rail-btn {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.now-title {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.now-sub {
-  margin-top: 3px;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.detail-link {
-  flex: 0 0 auto;
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  color: var(--text-2);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.eps {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  margin: 16px 0;
-  padding-bottom: 2px;
-  scrollbar-width: none;
-}
-
-.ep {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-2);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.ep.on {
-  background: var(--accent);
-  border-color: var(--accent);
+  gap: 3px;
   color: #fff;
 }
 
-.nav {
+.rail-main {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 8px;
   display: flex;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
 }
 
-.half {
-  flex: 1;
-  height: 42px;
-  font-size: 14px;
+.rail-btn em {
+  font-style: normal;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+
+.bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 0 12px calc(10px + var(--safe-bottom));
+}
+
+.time {
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+  text-align: right;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+
+.progress {
+  position: relative;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.progress::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.progress span {
+  position: relative;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.sheet-bar {
+  width: 100%;
+  margin-top: 8px;
+  height: 40px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  color: #fff;
+}
+
+.bar-left {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-right {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.66);
 }
 </style>
