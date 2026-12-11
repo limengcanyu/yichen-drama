@@ -117,6 +117,10 @@
 | `callbackRejectsBadInput` | 集成（需 MySQL） | 签名错 40005、金额不符 40004，都不发币 | `OrderIntegrationTest` |
 | `callbackIsIdempotent` / `concurrentCallbackGrantsOnce` | 集成（需 MySQL） | 重复回调与并发回调都只发一次币 | `OrderIntegrationTest` |
 | `orderIsolation` / `unsupportedChannel` / `accountReflectsRecharge` | 集成（需 MySQL） | 别人的单 40002、未开通渠道 40006、余额与流水对平 | `OrderIntegrationTest` |
+| `createSetsExpireAt` / `payBeforeExpire` | 集成（需 MySQL） | 下单写 `expireAt = createdAt + 15min`（±5s）；未过期 Mock 支付正常发币 | `OrderExpireIntegrationTest` |
+| `payAfterExpire` / `getClosesLazily` | 集成（需 MySQL） | 过期后 Mock 支付 40007 且单变已关闭；过期后查单惰性关单、仍返回 200 | `OrderExpireIntegrationTest` |
+| `lateCallbackStillGrants` | 集成（需 MySQL） | 已关单的订单收到合法回调照常发币、订单回已支付，重复回调只发一次 | `OrderExpireIntegrationTest` |
+| `closeJobBulk` / `nullExpireNeverClosed` | 集成（需 MySQL） | 定时任务只关过期单、重复跑为 0 行；`expire_at` 为空的历史单不误关 | `OrderExpireIntegrationTest` |
 | `catchesAllTypes` | 集成（需 MySQL） | 四类差异都能抓到，expected/actual 正确 | `ReconcileIntegrationTest` |
 | `rerunIsIdempotent` / `cleanUserHasNoDiff` | 集成（需 MySQL） | 重跑同一天差异不翻倍；账对平的用户不产生差异 | `ReconcileIntegrationTest` |
 | `reconcileNeverWritesMoney` | 集成（需 MySQL） | 对账后余额与流水原样不动 | `ReconcileIntegrationTest` |
@@ -444,6 +448,30 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | --- | --- |
 | 后端默认 | 228 跑 / 135 跳过 |
 | 后端七组门控齐开 | 228 跑 / 0 跳过 |
+| H5（vitest） | 67 |
+| 后台（vitest） | 66 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P4-05 订单超时关单，2026-12-11）
+
+接口实测（后端 local，Mock 渠道）：
+
+| 项 | 结果 |
+| --- | --- |
+| 下单 | 回带 `expireAt`，`expireAt - createdAt` = 15.0 分钟 |
+| 过期后 mock-pay | 400 `40007`「订单已超时关闭，请重新下单」，单变 `status=2`，余额不变 |
+| 过期后查单 | 200，`status=2`（惰性关单生效） |
+| 定时任务 | 手动把截止时间改到过去，下一分钟整点日志 `closed 1 expired recharge orders`，单变 `status=2` |
+| 关单后迟到回调 | 第一次回调 200 且 `status` 回 1，余额 +1800；第二次回调仍只发一次，日志 warn `closed by timeout but channel paid it` |
+| 未过期支付 | 照常发币，`status=1` |
+| 清理 | 实测账号与其订单/流水/账户已删 |
+
+## 用例统计（P4-05 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 235 跑 / 142 跳过 |
+| 后端七组门控齐开 | 235 跑 / 0 跳过 |
 | H5（vitest） | 67 |
 | 后台（vitest） | 66 |
 | 接口冒烟 | 34 |

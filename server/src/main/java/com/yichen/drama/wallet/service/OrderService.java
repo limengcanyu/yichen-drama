@@ -63,6 +63,8 @@ public class OrderService {
         order.setStatus(RechargeStatus.PENDING);
         order.setCreatedAt(now);
         order.setUpdatedAt(now);
+        // 待支付单必须有截止时间，否则永远不会被清理
+        order.setExpireAt(now.plusMinutes(props.ttlMinutes()));
         // 单号带秒级时间与随机，撞了重试一次即可（唯一键兜底）
         for (int attempt = 0; attempt < 3; attempt++) {
             order.setOrderNo(PaySignature.newOrderNo(LocalDateTime.now()));
@@ -77,7 +79,11 @@ public class OrderService {
     }
 
     public OrderResp get(long uid, String orderNo) {
-        return toResp(requireOwned(uid, orderNo));
+        RechargeOrderEntity order = requireOwned(uid, orderNo);
+        if (closeIfExpired(order)) {
+            order = orderMapper.selectById(order.getId());
+        }
+        return toResp(order);
     }
 
     /** 内测模拟支付：等价于渠道通知支付成功 */
@@ -86,6 +92,10 @@ public class OrderService {
             throw new BizException(ErrorCode.PAY_CHANNEL_DISABLED, "模拟支付已关闭");
         }
         RechargeOrderEntity order = requireOwned(uid, orderNo);
+        if (closeIfExpired(order)) {
+            // 模拟支付没有「钱已收」的问题，过期就直接拒，让用户重新下单
+            throw new BizException(ErrorCode.ORDER_EXPIRED);
+        }
         orderTxService.markPaid(order.getId(), "MOCK-" + orderNo, order.getAmountCents());
         return toResp(requireOwned(uid, orderNo));
     }
@@ -110,6 +120,17 @@ public class OrderService {
         return toResp(orderMapper.selectById(order.getId()));
     }
 
+    /** 过期未关就顺手关掉，返回是否真的关了；调用方据此决定要不要回读 */
+    private boolean closeIfExpired(RechargeOrderEntity order) {
+        if (!Integer.valueOf(RechargeStatus.PENDING).equals(order.getStatus())) {
+            return false;
+        }
+        if (order.getExpireAt() == null || !order.getExpireAt().isBefore(LocalDateTime.now())) {
+            return false;
+        }
+        return orderMapper.closeIfExpired(order.getId()) > 0;
+    }
+
     private RechargeOrderEntity requireOwned(long uid, String orderNo) {
         RechargeOrderEntity order = orderMapper.selectOne(new LambdaQueryWrapper<RechargeOrderEntity>()
                 .eq(RechargeOrderEntity::getOrderNo, orderNo)
@@ -132,6 +153,8 @@ public class OrderService {
                 props.isMockEnabled() && Integer.valueOf(RechargeStatus.PENDING).equals(order.getStatus()),
                 order.getCreatedAt() == null ? 0L
                         : order.getCreatedAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                order.getExpireAt() == null ? null
+                        : order.getExpireAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
                 order.getPaidAt() == null ? null
                         : order.getPaidAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
     }

@@ -3,6 +3,7 @@ package com.yichen.drama.wallet.api;
 /**
  * 订单视图。status：0 待支付 1 已支付 2 已关闭。
  * mockPay=true 时前端可调用 /orders/{orderNo}/mock-pay 模拟支付成功（内测用）。
+ * expireAt 是支付截止时间（毫秒），过期后订单会被关掉；为空表示不过期（历史数据）。
  */
 public record OrderResp(
         String orderNo,
@@ -13,5 +14,6 @@ public record OrderResp(
         int status,
         boolean mockPay,
         long createdAt,
+        Long expireAt,
         Long paidAt) {
 }

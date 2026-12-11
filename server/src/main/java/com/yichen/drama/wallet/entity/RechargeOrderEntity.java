@@ -21,6 +21,8 @@ public class RechargeOrderEntity {
     private Integer status;
     private LocalDateTime createdAt;
     private LocalDateTime paidAt;
+    /** 支付截止时间；空表示不过期（历史数据） */
+    private LocalDateTime expireAt;
     private LocalDateTime updatedAt;
 
     public Long getId() {
@@ -109,6 +111,14 @@ public class RechargeOrderEntity {
 
     public void setPaidAt(LocalDateTime paidAt) {
         this.paidAt = paidAt;
+    }
+
+    public LocalDateTime getExpireAt() {
+        return expireAt;
+    }
+
+    public void setExpireAt(LocalDateTime expireAt) {
+        this.expireAt = expireAt;
     }
 
     public LocalDateTime getUpdatedAt() {

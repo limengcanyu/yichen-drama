@@ -94,6 +94,9 @@ yichen:
       mock-enabled: ${YC_PAY_MOCK:true}
       callback-secret: ${YC_PAY_CALLBACK_SECRET:dev-only-pay-callback-secret}
       channel: MOCK
+      # 待支付订单有效期与关单任务；单机跑，多实例需换分布式锁
+      order-ttl-minutes: ${YC_PAY_ORDER_TTL_MINUTES:15}
+      expire-job-enabled: ${YC_PAY_EXPIRE_JOB:true}
     reconcile:
       # 每天 03:10 对昨天的账；补跑接口需要配置密钥才开放
       enabled: ${YC_RECONCILE_ENABLED:true}

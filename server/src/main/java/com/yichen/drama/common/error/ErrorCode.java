@@ -37,6 +37,7 @@ public enum ErrorCode {
     ORDER_AMOUNT_MISMATCH(40004, "订单金额不一致", HttpStatus.BAD_REQUEST),
     PAY_SIGNATURE_INVALID(40005, "支付回调验签失败", HttpStatus.FORBIDDEN),
     PAY_CHANNEL_DISABLED(40006, "该支付渠道未开通", HttpStatus.FORBIDDEN),
+    ORDER_EXPIRED(40007, "订单已超时关闭，请重新下单", HttpStatus.BAD_REQUEST),
 
     TRANSCODING(50001, "视频处理中，请稍后再试", HttpStatus.CONFLICT),
     PLAY_URL_FAILED(50002, "播放地址获取失败", HttpStatus.INTERNAL_SERVER_ERROR),
