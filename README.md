@@ -104,3 +104,6 @@ cd ../web-h5 && npm i && npm run dev                        # H5 :5173，后台 
 **P4-04 对账任务已完成**（待你验收）：每天 03:10 自动对昨天的账，把 `recharge_order`（订单）、`coin_flow`（充值流水）、`coin_account`（余额）三方拉平比对；差异四类落 `reconcile_diff`（少币 / 多币或状态不一致 / 金额不符 / 余额与流水合计不符），`(biz_date, diff_type, ref_key)` 唯一键保证重跑只更新不重复；`reconcile_run` 一天一条，记扫描量与差异数。对账**只读业务表，绝不自动补币或改余额**，补偿必须人工确认后走一笔新流水。运维可 `POST /api/v1/system/reconcile/run?date=` 补跑，需 `X-Yc-Admin-Key`（未配置密钥时接口关闭）。实测：3 单 3 流水 13 账户对平、`diffs=0`，重跑数值不变。
 
 **P5-01 后台账号与 RBAC 基础已完成**（待你验收）：`admin_user` / `admin_audit_log` 两张表，后台账号与观众端 `app_user` 物理隔离；密码 PBKDF2-SHA256（12 万次迭代、随机盐，JDK 自带，不引 Spring Security）；`POST /api/v1/admin/auth/login` 签发 8 小时后台令牌（`typ=admin`），观众令牌进不了 `/api/v1/admin/**`，后台令牌也进不了观众接口；每次后台请求回查账号状态与角色，停用与改角色立即生效；`AdminAuditService` 已就位供 P5-02 上架动作写日志。首个超管由 `YC_ADMIN_PASSWORD` 在表为空时自动创建（本地默认 `admin / yc-admin-dev-2026`）。
+
+
+**接口冒烟**：后端跑起来后执行 `./scripts/smoke.sh`，32 项覆盖注册登录、首页数据、播放、进度、追剧、金币解锁、充值到账、后台登录与双向令牌隔离、对账鉴权；每次随机手机号，可重复跑。
