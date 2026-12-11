@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AdminLayout from '../layouts/AdminLayout.vue'
-import { TOKEN_KEY } from '../api/http'
+import { TOKEN_KEY, USER_KEY } from '../api/http'
+import { canManageAccounts } from '../utils/adminRules'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -20,6 +21,12 @@ const router = createRouter({
         { path: 'dramas/:id', name: 'drama-edit', component: () => import('../pages/DramaEditView.vue') },
         { path: 'orders', name: 'orders', component: () => import('../pages/PlaceholderView.vue') },
         { path: 'dashboard', name: 'dashboard', component: () => import('../pages/PlaceholderView.vue') },
+        {
+          path: 'admins',
+          name: 'admins',
+          component: () => import('../pages/AdminUsersView.vue'),
+          meta: { superOnly: true },
+        },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/dramas' },
@@ -31,7 +38,20 @@ router.beforeEach((to) => {
   if (to.meta.public) {
     return loggedIn && to.path === '/login' ? '/dramas' : true
   }
-  return loggedIn ? true : { path: '/login', query: { redirect: to.fullPath } }
+  if (!loggedIn) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  // 账号管理只对超管开放；直接敲 URL 也挡回，别指望菜单隐藏
+  if (to.meta.superOnly) {
+    let role = ''
+    try {
+      role = JSON.parse(localStorage.getItem(USER_KEY) || '{}').role || ''
+    } catch {
+      role = ''
+    }
+    if (!canManageAccounts(role)) return { path: '/dramas' }
+  }
+  return true
 })
 
 export default router

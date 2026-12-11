@@ -136,6 +136,14 @@
 | `uploadSourceCreatesTaskAndMarksReady` / `uploadCover` | 集成（需 MySQL + RustFS） | 直传后确认写 key、建任务、回写可播与时长；封面写 cover_key | `AdminMediaIntegrationTest` |
 | `rejectForeignKey` / `rejectMissingObject` | 集成（需 MySQL + RustFS） | key 越界 10001；对象不存在 60005 | `AdminMediaIntegrationTest` |
 
+| `usernameRules` / `passwordRules` / `roleAndStatusRules` | 单元 | 用户名 4–32 位、密码 8–64 位含字母数字、角色与状态只认约定值 | `AdminAccountRulesTest` |
+| `protectionRules` / `activeSuperDetection` | 单元 | 不能停用自己、只剩一个启用超管不能降级、启用超管判定 | `AdminAccountRulesTest` |
+| `operatorIsForbidden` | 集成（需 MySQL） | 运营调 5 个账号接口全 403 `20007` | `AdminAccountIntegrationTest` |
+| `listAndCreate` / `createValidatesInput` | 集成（需 MySQL） | 建号后列表可见、响应无 `passwordHash`；大小写判重 61001、弱密码 61005、非法用户名 10001 | `AdminAccountIntegrationTest` |
+| `selfProtection` / `lastSuperAdminProtected` | 集成（需 MySQL） | 停用自己 61002；只剩一个启用超管时降级（含自己）61003，建第二个后放行 | `AdminAccountIntegrationTest` |
+| `resetPasswordTakesEffect` / `statusBlocksLogin` / `unknownAccount` | 集成（需 MySQL） | 重置后旧密码 401、新密码 200；停用后登录 403 `20004` 且旧令牌失效；不存在账号 61004 | `AdminAccountIntegrationTest` |
+| `auditLogWritten` | 集成（需 MySQL） | 建号/停用/改角色/重置各一条中文审计，且不含密码 | `AdminAccountIntegrationTest` |
+
 后台（`web-admin`，`npm test`）：
 
 | 用例组 | 覆盖点 | 文件 |
@@ -144,6 +152,7 @@
 | 格式化与校验 | 毫秒转本地时间、空值显示 -、只收 mp4、超 500MB 拒绝、时长 mm:ss | `format.test.ts` |
 | 上传三步 | 校验不过不发请求、取凭证→PUT→确认、PUT 失败不确认、只重试确认 | `useUploader.test.ts` |
 | 登录态 | 未登录判定、登录写 token 并补 me、me 失败整体回滚、退出清内存与本地 | `adminAuth.test.ts` |
+| 账号权限 | 只认超管、角色文案、自己不可停用、停用提示、用户名与密码预校验 | `adminRules.test.ts` |
 
 前端（`web-h5`，`npm test`）：
 
@@ -160,7 +169,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 179, Failures: 0, Errors: 0, Skipped: 92
+默认：    Tests run: 194, Failures: 0, Errors: 0, Skipped: 101
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -175,10 +184,10 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 金币解锁：Tests run: 12, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='CoinRulesTest,WalletIntegrationTest'）
 充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
 三方对账：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ReconcileIntegrationTest）
-七组同跑：Tests run: 179, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+七组同跑：Tests run: 194, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 57 passed (57)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
-后台单测：Tests 20 passed (20)                              （cd web-admin && npm test）
+后台单测：Tests 27 passed (27)                              （cd web-admin && npm test）
 后台构建：vue-tsc --noEmit 通过，vite build 通过
 接口冒烟：34 项全过                                         （./scripts/smoke.sh）
 ```
@@ -326,3 +335,20 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | 订单与流水 / 数据看板 | 占位页正常，菜单高亮跟随路由 |
 
 验收后已用 `scripts/seed_demo.sql` 重灌演示数据，测试期产生的第 4 集与回归剧已清除。
+
+## 手工验收记录（P5-04 后台账号管理，2026-12-11）
+
+浏览器实测（`web-admin` 5174，超管 `admin`，先建联调号 `operator01`）：
+
+| 项 | 结果 |
+| --- | --- |
+| 超管侧栏 | 出现「账号管理」，自己那行带「我」标签，停用按钮置灰 |
+| 新建运营账号 | `operator01` 创建成功，列表按 id 倒序，最近登录 `-` |
+| 运营视角 | 登录后菜单没有「账号管理」；手敲 `/admins` 被守卫带回 `/dramas` |
+| 自己降级 | 弹确认 → 后端 409「至少保留一个启用中的超管」→ 下拉回滚 |
+| 停用他人 | 二次确认 → 状态「停用」；该账号登录 403 `20004` |
+| 启用 | 恢复「正常」，可正常登录 |
+| 重置密码 | 旧密码 `oper-2026` 401、新密码 `oper-new-2026` 200 |
+| 审计 | `ADMIN_CREATE / ADMIN_STATUS（停用、启用）/ ADMIN_RESET_PASSWORD` 四条中文记录，无密码 |
+
+联调号与它的审计记录已在验收后删除。

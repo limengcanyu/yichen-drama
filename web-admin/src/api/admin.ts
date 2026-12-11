@@ -1,5 +1,7 @@
 import { request } from './http'
 import type {
+  AdminAccount,
+  AdminAccountForm,
   AdminEpisode,
   AdminMe,
   Category,
@@ -102,3 +104,28 @@ export function onlineEpisode(id: number) {
 }
 
 export type { AdminEpisode }
+export function listAdmins(params: {
+  keyword?: string
+  role?: string
+  status?: number
+  page: number
+  size: number
+}) {
+  return request<PageResult<AdminAccount>>({ url: '/api/v1/admin/admins', params })
+}
+
+export function createAdmin(form: AdminAccountForm) {
+  return request<{ id: number }>({ url: '/api/v1/admin/admins', method: 'POST', data: form })
+}
+
+export function updateAdminStatus(id: number, status: number) {
+  return request<void>({ url: `/api/v1/admin/admins/${id}/status`, method: 'PUT', data: { status } })
+}
+
+export function updateAdminRole(id: number, role: string) {
+  return request<void>({ url: `/api/v1/admin/admins/${id}/role`, method: 'PUT', data: { role } })
+}
+
+export function resetAdminPassword(id: number, password: string) {
+  return request<void>({ url: `/api/v1/admin/admins/${id}/password`, method: 'PUT', data: { password } })
+}

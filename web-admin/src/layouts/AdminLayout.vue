@@ -3,12 +3,17 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useAdminAuthStore } from '../stores/adminAuth'
+import { canManageAccounts } from '../utils/adminRules'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAdminAuthStore()
 
-const active = computed(() => (route.path.startsWith('/dramas') ? '/dramas' : route.path))
+const active = computed(() => {
+  if (route.path.startsWith('/dramas')) return '/dramas'
+  if (route.path.startsWith('/admins')) return '/admins'
+  return route.path
+})
 
 async function logout() {
   await ElMessageBox.confirm('确定退出登录？', '提示', { type: 'warning' })
@@ -25,6 +30,7 @@ async function logout() {
         <el-menu-item index="/dramas">剧集管理</el-menu-item>
         <el-menu-item index="/orders">订单与流水</el-menu-item>
         <el-menu-item index="/dashboard">数据看板</el-menu-item>
+        <el-menu-item v-if="canManageAccounts(auth.user?.role)" index="/admins">账号管理</el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>

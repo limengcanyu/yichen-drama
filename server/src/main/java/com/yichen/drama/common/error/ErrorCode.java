@@ -3,7 +3,7 @@ package com.yichen.drama.common.error;
 import org.springframework.http.HttpStatus;
 
 /**
- * 错误码分段：10xxx 通用 / 20xxx 认证 / 30xxx 内容 / 40xxx 交易 / 50xxx 媒体 / 60xxx 后台内容运营。
+ * 错误码分段：10xxx 通用 / 20xxx 认证 / 30xxx 内容 / 40xxx 交易 / 50xxx 媒体 / 60xxx 后台内容运营 / 61xxx 后台账号。
  * 新增码必须同步 docs/05-接口规范.md 的错误码表。
  *
  * 注意：此处不用 HttpStatus 的静态导入，否则会与枚举常量同名（NOT_FOUND、UNAUTHORIZED）产生自引用。
@@ -46,7 +46,13 @@ public enum ErrorCode {
     NO_PLAYABLE_EPISODE(60002, "上架前至少需要一集可播", HttpStatus.BAD_REQUEST),
     NO_FREE_EPISODE(60003, "上架前至少需要一集免费", HttpStatus.BAD_REQUEST),
     EPISODE_NO_DUPLICATE(60004, "该集号已存在", HttpStatus.CONFLICT),
-    SOURCE_NOT_UPLOADED(60005, "源文件尚未上传完成", HttpStatus.BAD_REQUEST);
+    SOURCE_NOT_UPLOADED(60005, "源文件尚未上传完成", HttpStatus.BAD_REQUEST),
+
+    ADMIN_USERNAME_EXISTS(61001, "该用户名已存在", HttpStatus.CONFLICT),
+    ADMIN_MODIFY_SELF(61002, "不能停用或降级自己", HttpStatus.BAD_REQUEST),
+    ADMIN_LAST_SUPER(61003, "至少保留一个启用中的超管", HttpStatus.CONFLICT),
+    ADMIN_NOT_FOUND(61004, "后台账号不存在", HttpStatus.NOT_FOUND),
+    ADMIN_PASSWORD_WEAK(61005, "密码至少 8 位，且同时包含字母和数字", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

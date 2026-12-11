@@ -93,3 +93,19 @@ export interface EpisodeForm {
   free: boolean
   coinPrice?: number | null
 }
+export interface AdminAccount {
+  id: number
+  username: string
+  displayName: string
+  role: string
+  status: number
+  lastLoginAt?: number
+  createdAt?: number
+}
+
+export interface AdminAccountForm {
+  username: string
+  displayName?: string
+  role: string
+  password: string
+}
