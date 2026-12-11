@@ -26,4 +26,5 @@ logs/
 fixtures/
 *.mp4
 *.m3u8
-*.ts
+# 只忽略 HLS 切片（MPEG-TS），不要写成 *.ts，会误伤 TypeScript 源码
+**/hls/**/*.ts

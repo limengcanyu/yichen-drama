@@ -1,0 +1,147 @@
+export interface Category {
+  id: number
+  name: string
+}
+
+export interface DramaBrief {
+  id: number
+  title: string
+  slug: string
+  subtitle?: string
+  coverUrl?: string
+  totalEpisodes: number
+  heat: number
+}
+
+export interface Episode {
+  id: number
+  no: number
+  title: string
+  durationSec: number
+  free: boolean
+  coinPrice: number
+  locked: boolean
+}
+
+export interface DramaDetail {
+  id: number
+  title: string
+  slug: string
+  subtitle?: string
+  description?: string
+  coverUrl?: string
+  totalEpisodes: number
+  heat: number
+  episodes: Episode[]
+  /** 当前登录用户是否在追；未登录恒为 false */
+  favorited?: boolean
+}
+
+export interface PageResult<T> {
+  list: T[]
+  total: number
+  page: number
+  size: number
+}
+
+export interface UserInfo {
+  id: number
+  nickname: string
+  phone: string
+  avatarUrl?: string
+}
+
+export interface LoginResult {
+  accessToken: string
+  refreshToken: string
+  expiresIn: number
+  user: UserInfo
+}
+
+export interface SmsCodeResult {
+  expireIn: number
+  debugCode?: string
+}
+
+export interface HistoryItem {
+  dramaId: number
+  title: string
+  coverUrl?: string
+  episodeNo: number
+  positionSec: number
+  durationSec: number
+  percent: number
+  finished: boolean
+  watchedAt: number
+}
+
+export interface FavoriteItem {
+  dramaId: number
+  title: string
+  subtitle?: string
+  coverUrl?: string
+  totalEpisodes: number
+  heat: number
+  favoritedAt: number
+}
+
+export interface WalletAccount {
+  balance: number
+  totalEarned: number
+  totalSpent: number
+}
+
+export interface CoinFlow {
+  id: number
+  bizType: 'REGISTER_GIFT' | 'EPISODE_UNLOCK' | 'RECHARGE' | string
+  /** 正为收入，负为支出 */
+  amount: number
+  balanceAfter: number
+  remark: string
+  createdAt: number
+}
+
+export interface UnlockResult {
+  dramaId: number
+  episodeId: number
+  episodeNo: number
+  unlocked: boolean
+  /** 本次没扣币：免费集、0 金币集或之前已解锁 */
+  alreadyUnlocked: boolean
+  cost: number
+  balance: number
+}
+
+export interface PlayInfo {
+  dramaId: number
+  episodeNo: number
+  locked: boolean
+  coinPrice: number
+  masterUrl?: string
+  token?: string
+  expiresAt?: number
+  profiles: string[]
+  /** 续播秒数，未登录或没看过为 0 */
+  resumeAt?: number
+}
+
+export interface RechargePackage {
+  id: number
+  coins: number
+  amountCents: number
+  label: string
+}
+
+export interface RechargeOrder {
+  orderNo: string
+  packageId: number
+  coins: number
+  amountCents: number
+  channel: string
+  /** 0 待支付 1 已支付 2 已关闭 */
+  status: number
+  /** Mock 渠道开启且仍待支付时为 true */
+  mockPay: boolean
+  createdAt: number
+  paidAt?: number
+}

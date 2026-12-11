@@ -1,0 +1,25 @@
+import { request } from './http'
+import type { Category, DramaBrief, DramaDetail, PageResult } from './types'
+
+export function listCategories(): Promise<Category[]> {
+  return request<Category[]>('/api/v1/content/categories')
+}
+
+export function listDramas(params: {
+  categoryId?: number
+  sort?: 'hot' | 'new'
+  page?: number
+  size?: number
+}): Promise<PageResult<DramaBrief>> {
+  const query = new URLSearchParams()
+  if (params.categoryId) query.set('categoryId', String(params.categoryId))
+  if (params.sort) query.set('sort', params.sort)
+  query.set('page', String(params.page ?? 1))
+  query.set('size', String(params.size ?? 12))
+  return request<PageResult<DramaBrief>>(`/api/v1/content/dramas?${query.toString()}`)
+}
+
+/** 带 token 时详情里会回带 favorited，未登录不用传 */
+export function getDrama(dramaId: number, token?: string | null): Promise<DramaDetail> {
+  return request<DramaDetail>(`/api/v1/content/dramas/${dramaId}`, { token })
+}
