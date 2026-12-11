@@ -5,10 +5,12 @@ import { getDrama } from '../api/content'
 import { ApiError } from '../api/http'
 import { fetchPlayInfo } from '../api/play'
 import { reportProgress } from '../api/playback'
+import { fetchAccount, unlockEpisode } from '../api/wallet'
 import type { DramaDetail } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import { useEpisodePlayer } from '../composables/useEpisodePlayer'
 import { resumeSeekAt, useProgressReporter, type ProgressPayload } from '../composables/useProgressReporter'
+import { useUnlock } from '../composables/useUnlock'
 import EpisodeSheet from '../components/EpisodeSheet.vue'
 
 const props = defineProps<{ dramaId: string; episodeNo: string }>()
@@ -33,6 +35,11 @@ const progress = ref(0)
 const positionSec = ref(0)
 const durationSec = ref(0)
 const rateHint = ref('')
+
+const unlock = useUnlock({
+  unlock: (dramaId, no) => auth.withAuth((token) => unlockEpisode(token, dramaId, no)),
+  onLogin: () => goLogin()
+})
 
 const speedSteps = [0.75, 1, 1.25, 1.5, 2]
 let resumePending = true
@@ -115,6 +122,7 @@ async function open(no: number, startAt?: number) {
       state.value = 'locked'
       coinPrice.value = info.coinPrice
       playing.value = false
+      void loadBalance()
       return
     }
     if (!info.masterUrl) {
@@ -172,6 +180,33 @@ function mapError(e: unknown) {
   }
   state.value = 'error'
   message.value = '播放地址获取失败'
+}
+
+async function loadBalance() {
+  if (!auth.loggedIn) {
+    unlock.syncBalance(null)
+    return
+  }
+  try {
+    const account = await auth.withAuth((token) => fetchAccount(token))
+    unlock.syncBalance(account.balance)
+  } catch {
+    unlock.syncBalance(null)
+  }
+}
+
+/** 确认解锁 → 刷新余额 → 同一窗口直接开播 */
+async function confirmUnlock() {
+  const ok = await unlock.confirm(dramaId.value, currentNo.value)
+  if (!ok) return
+  const target = drama.value?.episodes.find((e) => e.no === currentNo.value)
+  if (target) target.locked = false
+  await open(currentNo.value)
+}
+
+function goWallet() {
+  unlock.cancel()
+  void router.push('/wallet')
 }
 
 async function play() {
@@ -505,9 +540,13 @@ onBeforeUnmount(() => {
           </svg>
         </div>
         <p class="glass-title">本集需 {{ coinPrice }} 金币解锁</p>
-        <p class="glass-tip">金币与支付在 P4 上线，先看免费集</p>
+        <p class="glass-tip">
+          解锁后永久可看 · 余额 {{ unlock.balance.value ?? '—' }} 金币
+        </p>
         <div class="glass-actions">
-          <button class="btn btn-primary" @click="goDetail">去解锁</button>
+          <button class="btn btn-primary" :disabled="unlock.pending.value" @click="unlock.ask(coinPrice)">
+            解锁本集 · {{ coinPrice }} 金币
+          </button>
           <button v-if="nextNo !== null" class="btn btn-ghost" @click="goTo(nextNo)">下一集</button>
         </div>
       </div>
@@ -578,6 +617,40 @@ onBeforeUnmount(() => {
         @update:speed="setSpeed"
         @select-level="player.selectLevel"
       />
+
+      <div v-if="unlock.confirming.value" class="unlock-mask" @click.self="unlock.cancel()">
+        <div class="unlock-sheet" role="dialog" aria-label="解锁本集">
+          <div class="unlock-bar"></div>
+          <p class="unlock-title">解锁第 {{ currentNo }} 集</p>
+          <div class="unlock-rows">
+            <div class="unlock-row">
+              <span>本集价格</span>
+              <b class="gold">{{ coinPrice }} 金币</b>
+            </div>
+            <div class="unlock-row">
+              <span>当前余额</span>
+              <b>{{ unlock.balance.value ?? '—' }} 金币</b>
+            </div>
+          </div>
+          <p v-if="unlock.hint.value" class="unlock-hint">{{ unlock.hint.value }}</p>
+          <p class="unlock-note">解锁永久有效，金币不可提现、不可转让</p>
+          <div class="unlock-actions">
+            <button class="btn btn-ghost" :disabled="unlock.pending.value" @click="unlock.cancel()">
+              再想想
+            </button>
+            <button
+              class="btn btn-primary"
+              :disabled="unlock.pending.value"
+              @click="confirmUnlock"
+            >
+              {{ unlock.pending.value ? '解锁中…' : '确认解锁' }}
+            </button>
+          </div>
+          <button v-if="unlock.insufficient.value" class="unlock-link" @click="goWallet">
+            去我的金币看看
+          </button>
+        </div>
+      </div>
     </div>
   </main>
 </template>
@@ -918,5 +991,117 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
   font-size: 11px;
   color: rgba(255, 255, 255, 0.66);
+}
+
+.unlock-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(6px);
+  animation: fade 0.18s ease-out;
+}
+
+.unlock-sheet {
+  width: 100%;
+  padding: 10px 20px calc(22px + var(--safe-bottom));
+  border-radius: 20px 20px 0 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
+  box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.5);
+  animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.unlock-bar {
+  width: 38px;
+  height: 4px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.unlock-title {
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.unlock-rows {
+  margin: 16px 0 12px;
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.unlock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.unlock-row + .unlock-row {
+  border-top: 1px solid var(--line);
+}
+
+.unlock-row b {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.unlock-row b.gold {
+  color: var(--gold);
+}
+
+.unlock-hint {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--accent);
+  text-align: center;
+}
+
+.unlock-note {
+  margin: 0 0 16px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.unlock-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.unlock-actions .btn {
+  flex: 1;
+}
+
+.unlock-link {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 6px 0;
+  font-size: 12px;
+  color: var(--gold);
+  text-align: center;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(18px);
+    opacity: 0.4;
+  }
 }
 </style>

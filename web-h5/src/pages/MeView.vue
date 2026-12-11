@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ApiError } from '../api/http'
 import { fetchFavorites, toggleFavorite } from '../api/favorite'
 import { fetchHistory } from '../api/playback'
+import { fetchAccount } from '../api/wallet'
 import type { FavoriteItem, HistoryItem } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import PosterCover from '../components/PosterCover.vue'
@@ -23,6 +24,7 @@ const favLoading = ref(false)
 const favLoaded = ref(false)
 const favError = ref('')
 const favHint = ref('')
+const balance = ref<number | null>(null)
 
 const maskedPhone = computed(() => {
   const phone = auth.user?.phone ?? ''
@@ -42,10 +44,21 @@ async function load() {
   try {
     const page = await auth.withAuth((token) => fetchHistory(token, 1, 20))
     history.value = page.list
+    void loadBalance()
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : '加载失败'
   } finally {
     loading.value = false
+  }
+}
+
+async function loadBalance() {
+  if (!auth.loggedIn) return
+  try {
+    const account = await auth.withAuth((token) => fetchAccount(token))
+    balance.value = account.balance
+  } catch {
+    balance.value = null
   }
 }
 
@@ -146,6 +159,16 @@ onMounted(load)
     </section>
 
     <template v-if="auth.loggedIn">
+      <button class="wallet-card" @click="router.push('/wallet')">
+        <span class="wallet-icon">🪙</span>
+        <span class="wallet-main">
+          <span class="wallet-label">我的金币</span>
+          <span class="wallet-sub">解锁剧集，永久可看</span>
+        </span>
+        <span class="wallet-value">{{ balance ?? '—' }}</span>
+        <span class="wallet-arrow">›</span>
+      </button>
+
       <div class="tabs" role="tablist">
         <button
           class="tab"
@@ -256,6 +279,53 @@ onMounted(load)
 </template>
 
 <style scoped>
+.wallet-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-m);
+  background: linear-gradient(120deg, rgba(255, 192, 70, 0.14), var(--surface));
+  border: 1px solid rgba(255, 192, 70, 0.22);
+  text-align: left;
+}
+
+.wallet-icon {
+  font-size: 18px;
+}
+
+.wallet-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.wallet-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.wallet-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.wallet-value {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.wallet-arrow {
+  font-size: 18px;
+  color: var(--muted);
+}
+
 .me {
   padding: 22px 16px 30px;
 }
