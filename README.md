@@ -42,7 +42,7 @@ cd ../server && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local   # 后�
 cd ../web-h5 && npm i && npm run dev                        # H5 :5173，后台 :5174
 ```
 
-本机宿主端口与已有环境错开：MySQL `13306`、Redis `16379`、RustFS `19000`（控制台 `19001`）。
+本机宿主端口与已有环境错开：MySQL `13307`、Redis `16379`、RustFS `19000`（控制台 `19001`）。
 
 ## 文档索引
 
