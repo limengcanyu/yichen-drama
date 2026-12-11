@@ -44,6 +44,15 @@ public class ContentController {
         return Result.ok(contentQueryService.listDramas(categoryId, PageParams.of(page, size, sort)));
     }
 
+    /** 字面量 /dramas/search 优先于 /dramas/{dramaId}，不会被当成 id 解析。 */
+    @GetMapping("/dramas/search")
+    public Result<PageResult<DramaBriefResp>> search(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        return Result.ok(contentQueryService.searchDramas(keyword, PageParams.of(page, size, null)));
+    }
+
     @GetMapping("/dramas/{dramaId}")
     public Result<DramaDetailResp> drama(@PathVariable long dramaId) {
         DramaDetailResp detail = contentQueryService.getDrama(dramaId);

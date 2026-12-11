@@ -23,3 +23,16 @@ export function listDramas(params: {
 export function getDrama(dramaId: number, token?: string | null): Promise<DramaDetail> {
   return request<DramaDetail>(`/api/v1/content/dramas/${dramaId}`, { token })
 }
+
+/** 剧名 / 副标题模糊搜索，只出上线剧；keyword 由调用方清洗后传入 */
+export function searchDramas(params: {
+  keyword: string
+  page?: number
+  size?: number
+}): Promise<PageResult<DramaBrief>> {
+  const query = new URLSearchParams()
+  query.set('keyword', params.keyword)
+  query.set('page', String(params.page ?? 1))
+  query.set('size', String(params.size ?? 12))
+  return request<PageResult<DramaBrief>>(`/api/v1/content/dramas/search?${query.toString()}`)
+}

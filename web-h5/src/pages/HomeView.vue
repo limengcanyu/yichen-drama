@@ -69,6 +69,10 @@ function openDrama(id: number) {
   void router.push(`/drama/${id}`)
 }
 
+function openSearch() {
+  void router.push('/search')
+}
+
 function openMe() {
   void router.push(auth.loggedIn ? '/me' : { path: '/login', query: { redirect: '/me' } })
 }
@@ -95,6 +99,14 @@ onMounted(async () => {
         {{ auth.loggedIn ? (auth.user?.nickname ?? '我').slice(-2) : '登录' }}
       </button>
     </header>
+
+    <button class="search-entry" aria-label="搜索剧集" @click="openSearch">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="M16 16l4.5 4.5" />
+      </svg>
+      <span>搜剧名 / 关键词</span>
+    </button>
 
     <div class="cats">
       <button class="chip" :class="{ on: categoryId === undefined }" @click="pickCategory(undefined)">
@@ -215,6 +227,37 @@ onMounted(async () => {
   border-color: rgba(255, 45, 85, 0.4);
   color: #fff;
   background: var(--accent-soft);
+}
+
+.search-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  margin: 2px 0 10px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+
+.search-entry:active {
+  background: var(--surface);
+}
+
+.search-entry svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
 }
 
 .cats {

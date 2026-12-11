@@ -5,6 +5,7 @@ import PlayView from '../pages/PlayView.vue'
 import LoginView from '../pages/LoginView.vue'
 import MeView from '../pages/MeView.vue'
 import WalletView from '../pages/WalletView.vue'
+import SearchView from '../pages/SearchView.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -13,6 +14,7 @@ export const router = createRouter({
     { path: '/', name: 'home', component: HomeView },
     { path: '/drama/:dramaId', name: 'drama', component: DramaView, props: true },
     { path: '/play/:dramaId/:episodeNo', name: 'play', component: PlayView, props: true },
+    { path: '/search', name: 'search', component: SearchView },
     { path: '/login', name: 'login', component: LoginView },
     { path: '/me', name: 'me', component: MeView },
     { path: '/wallet', name: 'wallet', component: WalletView },

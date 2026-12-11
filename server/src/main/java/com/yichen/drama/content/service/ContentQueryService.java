@@ -74,6 +74,31 @@ public class ContentQueryService {
         return PageResult.of(list, page.getTotal(), params.page(), params.size());
     }
 
+    /** 关键词上限：前端 maxlength 30，后端同频校验，超长直接拒。 */
+    public static final int MAX_KEYWORD_LENGTH = 30;
+
+    /**
+     * 剧名 / 副标题模糊搜索，只出上线剧。排序走热度，用户想找的是「那部火剧」。
+     */
+    public PageResult<DramaBriefResp> searchDramas(String keyword, PageParams params) {
+        String kw = keyword == null ? "" : keyword.trim();
+        if (kw.isEmpty() || kw.length() > MAX_KEYWORD_LENGTH) {
+            throw new BizException(ErrorCode.PARAM_INVALID);
+        }
+        // 转义 LIKE 元字符：否则用户输一个 % 就是全表扫描
+        String pattern = "%" + kw.replace("|", "||").replace("%", "|%").replace("_", "|_") + "%";
+        LambdaQueryWrapper<DramaEntity> query = new LambdaQueryWrapper<DramaEntity>()
+                .eq(DramaEntity::getStatus, ContentStatus.DRAMA_ONLINE)
+                .apply("(title LIKE {0} ESCAPE '|' OR subtitle LIKE {0} ESCAPE '|')", pattern)
+                .orderByDesc(DramaEntity::getHotScore)
+                .orderByDesc(DramaEntity::getId);
+
+        Page<DramaEntity> page = dramaMapper.selectPage(
+                Page.of(params.page(), params.size()), query);
+        List<DramaBriefResp> list = page.getRecords().stream().map(this::toBrief).toList();
+        return PageResult.of(list, page.getTotal(), params.page(), params.size());
+    }
+
     public DramaDetailResp getDrama(long dramaId) {
         DramaEntity drama = dramaMapper.selectById(dramaId);
         // 下架与不存在对外同码，避免借此探测未发布的剧
