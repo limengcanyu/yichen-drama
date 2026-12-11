@@ -51,6 +51,8 @@ services:
       RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-ycadmin}
       RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY:-yichen-drama-dev-secret}
       RUSTFS_CONSOLE_ENABLE: "true"
+      # 浏览器直传需要 CORS：不配则预签名 PUT 的预检拿不到 Access-Control-Allow-Origin
+      RUSTFS_CORS_ALLOWED_ORIGINS: ${STORAGE_CORS_ORIGINS:-http://localhost:5173,http://localhost:5174}
     command: ["/data"]
     ports:
       - "${STORAGE_PORT:-19000}:9000"

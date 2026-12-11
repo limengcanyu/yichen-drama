@@ -1,0 +1,98 @@
+<script setup lang="ts">
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { offlineEpisode, onlineEpisode } from '../api/admin'
+import type { AdminEpisode } from '../api/types'
+import { episodeStatus } from '../utils/status'
+import { formatDuration } from '../utils/format'
+
+const props = defineProps<{
+  episodes: AdminEpisode[]
+  uploadingId: number | null
+  percent: number
+}>()
+const emit = defineEmits<{
+  edit: [AdminEpisode]
+  upload: [AdminEpisode]
+  refresh: []
+}>()
+
+async function toggle(episode: AdminEpisode) {
+  const offline = episode.status === 1
+  await ElMessageBox.confirm(
+    offline ? `下架后第 ${episode.no} 集前台不可播，确定下架？` : `恢复第 ${episode.no} 集可播？`,
+    offline ? '下架分集' : '恢复分集',
+    { type: 'warning' }
+  )
+  if (offline) {
+    await offlineEpisode(episode.id)
+    ElMessage.success('该集已下架')
+  } else {
+    await onlineEpisode(episode.id)
+    ElMessage.success('该集已恢复')
+  }
+  emit('refresh')
+}
+
+function uploadHint(episode: AdminEpisode) {
+  if (episode.status === 1) return '重新上传会把这集置为待转码，转码完成后自动恢复'
+  if (episode.status === 3) return '重新上传会把这集置为待转码，需转码成功后再恢复'
+  return ''
+}
+</script>
+
+<template>
+  <el-table :data="episodes" class="episode-table">
+    <el-table-column prop="no" label="集号" width="70" />
+    <el-table-column label="标题" min-width="140">
+      <template #default="{ row }">{{ row.title || `第 ${row.no} 集` }}</template>
+    </el-table-column>
+    <el-table-column label="时长" width="90">
+      <template #default="{ row }">{{ formatDuration(row.durationSec) }}</template>
+    </el-table-column>
+    <el-table-column label="免费" width="80">
+      <template #default="{ row }">
+        <el-tag v-if="row.free" type="success" size="small">免费</el-tag>
+        <span v-else class="price">{{ row.coinPrice }} 金币</span>
+      </template>
+    </el-table-column>
+    <el-table-column label="状态" width="120">
+      <template #default="{ row }">
+        <el-tooltip :disabled="!row.transcodeError" :content="row.transcodeError || ''">
+          <el-tag :type="episodeStatus(row.status).type" size="small">
+            {{ episodeStatus(row.status).text }}
+          </el-tag>
+        </el-tooltip>
+      </template>
+    </el-table-column>
+    <el-table-column label="操作" width="240" fixed="right">
+      <template #default="{ row }">
+        <el-button link type="primary" @click="emit('edit', row)">编辑</el-button>
+        <el-tooltip :content="uploadHint(row)" :disabled="!uploadHint(row)">
+          <span>
+            <el-button
+              link
+              type="primary"
+              :loading="uploadingId === row.id"
+              :disabled="uploadingId !== null && uploadingId !== row.id"
+              @click="emit('upload', row)"
+            >
+              {{ uploadingId === row.id ? `上传中 ${percent}%` : '上传源片' }}
+            </el-button>
+          </span>
+        </el-tooltip>
+        <el-button v-if="row.status === 1" link type="danger" @click="toggle(row)">下架</el-button>
+        <el-button v-else-if="row.status === 3" link type="success" @click="toggle(row)">恢复</el-button>
+      </template>
+    </el-table-column>
+    <template #empty>
+      <el-empty description="还没有分集，先新建一集" />
+    </template>
+  </el-table>
+</template>
+
+<style scoped>
+.price {
+  font-size: 13px;
+  color: #6b7280;
+}
+</style>

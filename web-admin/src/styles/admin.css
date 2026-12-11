@@ -1,0 +1,20 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #1f2329;
+  background: #f5f6f8;
+}
+
+.el-card__header {
+  padding: 14px 18px;
+}
+
+.el-table th.el-table__cell {
+  background: #fafafa;
+  font-weight: 600;
+  color: #4b5563;
+}

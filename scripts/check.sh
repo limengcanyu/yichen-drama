@@ -51,4 +51,13 @@ echo "== 前端：单测 =="
 echo "== 前端：生产构建 =="
 ( cd "$ROOT/web-h5" && npm run build 2>&1 | tail -5 )
 
+echo "== 后台：类型检查 =="
+( cd "$ROOT/web-admin" && npx vue-tsc --noEmit )
+
+echo "== 后台：单测 =="
+( cd "$ROOT/web-admin" && npx vitest run )
+
+echo "== 后台：生产构建 =="
+( cd "$ROOT/web-admin" && npm run build 2>&1 | tail -5 )
+
 green "全部通过 ✔"

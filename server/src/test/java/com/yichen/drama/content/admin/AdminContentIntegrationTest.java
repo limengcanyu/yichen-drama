@@ -188,6 +188,25 @@ class AdminContentIntegrationTest {
     }
 
     @Test
+    @DisplayName("转码失败的分集能带出失败原因，正常集不带")
+    void detailExposesTranscodeError() {
+        long dramaId = createDrama();
+        long ep1 = createEpisode(dramaId, 1, true, null);
+        long ep2 = createEpisode(dramaId, 2, true, null);
+        jdbc.update("UPDATE episode SET status = 2 WHERE id = ?", ep1);
+        jdbc.update("UPDATE episode SET status = 1 WHERE id = ?", ep2);
+        jdbc.update("INSERT INTO transcode_task(drama_id, episode_no, source_key, status, retry_count, error_msg)"
+                + " VALUES (?, 1, 'tmp.mp4', 3, 3, 'ffmpeg exit 1')", dramaId);
+
+        JsonNode episodes = admin(HttpMethod.GET, "/api/v1/admin/dramas/" + dramaId, null)
+                .getBody().at("/data/episodes");
+        assertThat(episodes.get(0).at("/status").asInt()).isEqualTo(2);
+        assertThat(episodes.get(0).at("/transcodeError").asText()).isEqualTo("ffmpeg exit 1");
+        // 全局 Jackson 配置 non_null，null 字段直接不出现
+        assertThat(episodes.get(1).has("transcodeError")).isFalse();
+    }
+
+    @Test
     @DisplayName("观众令牌进不了后台内容接口")
     void audienceTokenRejected() {
         HttpHeaders headers = new HttpHeaders();

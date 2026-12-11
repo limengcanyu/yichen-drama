@@ -1,0 +1,57 @@
+import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
+import { ElMessage } from 'element-plus'
+
+export const TOKEN_KEY = 'yc.admin.token'
+export const USER_KEY = 'yc.admin.user'
+
+const LOGIN_PATH = '/api/v1/admin/auth/login'
+
+const client = axios.create({ timeout: 20000 })
+
+client.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY)
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+client.interceptors.response.use(
+  (response) => response.data?.data,
+  (error: AxiosError<{ code?: number; message?: string }>) => {
+    const status = error.response?.status
+    const url = error.config?.url ?? ''
+    // 登录接口的 401 是「账号或密码不对」，不能当成会话过期踢回登录页
+    const isLogin = url.includes(LOGIN_PATH)
+    if (status === 401 && !isLogin) {
+      localStorage.removeItem(TOKEN_KEY)
+      localStorage.removeItem(USER_KEY)
+      import('../router').then(({ default: router }) => {
+        if (router.currentRoute.value.path !== '/login') {
+          router.replace('/login')
+        }
+      })
+    }
+    const message = error.response?.data?.message || error.message || '请求失败，请稍后再试'
+    ElMessage.error(message)
+    return Promise.reject(new Error(message))
+  }
+)
+
+/** 业务接口统一返回 data，未包装接口（上传直传 S3）用 rawRequest。 */
+export function request<T>(config: AxiosRequestConfig): Promise<T> {
+  return client.request(config) as unknown as Promise<T>
+}
+
+/** 直传对象存储用：不带后台令牌，也不做业务错误解析。 */
+export function rawPut(url: string, file: Blob, contentType: string, onProgress?: (percent: number) => void) {
+  return axios.put(url, file, {
+    headers: { 'Content-Type': contentType },
+    timeout: 0,
+    onUploadProgress: (event) => {
+      if (onProgress && event.total) {
+        onProgress(Math.round((event.loaded / event.total) * 100))
+      }
+    },
+  })
+}

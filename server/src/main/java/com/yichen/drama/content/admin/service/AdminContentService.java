@@ -21,13 +21,17 @@ import com.yichen.drama.content.entity.EpisodeEntity;
 import com.yichen.drama.content.mapper.DramaMapper;
 import com.yichen.drama.content.mapper.EpisodeMapper;
 import com.yichen.drama.infra.storage.ObjectStorage;
+import com.yichen.drama.media.entity.TranscodeTaskEntity;
+import com.yichen.drama.media.mapper.TranscodeTaskMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** 后台内容管理：建改查、上下架、单集上下架。写动作全部落审计。 */
@@ -41,13 +45,16 @@ public class AdminContentService {
     private final EpisodeMapper episodeMapper;
     private final ObjectStorage storage;
     private final AdminAuditService auditService;
+    private final TranscodeTaskMapper transcodeTaskMapper;
 
     public AdminContentService(DramaMapper dramaMapper, EpisodeMapper episodeMapper,
-                               ObjectStorage storage, AdminAuditService auditService) {
+                               ObjectStorage storage, AdminAuditService auditService,
+                               TranscodeTaskMapper transcodeTaskMapper) {
         this.dramaMapper = dramaMapper;
         this.episodeMapper = episodeMapper;
         this.storage = storage;
         this.auditService = auditService;
+        this.transcodeTaskMapper = transcodeTaskMapper;
     }
 
     public PageResult<AdminDramaBriefResp> listDramas(Integer status, String keyword, int page, int size) {
@@ -61,7 +68,10 @@ public class AdminContentService {
         query.orderByDesc(DramaEntity::getId);
 
         Page<DramaEntity> result = dramaMapper.selectPage(Page.of(page, size), query);
-        List<AdminDramaBriefResp> list = result.getRecords().stream().map(this::toBrief).toList();
+        Map<Long, Integer> readyCounts = readyCounts(result.getRecords());
+        List<AdminDramaBriefResp> list = result.getRecords().stream()
+                .map(drama -> toBrief(drama, readyCounts.getOrDefault(drama.getId(), 0)))
+                .toList();
         return PageResult.of(list, result.getTotal(), page, size);
     }
 
@@ -279,18 +289,47 @@ public class AdminContentService {
         return value;
     }
 
-    private AdminDramaBriefResp toBrief(DramaEntity drama) {
-        int ready = countEpisodes(drama.getId(), ContentStatus.EPISODE_READY, null);
+    private AdminDramaBriefResp toBrief(DramaEntity drama, int readyEpisodes) {
         return new AdminDramaBriefResp(drama.getId(), drama.getTitle(), drama.getSlug(),
-                drama.getCategoryId(), nz(drama.getTotalEpisodes()), ready, nz(drama.getStatus()),
+                coverUrl(drama.getCoverKey()), drama.getCategoryId(),
+                nz(drama.getTotalEpisodes()), readyEpisodes, nz(drama.getStatus()),
                 ms(drama.getPublishedAt()), ms(drama.getUpdatedAt()));
     }
 
     private AdminEpisodeResp toEpisodeResp(EpisodeEntity episode) {
+        int status = nz(episode.getStatus());
         return new AdminEpisodeResp(episode.getId(), nz(episode.getNo()), episode.getTitle(),
                 nz(episode.getDurationSec()), isFree(episode), nz(episode.getCoinPrice()),
                 episode.getSourceKey() != null && !episode.getSourceKey().isBlank(),
-                nz(episode.getStatus()), null, ms(episode.getUpdatedAt()));
+                status, status == ContentStatus.EPISODE_FAILED ? lastTranscodeError(episode) : null,
+                ms(episode.getUpdatedAt()));
+    }
+
+    /** 列表一次聚合可播集数；空列表直接返回，避免拼出 IN () 的非法 SQL。 */
+    private Map<Long, Integer> readyCounts(List<DramaEntity> dramas) {
+        if (dramas.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = dramas.stream().map(DramaEntity::getId).toList();
+        Map<Long, Integer> counts = new HashMap<>();
+        for (Map<String, Object> row : episodeMapper.countReadyByDramaIds(ids)) {
+            Object dramaId = row.get("dramaId");
+            Object ready = row.get("readyCount");
+            if (dramaId instanceof Number id && ready instanceof Number value) {
+                counts.put(id.longValue(), value.intValue());
+            }
+        }
+        return counts;
+    }
+
+    /** 转码失败原因：取该集最近一条任务，给运营一个可读的排查线索。 */
+    private String lastTranscodeError(EpisodeEntity episode) {
+        TranscodeTaskEntity task = transcodeTaskMapper.selectOne(new LambdaQueryWrapper<TranscodeTaskEntity>()
+                .eq(TranscodeTaskEntity::getDramaId, episode.getDramaId())
+                .eq(TranscodeTaskEntity::getEpisodeNo, episode.getNo())
+                .orderByDesc(TranscodeTaskEntity::getId)
+                .last("LIMIT 1"));
+        return task == null ? null : task.getErrorMsg();
     }
 
     private String coverUrl(String key) {

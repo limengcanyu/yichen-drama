@@ -5,6 +5,7 @@ public record AdminDramaBriefResp(
         long id,
         String title,
         String slug,
+        String coverUrl,
         Long categoryId,
         int totalEpisodes,
         int readyEpisodes,

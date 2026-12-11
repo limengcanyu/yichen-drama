@@ -14,7 +14,7 @@
 ## 一键回归
 
 ```
-./scripts/check.sh          # 后端默认全量 + 前端类型检查 + 前端单测 + 生产构建
+./scripts/check.sh          # 后端默认全量 + H5/后台的类型检查、单测、生产构建
 ./scripts/check.sh --full   # 再加七组门控，跑完自动灌回演示数据并重生成数据字典
 ```
 
@@ -136,6 +136,15 @@
 | `uploadSourceCreatesTaskAndMarksReady` / `uploadCover` | 集成（需 MySQL + RustFS） | 直传后确认写 key、建任务、回写可播与时长；封面写 cover_key | `AdminMediaIntegrationTest` |
 | `rejectForeignKey` / `rejectMissingObject` | 集成（需 MySQL + RustFS） | key 越界 10001；对象不存在 60005 | `AdminMediaIntegrationTest` |
 
+后台（`web-admin`，`npm test`）：
+
+| 用例组 | 覆盖点 | 文件 |
+| --- | --- | --- |
+| 状态映射 | 剧/集状态文案与颜色、未知码兜底、可上架/可下架判定 | `status.test.ts` |
+| 格式化与校验 | 毫秒转本地时间、空值显示 -、只收 mp4、超 500MB 拒绝、时长 mm:ss | `format.test.ts` |
+| 上传三步 | 校验不过不发请求、取凭证→PUT→确认、PUT 失败不确认、只重试确认 | `useUploader.test.ts` |
+| 登录态 | 未登录判定、登录写 token 并补 me、me 失败整体回滚、退出清内存与本地 | `adminAuth.test.ts` |
+
 前端（`web-h5`，`npm test`）：
 
 | 用例组 | 覆盖点 | 文件 |
@@ -151,7 +160,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 178, Failures: 0, Errors: 0, Skipped: 91
+默认：    Tests run: 179, Failures: 0, Errors: 0, Skipped: 92
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -166,9 +175,12 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 金币解锁：Tests run: 12, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='CoinRulesTest,WalletIntegrationTest'）
 充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
 三方对账：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ReconcileIntegrationTest）
-七组同跑：Tests run: 178, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+七组同跑：Tests run: 179, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 57 passed (57)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
+后台单测：Tests 20 passed (20)                              （cd web-admin && npm test）
+后台构建：vue-tsc --noEmit 通过，vite build 通过
+接口冒烟：34 项全过                                         （./scripts/smoke.sh）
 ```
 
 集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。
@@ -294,3 +306,23 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | `reconcile_diff` / `reconcile_run` | 结构按 V8 建出，无差异时 diff 为空 |
 
 踩坑：新集成测试漏了 `@ActiveProfiles("local")`，会走 `application.yml` 默认端口 3306，报 `Connection refused`；DB 门控的测试类必须带 `local` profile。
+
+## 手工验收记录（P5-03 运营后台页面，2026-12-11）
+
+浏览器实测（`web-admin` 5174，登录 `admin` / `yc-admin-dev-2026`，后端 8080 + 演示数据）：
+
+| 项 | 结果 |
+| --- | --- |
+| 未登录访问 `/dramas` | 被守卫挡回 `/login` |
+| 登录 | 成功跳 `/dramas`，右上角显示「易宸超管 / 超管」 |
+| 列表三行 | 集数显示 `0/1`、`1/2`、`2/4`，与聚合接口一致；草稿剧封面位显示剧名首字 |
+| 草稿剧「上架」 | 置灰，悬停提示「还没有可播的分集，先上传并等转码完成」 |
+| 封面直传 | 选 9301.jpg → 进度 0% → 100% → 缩略图回显，列表页封面同步出现（证明 RustFS CORS 放行 5174） |
+| 新建分集 | 集号默认 4（自动取最大集号 +1）；建出第 4 集后状态「待转码」、时长 `-` |
+| 编辑第 2 集 | 标题与 30 金币预填，不显示集号（建好后不可改） |
+| 下架整剧 | 二次确认 → 状态变「下线」、按钮换「上架」 |
+| 再上架 | 二次确认 → 状态回「上线」、前台恢复可播 |
+| 新建剧 | 建完跳详情页，顶部「草稿」、上架置灰、分集区提示「还没有分集，先新建一集」 |
+| 订单与流水 / 数据看板 | 占位页正常，菜单高亮跟随路由 |
+
+验收后已用 `scripts/seed_demo.sql` 重灌演示数据，测试期产生的第 4 集与回归剧已清除。
