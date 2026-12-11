@@ -2,14 +2,21 @@ import { request } from './http'
 import type {
   AdminAccount,
   AdminAccountForm,
+  AdminDiff,
+  AdminFlow,
+  AdminOrder,
+  AdminRun,
   AdminEpisode,
   AdminMe,
   Category,
   DramaBrief,
   DramaDetail,
   DramaForm,
+  DiffQuery,
   EpisodeForm,
+  FlowQuery,
   LoginResult,
+  OrderQuery,
   PageResult,
   UploadTicket,
 } from './types'
@@ -128,4 +135,20 @@ export function updateAdminRole(id: number, role: string) {
 
 export function resetAdminPassword(id: number, password: string) {
   return request<void>({ url: `/api/v1/admin/admins/${id}/password`, method: 'PUT', data: { password } })
+}
+
+export function listOrders(params: OrderQuery) {
+  return request<PageResult<AdminOrder>>({ url: '/api/v1/admin/orders', params })
+}
+
+export function listCoinFlows(params: FlowQuery) {
+  return request<PageResult<AdminFlow>>({ url: '/api/v1/admin/coin-flows', params })
+}
+
+export function listReconcileDiffs(params: DiffQuery) {
+  return request<PageResult<AdminDiff>>({ url: '/api/v1/admin/reconcile/diffs', params })
+}
+
+export function listReconcileRuns(limit = 10) {
+  return request<AdminRun[]>({ url: '/api/v1/admin/reconcile/runs', params: { limit } })
 }

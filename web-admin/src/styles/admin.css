@@ -18,3 +18,11 @@ body {
   font-weight: 600;
   color: #4b5563;
 }
+
+/* 辅助说明文字：列表页副标题、只读提示 */
+.muted {
+  margin: 0;
+  color: #8a8f99;
+  font-size: 13px;
+  line-height: 1.6;
+}

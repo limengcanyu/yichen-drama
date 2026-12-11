@@ -109,3 +109,83 @@ export interface AdminAccountForm {
   role: string
   password: string
 }
+
+export interface AdminOrder {
+  id: number
+  orderNo: string
+  uid: number
+  phone?: string
+  packageId?: number
+  coins: number
+  amountCents: number
+  channel: string
+  channelNo?: string
+  status: number
+  createdAt: number
+  paidAt?: number
+}
+
+export interface AdminFlow {
+  id: number
+  uid: number
+  phone?: string
+  bizType: string
+  bizId?: string
+  amount: number
+  balanceAfter: number
+  remark?: string
+  createdAt: number
+}
+
+export interface AdminDiff {
+  id: number
+  bizDate: string
+  diffType: string
+  typeLabel?: string
+  refKey: string
+  uid?: number
+  phone?: string
+  expected?: number
+  actual?: number
+  detail?: string
+  status: number
+  updatedAt?: number
+}
+
+export interface AdminRun {
+  id: number
+  bizDate: string
+  ordersChecked: number
+  flowsChecked: number
+  accountsChecked: number
+  diffs: number
+  startedAt?: number
+  finishedAt?: number
+}
+
+export interface OrderQuery {
+  status?: number
+  channel?: string
+  keyword?: string
+  dateFrom?: string
+  dateTo?: string
+  page: number
+  size: number
+}
+
+export interface FlowQuery {
+  uid?: number
+  bizType?: string
+  dateFrom?: string
+  dateTo?: string
+  page: number
+  size: number
+}
+
+export interface DiffQuery {
+  bizDate?: string
+  status?: number
+  type?: string
+  page: number
+  size: number
+}

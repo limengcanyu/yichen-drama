@@ -169,7 +169,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 194, Failures: 0, Errors: 0, Skipped: 101
+默认：    Tests run: 201, Failures: 0, Errors: 0, Skipped: 108
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -184,10 +184,11 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 金币解锁：Tests run: 12, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='CoinRulesTest,WalletIntegrationTest'）
 充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
 三方对账：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ReconcileIntegrationTest）
-七组同跑：Tests run: 194, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+运营查询：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=AdminInsightIntegrationTest）
+七组同跑：Tests run: 201, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 57 passed (57)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
-后台单测：Tests 27 passed (27)                              （cd web-admin && npm test）
+后台单测：Tests 35 passed (35)                              （cd web-admin && npm test）
 后台构建：vue-tsc --noEmit 通过，vite build 通过
 接口冒烟：34 项全过                                         （./scripts/smoke.sh）
 ```
@@ -352,3 +353,18 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | 审计 | `ADMIN_CREATE / ADMIN_STATUS（停用、启用）/ ADMIN_RESET_PASSWORD` 四条中文记录，无密码 |
 
 联调号与它的审计记录已在验收后删除。
+
+## 手工验收记录（P5-05 订单与流水页，2026-12-11）
+
+浏览器实测（`web-admin` 5174，超管 `admin`，库里 9 笔 smoke 订单、57 条流水、1 个对账批次）：
+
+| 项 | 结果 |
+| --- | --- |
+| 充值订单页签 | 9 条倒序，订单号/脱敏手机（`139****6312（9802041）`）/金币 1800/`¥18.00`/MOCK/已支付/下单与支付时间齐全 |
+| 按 uid 搜索 | 输 `9802008` → 共 2 条，正好是这个用户的两笔（¥6.00 与 ¥18.00） |
+| 金币流水页签 | 57 条，同一用户可见「充值 +1800 → 解锁 -30 → 注册赠币 +60」时间倒序；正数绿、负数红 |
+| 对账差异页签 | 顶部批次「2026-12-11 · 订单 9 / 流水 9 / 账户 40 · 差异 0」；默认业务日昨天 → 空态「这一天没有对账差异」 |
+| 人为造差异 | 把 `coin_account.balance` 改少 30 后补跑对账 → 页面切到当天出现 1 条「账户余额与流水合计不一致 / 应有 1830 / 实际 1800 / 待处理」，手机号脱敏 |
+| 恢复 | 余额改回、删差异行、重跑对账 → 批次差异数回 0、页面空态；库里无残留 |
+| 只读约束 | 三页没有任何修改按钮；差异页固定提示「需人工核对后走补偿，本页不支持直接改账」 |
+| 运营可见 | 四个接口只要后台令牌（运营令牌 200），未登录 401 |
