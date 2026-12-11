@@ -36,6 +36,13 @@ export const useAdminAuthStore = defineStore('adminAuth', {
         throw e
       }
     },
+    /** 刷新页面后用本地令牌回查一次身份；账号被删/停用或库被重置时清掉残留登录态。 */
+    async restore() {
+      if (!this.token) return
+      const me = await fetchMe()
+      this.user = { id: me.id, username: me.username, displayName: me.displayName, role: me.role }
+      localStorage.setItem(USER_KEY, JSON.stringify(this.user))
+    },
     logout() {
       this.token = ''
       this.user = null

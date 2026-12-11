@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useAdminAuthStore } from '../stores/adminAuth'
@@ -13,6 +13,14 @@ const active = computed(() => {
   if (route.path.startsWith('/dramas')) return '/dramas'
   if (route.path.startsWith('/admins')) return '/admins'
   return route.path
+})
+
+// 令牌可能是「上一个库时代」留下的：进后台先回查身份，失效就干净地回登录页
+onMounted(() => {
+  auth.restore().catch(() => {
+    auth.logout()
+    if (route.path !== '/login') router.replace('/login')
+  })
 })
 
 async function logout() {

@@ -33,7 +33,10 @@ client.interceptors.response.use(
       })
     }
     const message = error.response?.data?.message || error.message || '请求失败，请稍后再试'
-    ElMessage.error(message)
+    // 会话校验失败由布局层统一回登录页，这里不再弹一条噪音
+    if (!url.includes('/api/v1/admin/auth/me')) {
+      ElMessage.error(message)
+    }
     return Promise.reject(new Error(message))
   }
 )

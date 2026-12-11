@@ -61,4 +61,31 @@ describe('adminAuth store', () => {
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
     expect(localStorage.getItem(USER_KEY)).toBeNull()
   })
+
+  it('restore 回查身份并刷新本地用户', async () => {
+    localStorage.setItem(TOKEN_KEY, 't-old')
+    localStorage.setItem(USER_KEY, JSON.stringify({ id: 1, username: 'admin', role: 'OPERATOR' }))
+    fetchMe.mockResolvedValue({ id: 9, username: 'admin', displayName: '易宸超管', role: 'SUPER_ADMIN' })
+
+    const store = useAdminAuthStore()
+    await store.restore()
+
+    expect(store.user?.id).toBe(9)
+    expect(store.user?.role).toBe('SUPER_ADMIN')
+    expect(JSON.parse(localStorage.getItem(USER_KEY) ?? '{}').id).toBe(9)
+  })
+
+  it('restore 遇到令牌失效原样抛出，由调用方清登录态', async () => {
+    localStorage.setItem(TOKEN_KEY, 't-dead')
+    fetchMe.mockRejectedValue(new Error('没有后台访问权限'))
+
+    const store = useAdminAuthStore()
+    await expect(store.restore()).rejects.toThrow('没有后台访问权限')
+  })
+
+  it('没有 token 时 restore 不发请求', async () => {
+    const store = useAdminAuthStore()
+    await store.restore()
+    expect(fetchMe).not.toHaveBeenCalled()
+  })
 })
