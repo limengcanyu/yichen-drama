@@ -94,6 +94,11 @@ yichen:
       mock-enabled: ${YC_PAY_MOCK:true}
       callback-secret: ${YC_PAY_CALLBACK_SECRET:dev-only-pay-callback-secret}
       channel: MOCK
+    reconcile:
+      # 每天 03:10 对昨天的账；补跑接口需要配置密钥才开放
+      enabled: ${YC_RECONCILE_ENABLED:true}
+      cron: ${YC_RECONCILE_CRON:0 10 3 * * *}
+      admin-key: ${YC_RECONCILE_ADMIN_KEY:}
     auth:
       # 生产必须注入 YC_JWT_SECRET，至少 32 字节，短于 32 字节直接启动失败
       jwt-secret: ${YC_JWT_SECRET:dev-only-jwt-secret-change-me-32bytes}

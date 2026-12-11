@@ -107,6 +107,9 @@
 | `callbackRejectsBadInput` | 集成（需 MySQL） | 签名错 40005、金额不符 40004，都不发币 | `OrderIntegrationTest` |
 | `callbackIsIdempotent` / `concurrentCallbackGrantsOnce` | 集成（需 MySQL） | 重复回调与并发回调都只发一次币 | `OrderIntegrationTest` |
 | `orderIsolation` / `unsupportedChannel` / `accountReflectsRecharge` | 集成（需 MySQL） | 别人的单 40002、未开通渠道 40006、余额与流水对平 | `OrderIntegrationTest` |
+| `catchesAllTypes` | 集成（需 MySQL） | 四类差异都能抓到，expected/actual 正确 | `ReconcileIntegrationTest` |
+| `rerunIsIdempotent` / `cleanUserHasNoDiff` | 集成（需 MySQL） | 重跑同一天差异不翻倍；账对平的用户不产生差异 | `ReconcileIntegrationTest` |
+| `reconcileNeverWritesMoney` | 集成（需 MySQL） | 对账后余额与流水原样不动 | `ReconcileIntegrationTest` |
 
 前端（`web-h5`，`npm test`）：
 
@@ -123,7 +126,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 147, Failures: 0, Errors: 0, Skipped: 68
+默认：    Tests run: 151, Failures: 0, Errors: 0, Skipped: 72
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -137,7 +140,8 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 追剧收藏：Tests run: 14, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='FavoriteRulesTest,FavoriteIntegrationTest'）
 金币解锁：Tests run: 12, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='CoinRulesTest,WalletIntegrationTest'）
 充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
-七组同跑：Tests run: 147, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+三方对账：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ReconcileIntegrationTest）
+七组同跑：Tests run: 151, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 57 passed (57)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
 ```
@@ -253,3 +257,15 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | 重复回调同一流水 | 200，余额仍 2460，只发一次 |
 
 迁移踩坑记录：`V7__create_recharge_order.sql` 文件尾部曾被写入 shell 收尾行（`__agent_infra_status=$?` 等），Flyway 在空库执行时报 `1064` 并**把失败记录写进 `flyway_schema_history`**；后续每次启动都因「Detected failed migration to version 7」直接失败。修复方式：删掉脚本里的杂行后 `DELETE FROM flyway_schema_history WHERE version='7'`（必要时先 `DROP TABLE recharge_order`）再重启。教训：迁移脚本写入后要看一眼文件尾部，Flyway 失败后必须先清历史行再重跑。
+
+## 手工验收记录（P4-04 对账，2026-12-11）
+
+| 项 | 结果 |
+| --- | --- |
+| `POST /system/reconcile/run?date=2026-12-11` 不带密钥 | 403 + `40005` 补跑密钥错误 |
+| 同接口带 `X-Yc-Admin-Key` | 200，`orders=3 / flows=3 / accounts=13 / diffs=0` |
+| 再跑一次 | 200，数值不变；`reconcile_run` 仍一条 |
+| 库内账户余额 vs 流水加总 | 无不一致行 |
+| `reconcile_diff` / `reconcile_run` | 结构按 V8 建出，无差异时 diff 为空 |
+
+踩坑：新集成测试漏了 `@ActiveProfiles("local")`，会走 `application.yml` 默认端口 3306，报 `Connection refused`；DB 门控的测试类必须带 `local` profile。
