@@ -105,6 +105,42 @@ public final class FfmpegExecutor {
         }
     }
 
+    /** 用 ffmpeg -i 的输出解析时长；取不到返回 0，不抛异常（时长只影响展示，不该阻断转码）。 */
+    public static int probeDurationSec(String ffmpeg, Path file, Duration timeout) {
+        Process process = null;
+        try {
+            process = new ProcessBuilder(ffmpeg, "-hide_banner", "-i", file.toAbsolutePath().toString())
+                    .redirectErrorStream(true)
+                    .start();
+            String output = readAll(process);
+            if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+                process.destroyForcibly();
+                return 0;
+            }
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("Duration: (\\d+):(\\d+):(\\d+)(?:\\.(\\d+))?")
+                    .matcher(output);
+            if (!m.find()) {
+                return 0;
+            }
+            int hours = Integer.parseInt(m.group(1));
+            int minutes = Integer.parseInt(m.group(2));
+            int seconds = Integer.parseInt(m.group(3));
+            String fraction = m.group(4) == null ? "0" : m.group(4);
+            int millis = Integer.parseInt((fraction + "00").substring(0, 3));
+            return hours * 3600 + minutes * 60 + seconds + (millis >= 500 ? 1 : 0);
+        } catch (IOException e) {
+            return 0;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return 0;
+        } finally {
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+            }
+        }
+    }
+
     public static boolean available(String ffmpeg) {
         try {
             Process p = new ProcessBuilder(ffmpeg, "-version")

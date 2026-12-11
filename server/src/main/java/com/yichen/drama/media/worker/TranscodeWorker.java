@@ -1,5 +1,7 @@
 package com.yichen.drama.media.worker;
 
+import com.yichen.drama.content.service.EpisodeStateService;
+import com.yichen.drama.infra.ffmpeg.FfmpegExecutor;
 import com.yichen.drama.infra.storage.ObjectStorage;
 import com.yichen.drama.media.config.TranscodeProperties;
 import com.yichen.drama.media.domain.TranscodeStatus;
@@ -28,13 +30,16 @@ public class TranscodeWorker {
     private final HlsTranscoder transcoder;
     private final ObjectStorage storage;
     private final TranscodeProperties props;
+    private final EpisodeStateService episodeStateService;
 
     public TranscodeWorker(TranscodeTaskService taskService, HlsTranscoder transcoder,
-                           ObjectStorage storage, TranscodeProperties props) {
+                           ObjectStorage storage, TranscodeProperties props,
+                           EpisodeStateService episodeStateService) {
         this.taskService = taskService;
         this.transcoder = transcoder;
         this.storage = storage;
         this.props = props;
+        this.episodeStateService = episodeStateService;
     }
 
     @Scheduled(fixedDelayString = "${yichen.drama.transcode.poll-interval-ms:5000}")
@@ -58,13 +63,17 @@ public class TranscodeWorker {
             Files.createDirectories(source.getParent());
             storage.download(task.getSourceKey(), source);
             transcoder.transcodeAndUpload(task.getDramaId(), task.getEpisodeNo(), source);
+            int durationSec = FfmpegExecutor.probeDurationSec(props.getFfmpegPath(), source, java.time.Duration.ofSeconds(30));
             taskService.markSuccess(task.getId(), task.getStatus());
+            episodeStateService.markReady(task.getDramaId(), task.getEpisodeNo(), durationSec);
         } catch (Exception e) {
             log.error("transcode failed id={} dramaId={} episodeNo={}",
                     task.getId(), task.getDramaId(), task.getEpisodeNo(), e);
             TranscodeStatus next = taskService.markFailed(task, e.getMessage());
             if (next == TranscodeStatus.PENDING) {
                 log.info("transcode task requeued id={}", task.getId());
+            } else {
+                episodeStateService.markFailed(task.getDramaId(), task.getEpisodeNo());
             }
         } finally {
             deleteQuietly(source);

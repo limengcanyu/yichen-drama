@@ -136,6 +136,12 @@ check "拿到后台令牌" "$([[ -n "$ADMIN_TOKEN" ]] && echo yes)" "yes"
 
 code=$(api GET /api/v1/admin/auth/me "$ADMIN_TOKEN")
 check "后台我的信息" "$code" 200
+
+code=$(api GET "/api/v1/admin/dramas?page=1&size=5" "$ADMIN_TOKEN")
+check "后台剧列表" "$code" 200
+
+code=$(api GET /api/v1/admin/dramas/9301 "$ADMIN_TOKEN")
+check "后台剧详情" "$code" 200
 code=$(api GET /api/v1/admin/auth/me "$TOKEN")
 check "观众令牌进不了后台" "$code" 401
 code=$(api GET /api/v1/user/me "$ADMIN_TOKEN")

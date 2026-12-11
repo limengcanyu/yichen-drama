@@ -3,7 +3,7 @@ package com.yichen.drama.common.error;
 import org.springframework.http.HttpStatus;
 
 /**
- * 错误码分段：10xxx 通用 / 20xxx 认证 / 30xxx 内容 / 40xxx 交易 / 50xxx 媒体。
+ * 错误码分段：10xxx 通用 / 20xxx 认证 / 30xxx 内容 / 40xxx 交易 / 50xxx 媒体 / 60xxx 后台内容运营。
  * 新增码必须同步 docs/05-接口规范.md 的错误码表。
  *
  * 注意：此处不用 HttpStatus 的静态导入，否则会与枚举常量同名（NOT_FOUND、UNAUTHORIZED）产生自引用。
@@ -40,7 +40,13 @@ public enum ErrorCode {
 
     TRANSCODING(50001, "视频处理中，请稍后再试", HttpStatus.CONFLICT),
     PLAY_URL_FAILED(50002, "播放地址获取失败", HttpStatus.INTERNAL_SERVER_ERROR),
-    PLAY_TOKEN_INVALID(50003, "播放凭证已失效，请重新获取", HttpStatus.FORBIDDEN);
+    PLAY_TOKEN_INVALID(50003, "播放凭证已失效，请重新获取", HttpStatus.FORBIDDEN),
+
+    CONTENT_STATE_INVALID(60001, "当前状态不允许该操作", HttpStatus.CONFLICT),
+    NO_PLAYABLE_EPISODE(60002, "上架前至少需要一集可播", HttpStatus.BAD_REQUEST),
+    NO_FREE_EPISODE(60003, "上架前至少需要一集免费", HttpStatus.BAD_REQUEST),
+    EPISODE_NO_DUPLICATE(60004, "该集号已存在", HttpStatus.CONFLICT),
+    SOURCE_NOT_UPLOADED(60005, "源文件尚未上传完成", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

@@ -26,7 +26,7 @@
 ./scripts/smoke.sh    # 后端已在 8080 跑起来时执行，跑一遍真实主链路
 ```
 
-覆盖 32 项：匿名播免费集、随机手机号注册登录、分类/剧列表/剧详情、上报进度、追剧幂等、新人 60 金币、解锁扣 30、重复解锁不扣、下单 → Mock 支付 → 余额 1830、后台登录与 `/me`、观众令牌与后台令牌双向隔离、对账接口无密钥 403。
+覆盖 34 项：匿名播免费集、随机手机号注册登录、分类/剧列表/剧详情、上报进度、追剧幂等、新人 60 金币、解锁扣 30、重复解锁不扣、下单 → Mock 支付 → 余额 1830、后台登录与 `/me`、后台剧列表与详情、观众令牌与后台令牌双向隔离、对账接口无密钥 403。
 
 每次用随机手机号，可反复执行、不干扰已有账号；后端未起或演示数据缺失会直接给出提示。接口冒烟只读加少量自建数据，不动别人的剧与余额。
 
@@ -127,6 +127,15 @@
 | `meRequiresAdminToken` / `adminTokenCannotUseUserApi` | 集成（需 MySQL） | 后台/观众令牌互不通用；无令牌 401 | `AdminAuthIntegrationTest` |
 | `bootstrapCreatesOnlyWhenEmpty` | 集成（需 MySQL） | 表为空时建超管，重复引导不重复建 | `AdminAuthIntegrationTest` |
 
+| `publishAllowsDraftAndOffline` / `publishRejectsOnline` / `offlineOnlyFromOnline` | 单元 | 剧的三条合法流转与非法流转 | `DramaStatusMachineTest` |
+| `episodeOfflineOnlyFromReady` / `episodeOnlineOnlyFromOffline` | 单元 | 单集上下架只认可播与已下架 | `DramaStatusMachineTest` |
+| `createIsDraftAndListable` / `duplicateEpisodeNo` | 集成（需 MySQL） | 建剧默认草稿、后台列表可见；重复集号 409 60004 | `AdminContentIntegrationTest` |
+| `publishRequiresPlayableEpisode` / `publishRequiresFreeEpisodeThenSucceeds` | 集成（需 MySQL） | 无可播 60002、无免费 60003；补齐后上架成功、总集数与发布时间正确 | `AdminContentIntegrationTest` |
+| `offlineHidesFromFrontAndPlay` / `episodeOfflineAndOnline` | 集成（需 MySQL） | 整剧下架前台与播放 404；单集下架只影响该集 | `AdminContentIntegrationTest` |
+| `audienceTokenRejected` / `auditLogWritten` | 集成（需 MySQL） | 观众令牌 401；每个写动作落一条审计 | `AdminContentIntegrationTest` |
+| `uploadSourceCreatesTaskAndMarksReady` / `uploadCover` | 集成（需 MySQL + RustFS） | 直传后确认写 key、建任务、回写可播与时长；封面写 cover_key | `AdminMediaIntegrationTest` |
+| `rejectForeignKey` / `rejectMissingObject` | 集成（需 MySQL + RustFS） | key 越界 10001；对象不存在 60005 | `AdminMediaIntegrationTest` |
+
 前端（`web-h5`，`npm test`）：
 
 | 用例组 | 覆盖点 | 文件 |
@@ -142,7 +151,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 161, Failures: 0, Errors: 0, Skipped: 79
+默认：    Tests run: 178, Failures: 0, Errors: 0, Skipped: 91
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -157,7 +166,7 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 金币解锁：Tests run: 12, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='CoinRulesTest,WalletIntegrationTest'）
 充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
 三方对账：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ReconcileIntegrationTest）
-七组同跑：Tests run: 161, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+七组同跑：Tests run: 178, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 57 passed (57)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
 ```
