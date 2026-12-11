@@ -2,6 +2,7 @@ package com.yichen.drama.insight.admin.api;
 
 import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.api.Result;
+import com.yichen.drama.insight.admin.service.AdminDashboardService;
 import com.yichen.drama.insight.admin.service.AdminInsightService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,9 +19,16 @@ import java.util.List;
 public class AdminInsightController {
 
     private final AdminInsightService insightService;
+    private final AdminDashboardService dashboardService;
 
-    public AdminInsightController(AdminInsightService insightService) {
+    public AdminInsightController(AdminInsightService insightService, AdminDashboardService dashboardService) {
         this.insightService = insightService;
+        this.dashboardService = dashboardService;
+    }
+
+    @GetMapping("/dashboard")
+    public Result<DashboardResp> dashboard(@RequestParam(required = false) Integer days) {
+        return Result.ok(dashboardService.load(days));
     }
 
     @GetMapping("/orders")

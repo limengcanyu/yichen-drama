@@ -20,7 +20,7 @@ const router = createRouter({
         { path: 'dramas', name: 'dramas', component: () => import('../pages/DramaListView.vue') },
         { path: 'dramas/:id', name: 'drama-edit', component: () => import('../pages/DramaEditView.vue') },
         { path: 'orders', name: 'orders', component: () => import('../pages/OrdersView.vue') },
-        { path: 'dashboard', name: 'dashboard', component: () => import('../pages/PlaceholderView.vue') },
+        { path: 'dashboard', name: 'dashboard', component: () => import('../pages/DashboardView.vue') },
         {
           path: 'admins',
           name: 'admins',

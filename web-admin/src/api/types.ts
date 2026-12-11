@@ -189,3 +189,38 @@ export interface DiffQuery {
   page: number
   size: number
 }
+
+export interface DashboardSummary {
+  date: string
+  revenueCents: number
+  paidOrders: number
+  unlocks: number
+  newUsers: number
+  plays: number
+  finishes: number
+  finishRate: number
+}
+
+export interface DailyPoint {
+  date: string
+  revenueCents: number
+  paidOrders: number
+  unlocks: number
+  newUsers: number
+  plays: number
+  finishes: number
+}
+
+export interface TopDrama {
+  dramaId: number
+  title: string
+  plays: number
+  finishes: number
+  unlocks: number
+}
+
+export interface DashboardData {
+  summary: DashboardSummary
+  series: DailyPoint[]
+  topDramas: TopDrama[]
+}

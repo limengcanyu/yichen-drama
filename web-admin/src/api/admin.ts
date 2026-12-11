@@ -9,6 +9,7 @@ import type {
   AdminEpisode,
   AdminMe,
   Category,
+  DashboardData,
   DramaBrief,
   DramaDetail,
   DramaForm,
@@ -151,4 +152,8 @@ export function listReconcileDiffs(params: DiffQuery) {
 
 export function listReconcileRuns(limit = 10) {
   return request<AdminRun[]>({ url: '/api/v1/admin/reconcile/runs', params: { limit } })
+}
+
+export function fetchDashboard(days: number) {
+  return request<DashboardData>({ url: '/api/v1/admin/dashboard', params: { days } })
 }
