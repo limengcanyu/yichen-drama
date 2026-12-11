@@ -2,7 +2,9 @@ package com.yichen.drama.content.api;
 
 import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.api.Result;
+import com.yichen.drama.common.auth.UserContext;
 import com.yichen.drama.content.service.ContentQueryService;
+import com.yichen.drama.user.favorite.service.FavoriteService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,9 +19,11 @@ import java.util.List;
 public class ContentController {
 
     private final ContentQueryService contentQueryService;
+    private final FavoriteService favoriteService;
 
-    public ContentController(ContentQueryService contentQueryService) {
+    public ContentController(ContentQueryService contentQueryService, FavoriteService favoriteService) {
         this.contentQueryService = contentQueryService;
+        this.favoriteService = favoriteService;
     }
 
     @GetMapping("/categories")
@@ -38,6 +42,9 @@ public class ContentController {
 
     @GetMapping("/dramas/{dramaId}")
     public Result<DramaDetailResp> drama(@PathVariable long dramaId) {
-        return Result.ok(contentQueryService.getDrama(dramaId));
+        DramaDetailResp detail = contentQueryService.getDrama(dramaId);
+        // 未登录就是 false；内容域保持只读，不认识用户，标记由这里补
+        return Result.ok(detail.withFavorited(
+                favoriteService.isFavorited(UserContext.uid(), dramaId)));
     }
 }

@@ -94,7 +94,8 @@ public class ContentQueryService {
                 coverUrl(drama.getCoverKey()),
                 drama.getTotalEpisodes() == null ? 0 : drama.getTotalEpisodes(),
                 drama.getHeat() == null ? 0L : drama.getHeat(),
-                episodes.stream().map(this::toEpisode).toList());
+                episodes.stream().map(this::toEpisode).toList(),
+                false);
     }
 
     private DramaBriefResp toBrief(DramaEntity drama) {

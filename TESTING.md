@@ -73,10 +73,16 @@
 | `historyListsRecent` | 集成（需 MySQL） | 历史倒序、标题与百分比、最近观看时间 | `PlaybackIntegrationTest` |
 | `anonymousRejected` / `lockedEpisodeRejected` / `invalidEpisode` | 集成（需 MySQL） | 未登录 401、未解锁 403/30005、集号不存在 30003、待转码 50001 | `PlaybackIntegrationTest` |
 
+| `canAddBelowLimit` / `cannotAddAtLimit` / `alreadyFavoritedIgnoresLimit` / `deletedFlag` / `limitMatchesDoc` | 单元 | 500 部上限边界、已在追不占额度、软删标记翻转 | `FavoriteRulesTest` |
+| `toggleIsIdempotent` / `removeIsIdempotent` | 集成（需 MySQL） | 重复追剧/重复取消都不报错、不重复计数 | `FavoriteIntegrationTest` |
+| `readdReusesRow` | 集成（需 MySQL） | 取消后再追是同一行复活，`created_at` 保留首次 | `FavoriteIntegrationTest` |
+| `listOnlyOnline` / `detailCarriesFavorited` | 集成（需 MySQL） | 列表只出在线剧且 total 同口径；详情按登录态回带 `favorited` | `FavoriteIntegrationTest` |
+| `addValidatesDrama` / `limitReached` / `anonymousRejected` / `dramaIdRequired` | 集成（需 MySQL） | 30001/30002、超限 20005、未登录 20001、缺参 10001 | `FavoriteIntegrationTest` |
+
 ## 执行结果
 
 ```
-默认：    Tests run: 104, Failures: 0, Errors: 0, Skipped: 40
+默认：    Tests run: 118, Failures: 0, Errors: 0, Skipped: 49
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -87,7 +93,8 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 登录链路：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.auth=true -Dtest=AuthFlowIntegrationTest）
 播放鉴权：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.play=true -Dtest=PlayGatewayIntegrationTest）
 播放进度：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=PlaybackIntegrationTest）
-七组同跑：Tests run: 104, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+追剧收藏：Tests run: 14, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='FavoriteRulesTest,FavoriteIntegrationTest'）
+七组同跑：Tests run: 118, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 ```
 
 集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。

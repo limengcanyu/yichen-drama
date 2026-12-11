@@ -86,4 +86,6 @@ cd ../web-h5 && npm i && npm run dev                        # H5 :5173，后台 
 
 **P3-01 播放进度与续播已完成**（待你验收）：`play_record` 表（`uid + episode_id` 唯一），上报接口按「只前进不后退」合并（回看、乱序、重复上报都改不小进度），90% 记完播；播放信息新增 `resumeAt`，完播后自动从头播；观看历史按最近观看倒序分页。付费未解锁的集不能上报进度（403 `30005`），防止伪造。新增错误码 30005。
 
-**下一步 P3-02 追剧收藏**：`favorite` 表、收藏/取消、我的追剧列表（P4-01 插队后顺延到这里）。
+**P3-02 追剧收藏（后端）已完成**（待你验收）：`favorite` 表（`uk_favorite_uid_drama`），`POST /api/v1/user/favorites` 追剧/取消（幂等，返回 `favorited` + 追剧总数）、`GET /api/v1/user/favorites` 我的追剧（只出在线剧、按收藏时间倒序、total 同口径），剧详情回带 `favorited` 标记；上限 500 部，超出 409 新错误码 `20005`；取消走软删，重新追剧是同一行复活、`created_at` 保留首次收藏时间。踩坑：`deleted` 命中 MyBatis-Plus 全局逻辑删除，MP 的 select/update 会自动带 `deleted=0`，复活必须手写 `findAny` + `setDeleted`。
+
+**下一步 P3-03 追剧前端入口**：详情页「追剧」按钮（乐观更新 + 失败回滚）、我的页「我的追剧」列表（分页、空态），顺带把 500 超限的提示文案接到 UI。
