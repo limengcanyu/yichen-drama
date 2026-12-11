@@ -1,6 +1,7 @@
 package com.yichen.drama.media.config;
 
 import com.yichen.drama.infra.ffmpeg.FfmpegExecutor;
+import com.yichen.drama.media.playback.config.PlayLogProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -11,7 +12,7 @@ import jakarta.annotation.PostConstruct;
 
 @Configuration
 @EnableScheduling
-@EnableConfigurationProperties(TranscodeProperties.class)
+@EnableConfigurationProperties({TranscodeProperties.class, PlayLogProperties.class})
 public class MediaConfig {
 
     private static final Logger log = LoggerFactory.getLogger(MediaConfig.class);

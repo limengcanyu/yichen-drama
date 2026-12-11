@@ -9,5 +9,6 @@ public record DashboardSummary(
         long newUsers,
         long plays,
         long finishes,
+        long episodes,
         double finishRate) {
 }

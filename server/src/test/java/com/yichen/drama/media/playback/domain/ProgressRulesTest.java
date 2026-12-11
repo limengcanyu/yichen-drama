@@ -46,6 +46,16 @@ class ProgressRulesTest {
     }
 
     @Test
+    @DisplayName("单次完播判定：只看本次位置，不受历史影响")
+    void isFinishedIgnoresHistory() {
+        assertThat(ProgressRules.isFinished(108, 120)).isTrue();
+        assertThat(ProgressRules.isFinished(107, 120)).isFalse();
+        assertThat(ProgressRules.isFinished(999, 120)).isTrue();
+        assertThat(ProgressRules.isFinished(10, 0)).isFalse();
+        assertThat(ProgressRules.isFinished(-5, 120)).isFalse();
+    }
+
+    @Test
     @DisplayName("看完从头播，未看完从上次位置续播")
     void resume() {
         assertThat(ProgressRules.resumeAt(42, 120, false)).isEqualTo(42);

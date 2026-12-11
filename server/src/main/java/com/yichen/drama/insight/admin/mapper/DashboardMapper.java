@@ -39,18 +39,24 @@ public interface DashboardMapper {
             """)
     List<DayCount> newUsersByDay(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
+    /**
+     * 播放明细（P3-07 起）：一行 = 一次播放会话，所以 COUNT(*) 就是播放次数；
+     * episodes 是「用户 × 集」去重，用来衡量真实看过的集数，不受重复进入影响。
+     */
     @Select("""
-            SELECT DATE(updated_at) AS day, COUNT(*) AS plays, SUM(finished) AS finishes
-            FROM play_record
-            WHERE updated_at >= #{from} AND updated_at < #{to}
-            GROUP BY DATE(updated_at)
+            SELECT DATE(started_at) AS day, COUNT(*) AS plays, SUM(finished) AS finishes,
+                   COUNT(DISTINCT uid, episode_id) AS episodes
+            FROM play_log
+            WHERE started_at >= #{from} AND started_at < #{to}
+            GROUP BY DATE(started_at)
             """)
     List<DayPlays> playsByDay(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
     @Select("""
-            SELECT drama_id AS dramaId, COUNT(*) AS plays, SUM(finished) AS finishes
-            FROM play_record
-            WHERE updated_at >= #{from} AND updated_at < #{to}
+            SELECT drama_id AS dramaId, COUNT(*) AS plays, SUM(finished) AS finishes,
+                   COUNT(DISTINCT uid, episode_id) AS episodes
+            FROM play_log
+            WHERE started_at >= #{from} AND started_at < #{to}
             GROUP BY drama_id
             ORDER BY plays DESC, drama_id ASC
             LIMIT #{limit}
@@ -124,6 +130,7 @@ public interface DashboardMapper {
         private LocalDate day;
         private Long plays;
         private Long finishes;
+        private Long episodes;
 
         public LocalDate getDay() {
             return day;
@@ -148,6 +155,14 @@ public interface DashboardMapper {
         public void setFinishes(Long finishes) {
             this.finishes = finishes;
         }
+
+        public Long getEpisodes() {
+            return episodes;
+        }
+
+        public void setEpisodes(Long episodes) {
+            this.episodes = episodes;
+        }
     }
 
     /** 每部剧的播放与完播 */
@@ -155,6 +170,7 @@ public interface DashboardMapper {
         private Long dramaId;
         private Long plays;
         private Long finishes;
+        private Long episodes;
 
         public Long getDramaId() {
             return dramaId;
@@ -178,6 +194,14 @@ public interface DashboardMapper {
 
         public void setFinishes(Long finishes) {
             this.finishes = finishes;
+        }
+
+        public Long getEpisodes() {
+            return episodes;
+        }
+
+        public void setEpisodes(Long episodes) {
+            this.episodes = episodes;
         }
     }
 

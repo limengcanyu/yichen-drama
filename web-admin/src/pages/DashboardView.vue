@@ -46,7 +46,7 @@ onMounted(load)
     <div class="page-head">
       <div>
         <h2>数据看板</h2>
-        <p class="muted">播放量按「用户 × 集」去重（当天有进度更新），不是播放次数。</p>
+        <p class="muted">播放次数按播放会话计（同一用户同一集 30 分钟内只算一次），播放集数按「用户 × 集」去重。</p>
       </div>
       <el-radio-group v-model="days" class="range" @change="load">
         <el-radio-button :value="7">近 7 天</el-radio-button>
@@ -73,8 +73,8 @@ onMounted(load)
       </div>
       <div class="card">
         <span class="card-label">今日播放集数</span>
-        <strong class="card-value">{{ summary?.plays ?? 0 }}</strong>
-        <span class="card-sub">完播 {{ summary?.finishes ?? 0 }} 集</span>
+        <strong class="card-value">{{ summary?.episodes ?? 0 }}</strong>
+        <span class="card-sub">{{ summary?.plays ?? 0 }} 次播放 · 完播 {{ summary?.finishes ?? 0 }} 次</span>
       </div>
       <div class="card">
         <span class="card-label">今日完播率</span>
@@ -95,7 +95,7 @@ onMounted(load)
         <h3>趋势</h3>
         <div class="legend">
           <span class="dot revenue" />充值金额
-          <span class="dot plays" />播放集数
+          <span class="dot plays" />播放次数
         </div>
       </div>
       <div v-if="isEmpty && !loading" class="empty-chart">区间内还没有数据</div>
@@ -109,7 +109,7 @@ onMounted(load)
           :viewBox="`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`"
           preserveAspectRatio="none"
           role="img"
-          aria-label="充值金额与播放集数趋势"
+          aria-label="充值金额与播放次数趋势"
         >
           <line :x1="0" :y1="CHART_HEIGHT" :x2="CHART_WIDTH" :y2="CHART_HEIGHT" class="axis" />
           <line :x1="0" :y1="0" :x2="CHART_WIDTH" :y2="0" class="grid" />
@@ -124,22 +124,25 @@ onMounted(load)
       </div>
       <div class="chart-foot">
         <span>金额峰值 {{ kpiMoney(revenueMax) }}</span>
-        <span>播放峰值 {{ playMax }} 集</span>
+        <span>播放峰值 {{ playMax }} 次</span>
       </div>
     </div>
 
     <div class="panel">
       <div class="panel-head">
         <h3>热剧榜 · 近 {{ days }} 天</h3>
-        <span class="muted">按播放集数排序</span>
+        <span class="muted">按播放次数排序</span>
       </div>
       <el-table v-if="data?.topDramas.length" :data="data.topDramas" border stripe>
         <el-table-column type="index" label="#" width="60" />
         <el-table-column prop="title" label="剧名" min-width="150" show-overflow-tooltip />
-        <el-table-column label="播放集数" width="96" align="right">
+        <el-table-column label="播放次数" width="96" align="right">
           <template #default="{ row }">{{ row.plays }}</template>
         </el-table-column>
-        <el-table-column label="完播集数" width="96" align="right">
+        <el-table-column label="播放集数" width="96" align="right">
+          <template #default="{ row }">{{ row.episodes }}</template>
+        </el-table-column>
+        <el-table-column label="完播次数" width="96" align="right">
           <template #default="{ row }">{{ row.finishes }}</template>
         </el-table-column>
         <el-table-column label="解锁集数" width="96" align="right">

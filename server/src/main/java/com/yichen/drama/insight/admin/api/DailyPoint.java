@@ -8,5 +8,6 @@ public record DailyPoint(
         long unlocks,
         long newUsers,
         long plays,
-        long finishes) {
+        long finishes,
+        long episodes) {
 }

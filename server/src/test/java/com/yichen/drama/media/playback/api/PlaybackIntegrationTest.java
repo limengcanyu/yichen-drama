@@ -18,9 +18,11 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,6 +55,9 @@ class PlaybackIntegrationTest {
     @Autowired
     private PlaybackService playbackService;
 
+    @Autowired
+    private StringRedisTemplate redis;
+
     private final ObjectMapper json = new ObjectMapper();
 
     private String token;
@@ -77,6 +82,11 @@ class PlaybackIntegrationTest {
     @AfterEach
     void cleanup() {
         jdbc.update("DELETE FROM play_record WHERE uid = ?", UID);
+        jdbc.update("DELETE FROM play_log WHERE uid = ?", UID);
+        List<String> keys = redis.keys("yc:v1:play:sess:" + UID + ":*").stream().toList();
+        if (!keys.isEmpty()) {
+            redis.delete(keys);
+        }
         jdbc.update("DELETE FROM episode WHERE drama_id = ?", DRAMA_ID);
         jdbc.update("DELETE FROM drama WHERE id = ?", DRAMA_ID);
         jdbc.update("DELETE FROM app_user WHERE id = ?", UID);

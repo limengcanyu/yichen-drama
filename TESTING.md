@@ -92,6 +92,14 @@
 | `reportNeverGoesBack` / `finishedResetsResume` / `resumeKeepsPosition` | 集成（需 MySQL） | 上报落库、再报更小值不回退、完播后续播归零 | `PlaybackIntegrationTest` |
 | `historyListsRecent` | 集成（需 MySQL） | 历史倒序、标题与百分比、最近观看时间 | `PlaybackIntegrationTest` |
 | `anonymousRejected` / `lockedEpisodeRejected` / `invalidEpisode` | 集成（需 MySQL） | 未登录 401、未解锁 403/30005、集号不存在 30003、待转码 50001 | `PlaybackIntegrationTest` |
+| `isFinishedIgnoresHistory` | 单元 | 单次完播判定只看本次位置，999 秒夹到时长、时长 0 不算完播 | `ProgressRulesTest` |
+| `nameAndBound` / `parse` / `missingAhead` / `expired` | 单元 | 分区名与上界跨年、脏名返回空、缺哪些未来分区、过期分区边界（保留 N 个月历史 + 当月）、pmax 永不删 | `PlayLogPartitionRulesTest` |
+| `roundTrip` / `startedAtUsesShanghai` / `dirtyValues` | 单元 | 会话值编解码、按上海时区还原、脏值当没有会话 | `PlaySessionTest` |
+| `firstReportOpensSession` / `secondReportMerges` | 集成（需 MySQL + Redis） | 首次上报落一行且会话键带 30 分钟 TTL；连续上报合并同一行、位置取最大不回退 | `PlayLogIntegrationTest` |
+| `finishedEndsSession` | 集成（需 MySQL + Redis） | 完播后删会话键，再看不继承完播标记与位置，新开一行 | `PlayLogIntegrationTest` |
+| `separateUsersAndEpisodes` / `hitsCurrentPartition` | 集成（需 MySQL） | 用户与集互不串行；当月会话落在当月分区而非 pmax | `PlayLogIntegrationTest` |
+| `dashboardUsesSessions` / `rejectedReportWritesNothing` | 集成（需 MySQL） | 看板播放次数按会话、播放集数按用户×集；被拒的上报不写明细 | `PlayLogIntegrationTest` |
+| `maintainIsIdempotent` / `recreatesMissingFuturePartition` | 集成（需 MySQL，会改表结构） | 分区维护幂等；缺的未来分区能从 pmax 拆回来 | `PlayLogPartitionJobTest` |
 
 | `canAddBelowLimit` / `cannotAddAtLimit` / `alreadyFavoritedIgnoresLimit` / `deletedFlag` / `limitMatchesDoc` | 单元 | 500 部上限边界、已在追不占额度、软删标记翻转 | `FavoriteRulesTest` |
 | `toggleIsIdempotent` / `removeIsIdempotent` | 集成（需 MySQL） | 重复追剧/重复取消都不报错、不重复计数 | `FavoriteIntegrationTest` |
@@ -472,6 +480,31 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | --- | --- |
 | 后端默认 | 235 跑 / 142 跳过 |
 | 后端七组门控齐开 | 235 跑 / 0 跳过 |
+| H5（vitest） | 67 |
+| 后台（vitest） | 66 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P3-07 播放明细与分区，2026-12-11）
+
+接口 + 库实测（后端 local，真实播放上报）：
+
+| 项 | 结果 |
+| --- | --- |
+| 首次上报 | `play_log` 出现 1 行，`started_at = last_at`，Redis `yc:v1:play:sess:{uid}:{episodeId}` TTL 1787 秒 |
+| 连续上报 | 20s → 60s → 115s 合并同一行，`max_position_sec` 走到 115、`finished=1` |
+| 完播后再看 | 会话键已删，新开第 2 行，`max_position_sec=10`、`finished=0`（不继承上一场的完播状态） |
+| 未解锁集 | 报第 2 集（30 金币）被拒 `30005`，明细不落行 |
+| 分区落位 | 当月行落在 `p202612`，`p202701` 起为 0 |
+| 看板口径 | `summary` 返回 `plays=2 finishes=1 episodes=1 finishRate=0.5`，独立 SQL 复算一致 |
+| 后台页面 | 副标题改为「播放次数按播放会话计…」；KPI 卡「今日播放集数 1 / 2 次播放 · 完播 1 次」；热剧榜 5 列（播放次数 2、播放集数 1、完播次数 1、解锁 9） |
+| 清理 | 实测用 `13900006666` 与其 2 条明细保留，作为看板演示数据 |
+
+## 用例统计（P3-07 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 255 跑 / 151 跳过 |
+| 后端七组门控齐开 | 255 跑 / 0 跳过 |
 | H5（vitest） | 67 |
 | 后台（vitest） | 66 |
 | 接口冒烟 | 34 |

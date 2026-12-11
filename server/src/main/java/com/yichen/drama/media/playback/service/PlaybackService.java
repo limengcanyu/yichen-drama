@@ -15,6 +15,8 @@ import com.yichen.drama.media.playback.api.HistoryItemResp;
 import com.yichen.drama.media.playback.domain.ProgressRules;
 import com.yichen.drama.media.playback.entity.PlayRecordEntity;
 import com.yichen.drama.media.playback.mapper.PlayRecordMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -28,6 +30,7 @@ import java.util.stream.Collectors;
 @Service
 public class PlaybackService {
 
+    private static final Logger log = LoggerFactory.getLogger(PlaybackService.class);
     private static final Duration COVER_TTL = Duration.ofMinutes(15);
 
     private final PlayRecordMapper recordMapper;
@@ -35,15 +38,17 @@ public class PlaybackService {
     private final EpisodeMapper episodeMapper;
     private final UnlockPolicy unlockPolicy;
     private final ObjectStorage storage;
+    private final PlayLogRecorder playLogRecorder;
 
     public PlaybackService(PlayRecordMapper recordMapper, DramaMapper dramaMapper,
                            EpisodeMapper episodeMapper, UnlockPolicy unlockPolicy,
-                           ObjectStorage storage) {
+                           ObjectStorage storage, PlayLogRecorder playLogRecorder) {
         this.recordMapper = recordMapper;
         this.dramaMapper = dramaMapper;
         this.episodeMapper = episodeMapper;
         this.unlockPolicy = unlockPolicy;
         this.storage = storage;
+        this.playLogRecorder = playLogRecorder;
     }
 
     /** 上报进度。校验链条与播放信息一致，额外要求「已解锁」——否则能伪造付费集进度。 */
@@ -94,6 +99,15 @@ public class PlaybackService {
             existing.setFinished(merged.finished() ? 1 : 0);
             existing.setUpdatedAt(LocalDateTime.now());
             recordMapper.updateById(existing);
+        }
+
+        // 明细是分析数据：写失败只记日志，不影响用户的进度上报
+        try {
+            // 明细记「这一场」的真实位置与是否看完，不用合并后的 sticky 值
+            playLogRecorder.record(uid, dramaId, episode, positionSec, duration,
+                    ProgressRules.isFinished(positionSec, duration));
+        } catch (RuntimeException e) {
+            log.warn("play log write failed uid={} episode={}: {}", uid, episode.getId(), e.getMessage());
         }
         return merged;
     }

@@ -196,8 +196,11 @@ export interface DashboardSummary {
   paidOrders: number
   unlocks: number
   newUsers: number
+  /** 播放次数（播放会话数） */
   plays: number
   finishes: number
+  /** 播放集数（用户 × 集去重） */
+  episodes: number
   finishRate: number
 }
 
@@ -207,8 +210,11 @@ export interface DailyPoint {
   paidOrders: number
   unlocks: number
   newUsers: number
+  /** 播放次数（播放会话数） */
   plays: number
   finishes: number
+  /** 播放集数（用户 × 集去重） */
+  episodes: number
 }
 
 export interface TopDrama {
@@ -216,6 +222,7 @@ export interface TopDrama {
   title: string
   plays: number
   finishes: number
+  episodes: number
   unlocks: number
 }
 

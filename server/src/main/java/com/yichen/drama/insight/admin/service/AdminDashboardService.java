@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 数据看板聚合。口径见 docs/design/P5-06：
- * 播放量 = 当天有进度更新的「用户×集」条数（库里有 play_record 没有明细播放日志，不编造次数）。
+ * 数据看板聚合。口径见 docs/design/P5-06 与 P3-07：
+ * plays = play_log 会话数（播放次数），episodes = 用户×集去重（播放集数）。
  */
 @Service
 public class AdminDashboardService {
@@ -53,8 +53,8 @@ public class AdminDashboardService {
 
         Map<LocalDate, long[]> byDay = new HashMap<>();
         for (LocalDate d = first; !d.isAfter(today); d = d.plusDays(1)) {
-            // [充值金额, 支付订单, 解锁, 新增用户, 播放, 完播]
-            byDay.put(d, new long[6]);
+            // [充值金额, 支付订单, 解锁, 新增用户, 播放次数, 完播, 播放集数]
+            byDay.put(d, new long[7]);
         }
 
         dashboardMapper.revenueByDay(from, to).forEach(row -> {
@@ -81,19 +81,22 @@ public class AdminDashboardService {
             if (cell != null) {
                 cell[4] = nz(row.getPlays());
                 cell[5] = nz(row.getFinishes());
+                cell[6] = nz(row.getEpisodes());
             }
         });
 
         List<DailyPoint> series = new ArrayList<>(span);
         for (Map.Entry<LocalDate, long[]> entry : byDay.entrySet()) {
             long[] c = entry.getValue();
-            series.add(new DailyPoint(entry.getKey().toString(), c[0], c[1], c[2], c[3], c[4], c[5]));
+            series.add(new DailyPoint(entry.getKey().toString(), c[0], c[1], c[2], c[3], c[4], c[5],
+                    c[6]));
         }
         series.sort((a, b) -> a.date().compareTo(b.date()));
 
         long[] todayCell = byDay.get(today);
         DashboardSummary summary = new DashboardSummary(today.toString(), todayCell[0], todayCell[1],
-                todayCell[2], todayCell[3], todayCell[4], todayCell[5], rate(todayCell[5], todayCell[4]));
+                todayCell[2], todayCell[3], todayCell[4], todayCell[5], todayCell[6],
+                rate(todayCell[5], todayCell[4]));
 
         return new DashboardResp(summary, series, topDramas(from, to));
     }
@@ -116,7 +119,7 @@ public class AdminDashboardService {
             long id = row.getDramaId() == null ? 0L : row.getDramaId();
             String title = titles.getOrDefault(id, "剧 #" + id);
             list.add(new TopDrama(id, title, nz(row.getPlays()), nz(row.getFinishes()),
-                    unlocks.getOrDefault(id, 0L)));
+                    nz(row.getEpisodes()), unlocks.getOrDefault(id, 0L)));
         }
         list.sort((a, b) -> {
             if (a.plays() != b.plays()) return Long.compare(b.plays(), a.plays());

@@ -136,11 +136,16 @@ class AdminDashboardIntegrationTest {
         long users = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM app_user WHERE created_at >= ? AND created_at < ?",
                 Long.class, from, to);
+        // P3-07 起播放指标来自 play_log：一行 = 一次播放会话
         long plays = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM play_record WHERE updated_at >= ? AND updated_at < ?",
+                "SELECT COUNT(*) FROM play_log WHERE started_at >= ? AND started_at < ?",
                 Long.class, from, to);
         long finishes = jdbc.queryForObject(
-                "SELECT COALESCE(SUM(finished),0) FROM play_record WHERE updated_at >= ? AND updated_at < ?",
+                "SELECT COALESCE(SUM(finished),0) FROM play_log WHERE started_at >= ? AND started_at < ?",
+                Long.class, from, to);
+        long episodes = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM (SELECT DISTINCT uid, episode_id FROM play_log "
+                        + "WHERE started_at >= ? AND started_at < ?) t",
                 Long.class, from, to);
 
         JsonNode summary = get(superToken, "/api/v1/admin/dashboard?days=7").getBody().path("data").path("summary");
@@ -151,6 +156,7 @@ class AdminDashboardIntegrationTest {
         assertThat(summary.path("newUsers").asLong()).isEqualTo(users);
         assertThat(summary.path("plays").asLong()).isEqualTo(plays);
         assertThat(summary.path("finishes").asLong()).isEqualTo(finishes);
+        assertThat(summary.path("episodes").asLong()).isEqualTo(episodes);
         double expectedRate = plays == 0 ? 0d : Math.round(finishes * 1000.0 / plays) / 1000.0;
         assertThat(summary.path("finishRate").asDouble()).isEqualTo(expectedRate);
     }
@@ -162,7 +168,8 @@ class AdminDashboardIntegrationTest {
         JsonNode summary = data.path("summary");
         JsonNode last = data.path("series").get(13);
         assertThat(last.path("date").asText()).isEqualTo(summary.path("date").asText());
-        for (String field : new String[]{"revenueCents", "paidOrders", "unlocks", "newUsers", "plays", "finishes"}) {
+        for (String field : new String[]{"revenueCents", "paidOrders", "unlocks", "newUsers", "plays",
+                "finishes", "episodes"}) {
             assertThat(last.path(field).asLong()).isEqualTo(summary.path(field).asLong());
         }
     }
@@ -193,6 +200,7 @@ class AdminDashboardIntegrationTest {
             assertThat(row.path("title").asText()).isNotBlank();
             assertThat(row.path("plays").asLong()).isPositive();
             assertThat(row.path("finishes").asLong()).isNotNegative();
+            assertThat(row.path("episodes").asLong()).isNotNegative();
             assertThat(row.path("unlocks").asLong()).isNotNegative();
             assertThat(row.path("plays").asLong()).isLessThanOrEqualTo(prev);
             prev = row.path("plays").asLong();

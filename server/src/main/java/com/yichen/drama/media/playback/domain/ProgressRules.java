@@ -29,10 +29,16 @@ public final class ProgressRules {
         // 只前进：回看、重复、乱序上报都不能把进度改小
         int position = Math.max(oldPosition, incoming);
 
-        boolean finished = oldFinished
-                || (duration > 0 && position >= duration * FINISH_RATIO);
+        boolean finished = oldFinished || isFinished(position, duration);
 
         return new Merged(position, finished);
+    }
+
+    /** 单次判定：这次看到的比例是否已到完播线（明细用它记「本场是否看完」） */
+    public static boolean isFinished(int positionSec, int durationSec) {
+        int duration = Math.max(durationSec, 0);
+        int position = clamp(positionSec, duration);
+        return duration > 0 && position >= duration * FINISH_RATIO;
     }
 
     /** 看完的记录从头播，否则从上次位置继续。 */

@@ -97,6 +97,12 @@ yichen:
       # 待支付订单有效期与关单任务；单机跑，多实例需换分布式锁
       order-ttl-minutes: ${YC_PAY_ORDER_TTL_MINUTES:15}
       expire-job-enabled: ${YC_PAY_EXPIRE_JOB:true}
+    play-log:
+      # 播放明细：会话合并窗口、分区保留期与预建月数；DDL 任务单机跑
+      session-ttl-minutes: ${YC_PLAY_LOG_SESSION_TTL_MINUTES:30}
+      retention-months: ${YC_PLAY_LOG_RETENTION_MONTHS:6}
+      ahead-months: ${YC_PLAY_LOG_AHEAD_MONTHS:3}
+      partition-job-enabled: ${YC_PLAY_LOG_PARTITION_JOB:true}
     reconcile:
       # 每天 03:10 对昨天的账；补跑接口需要配置密钥才开放
       enabled: ${YC_RECONCILE_ENABLED:true}
