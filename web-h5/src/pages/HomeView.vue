@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { listCategories, listDramas } from '../api/content'
 import { ApiError } from '../api/http'
 import type { Category, DramaBrief } from '../api/types'
@@ -8,6 +8,7 @@ import { useAuthStore } from '../stores/auth'
 import PosterCover from '../components/PosterCover.vue'
 import { heatLabel } from '../utils/heat'
 
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
@@ -79,6 +80,9 @@ function openMe() {
 }
 
 onMounted(async () => {
+  // 从剧场「查看全部」跳过来时带 ?categoryId=，预选该分类
+  const fromQuery = Number(route.query.categoryId)
+  if (Number.isFinite(fromQuery) && fromQuery > 0) categoryId.value = fromQuery
   await loadCategories()
   await loadDramas(true)
 })

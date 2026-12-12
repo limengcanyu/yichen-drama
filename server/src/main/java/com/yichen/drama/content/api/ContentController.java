@@ -54,6 +54,12 @@ public class ContentController {
         return Result.ok(contentQueryService.searchDramas(keyword, PageParams.of(page, size, null)));
     }
 
+    /** 剧场：每个分类露出前 N 部，一次给全；空分类不返回。 */
+    @GetMapping("/theater")
+    public Result<TheaterResp> theater(@RequestParam(required = false) Integer perCategory) {
+        return Result.ok(contentQueryService.theater(perCategory));
+    }
+
     /** 榜单：一次性给前 N 名，不分页。type 非法回落热播榜，limit 夹到 1–20。 */
     @GetMapping("/rankings")
     public Result<RankingsResp> rankings(

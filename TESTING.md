@@ -74,6 +74,8 @@
 | `rankings_shouldOrderByHotScoreWithContinuousRank` | 集成（需 MySQL） | 热播榜按 hot_score 降序、名次 1..n 连续、草稿不进榜、标题由后端给 | `ContentQueryIntegrationTest` |
 | `rankings_shouldSortNewAndFallbackToHot` | 集成（需 MySQL） | 新剧榜按 published_at 倒序；`type` 非法回落热播榜 | `ContentQueryIntegrationTest` |
 | `rankings_shouldClampLimit` | 集成（需 MySQL） | `limit=100` 夹到 20、`limit=1` 只回 1 条且名次仍为 1 | `ContentQueryIntegrationTest` |
+| `theater_shouldGroupByCategoryAndSkipEmpty` | 集成（需 MySQL） | 按分类归组、分类内按 hot_score 降序、只有草稿的分类不出现 | `ContentQueryIntegrationTest` |
+| `theater_shouldClampPerCategory` | 集成（需 MySQL） | `perCategory=99` 夹到 12；`perCategory=1` 只回 1 部但 `total` 仍是分类总数 | `ContentQueryIntegrationTest` |
 | `invalidFallsBackToHot` / `acceptsNew` / `keysAndTitles` | 单元 | 空值/非法值/大小写回落热播榜；key 与中文标题成对 | `RankingTypeTest` |
 
 | `issueAccessThenParse` / `accessAndRefreshAreNotInterchangeable` | 单元 | 签发往返、access/refresh 不可互换 | `JwtProviderTest` |
@@ -859,5 +861,41 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | 后端默认 | 341 跑 / 195 跳过 |
 | 后端七组门控齐开 | 341 跑 / 0 跳过 |
 | H5（vitest） | 94 |
+| 后台（vitest） | 73 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P7-02 剧场页，2026-12-12）
+
+接口实测（后端 8080，local，演示数据 3 分类 6 部剧其中 1 部草稿）：
+
+| 项 | 结果 |
+| --- | --- |
+| `GET /api/v1/content/theater` | `perCategory=6`；逆袭 2 部（9301 heat1200 → 9302 800）、甜宠 2 部（9304 1500 → 9305 600）、悬疑 1 部（9306 950） |
+| 草稿 9303 | 不在任何区块；`甜宠` 的 total 只算上线剧 |
+| `perCategory=1` | 每块只回 1 部，`perCategory` 回显 1 |
+| `perCategory=99` | 夹到 12 |
+| 分类顺序 | 按 `category.sort`：逆袭 → 甜宠 → 悬疑 |
+
+页面实测（`localhost:5173/theater`，内置浏览器）：
+
+| 项 | 结果 |
+| --- | --- |
+| 底部导航 | 四 tab：首页 / 剧场 / 榜单 / 我的；剧场页高亮「剧场」 |
+| 区块 | 三个分类，每个标题 + 横滑卡片（3:4 封面、右下「N 集全」角标、剧名两行截断） |
+| 卡片点击 | 进 `/drama/9301` 详情 |
+| 「查看全部」 | 仅当 `total > 已露出数` 时出现；当前演示数据每类 ≤2 部，故不出现（`perCategory=1` 时接口层已验证会出现） |
+| 首页深链 | 打开 `/?categoryId=2`，首页预选「甜宠」并只显示 2 部（1500、600） |
+
+回归：`./scripts/check.sh --full` 全绿（后端 343/0、H5 100、后台 73）；`./scripts/smoke.sh` 34 项通过。
+
+演示数据（`scripts/seed_demo.sql`）从 3 部扩到 6 部（1 草稿），新增 9304「闪婚老公是首富」、9305「萌宝来袭：爹地宠上天」（甜宠）、9306「午夜来电」（悬疑）与三张封面（生图后压到 77–84KB）。
+
+## 用例统计（P7-02 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 343 跑 / 197 跳过 |
+| 后端七组门控齐开 | 343 跑 / 0 跳过 |
+| H5（vitest） | 100 |
 | 后台（vitest） | 73 |
 | 接口冒烟 | 34 |

@@ -1,5 +1,5 @@
 import { request } from './http'
-import type { Category, DramaBrief, DramaDetail, PageResult, RankingsResult } from './types'
+import type { Category, DramaBrief, DramaDetail, PageResult, RankingsResult, TheaterResult } from './types'
 
 export function listCategories(): Promise<Category[]> {
   return request<Category[]>('/api/v1/content/categories')
@@ -43,4 +43,11 @@ export function getRankings(type: 'hot' | 'new', limit = 10): Promise<RankingsRe
   query.set('type', type)
   query.set('limit', String(limit))
   return request<RankingsResult>(`/api/v1/content/rankings?${query.toString()}`)
+}
+
+/** 剧场：每个分类露出前 N 部（后端夹到 1–12），只含有上线剧的分类 */
+export function getTheater(perCategory = 6): Promise<TheaterResult> {
+  const query = new URLSearchParams()
+  query.set('perCategory', String(perCategory))
+  return request<TheaterResult>(`/api/v1/content/theater?${query.toString()}`)
 }

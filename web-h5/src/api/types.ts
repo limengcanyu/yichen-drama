@@ -49,6 +49,18 @@ export interface RankingsResult {
   items: RankingItem[]
 }
 
+export interface TheaterSection {
+  category: Category
+  /** 该分类上线剧总数，用于「查看全部 (N)」 */
+  total: number
+  dramas: DramaBrief[]
+}
+
+export interface TheaterResult {
+  perCategory: number
+  sections: TheaterSection[]
+}
+
 export interface PageResult<T> {
   list: T[]
   total: number

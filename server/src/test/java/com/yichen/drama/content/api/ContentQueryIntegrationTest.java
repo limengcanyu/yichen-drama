@@ -1,6 +1,7 @@
 package com.yichen.drama.content.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.yichen.drama.content.service.ContentQueryService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,13 +50,13 @@ class ContentQueryIntegrationTest {
         jdbc.update("DELETE FROM drama");
         jdbc.update("DELETE FROM category");
 
-        jdbc.update("INSERT INTO category (name, sort, status) VALUES ('逆袭', 1, 1), ('都市', 2, 1)");
+        jdbc.update("INSERT INTO category (id, name, sort, status) VALUES (1, '逆袭', 1, 1), (2, '都市', 2, 1)");
 
         jdbc.update("""
-                INSERT INTO drama (id, title, slug, subtitle, total_episodes, heat, hot_score, status, published_at)
-                VALUES (?, '热剧A', 'it-a', '副标题A', 3, 900, 100, 1, '2026-12-01 10:00:00'),
-                       (?, '热剧B', 'it-b', '副标题B', 2, 300, 50, 1, '2026-12-05 10:00:00'),
-                       (?, '草稿C', 'it-c', '未上线', 1, 0, 0, 0, NULL)
+                INSERT INTO drama (id, title, slug, subtitle, category_id, total_episodes, heat, hot_score, status, published_at)
+                VALUES (?, '热剧A', 'it-a', '副标题A', 1, 3, 900, 100, 1, '2026-12-01 10:00:00'),
+                       (?, '热剧B', 'it-b', '副标题B', 1, 2, 300, 50, 1, '2026-12-05 10:00:00'),
+                       (?, '草稿C', 'it-c', '未上线', 2, 1, 0, 0, 0, NULL)
                 """, DRAMA_ONLINE_A, DRAMA_ONLINE_B, DRAMA_DRAFT);
 
         jdbc.update("""
@@ -188,6 +189,36 @@ class ContentQueryIntegrationTest {
         assertThat(okData("/api/v1/content/rankings?limit=1").get("items").size()).isEqualTo(1);
         assertThat(okData("/api/v1/content/rankings?limit=1").get("items").get(0).get("rank").asInt())
                 .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("剧场按分类归组，分类内按排序分、名次连续，空分类不出现")
+    void theater_shouldGroupByCategoryAndSkipEmpty() throws Exception {
+        JsonNode data = okData("/api/v1/content/theater");
+
+        assertThat(data.get("perCategory").asInt()).isEqualTo(ContentQueryService.DEFAULT_THEATER_PER_CATEGORY);
+        JsonNode sections = data.get("sections");
+        // 「逆袭」有 2 部上线剧；「都市」只有草稿 → 空分类不出现，所以只有 1 个 section
+        assertThat(sections.size()).isEqualTo(1);
+        JsonNode first = sections.get(0);
+        assertThat(first.get("category").get("name").asText()).isEqualTo("逆袭");
+        assertThat(first.get("total").asLong()).isEqualTo(2);
+        JsonNode dramas = first.get("dramas");
+        assertThat(dramas.size()).isEqualTo(2);
+        assertThat(dramas.get(0).get("title").asText()).isEqualTo("热剧A");
+        assertThat(dramas.get(1).get("title").asText()).isEqualTo("热剧B");
+    }
+
+    @Test
+    @DisplayName("剧场 perCategory 越界被夹取，且不超过该分类实际数量")
+    void theater_shouldClampPerCategory() throws Exception {
+        assertThat(okData("/api/v1/content/theater?perCategory=99").get("perCategory").asInt())
+                .isEqualTo(ContentQueryService.MAX_THEATER_PER_CATEGORY);
+
+        JsonNode one = okData("/api/v1/content/theater?perCategory=1");
+        assertThat(one.get("sections").get(0).get("dramas").size()).isEqualTo(1);
+        // 夹取只影响返回条数，total 仍是分类总数
+        assertThat(one.get("sections").get(0).get("total").asLong()).isEqualTo(2);
     }
 
     private JsonNode okData(String url) throws Exception {

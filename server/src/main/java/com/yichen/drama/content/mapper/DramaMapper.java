@@ -1,10 +1,14 @@
 package com.yichen.drama.content.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.yichen.drama.content.domain.TheaterDramaRow;
 import com.yichen.drama.content.entity.DramaEntity;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
+
+import java.util.List;
 
 @Mapper
 public interface DramaMapper extends BaseMapper<DramaEntity> {
@@ -16,4 +20,22 @@ public interface DramaMapper extends BaseMapper<DramaEntity> {
     /** 排序分整体重算后覆盖 */
     @Update("UPDATE drama SET hot_score = #{score} WHERE id = #{id}")
     int updateHotScore(@Param("id") long id, @Param("score") int score);
+
+    /**
+     * 剧场聚合：一次取回每个分类的前 N 部（按排序分），同时带上该分类的上线剧总数。
+     * 用窗口函数而不是「先查分类再逐类查列表」，避免 N+1；命中 idx_drama_category (category_id, status)。
+     */
+    @Select("""
+            SELECT id, title, slug, subtitle, cover_key, total_episodes, heat, category_id, rn, cnt
+            FROM (
+                SELECT d.id, d.title, d.slug, d.subtitle, d.cover_key, d.total_episodes, d.heat, d.category_id,
+                       ROW_NUMBER() OVER (PARTITION BY d.category_id ORDER BY d.hot_score DESC, d.id DESC) AS rn,
+                       COUNT(*) OVER (PARTITION BY d.category_id) AS cnt
+                FROM drama d
+                WHERE d.status = 1 AND d.category_id IS NOT NULL
+            ) t
+            WHERE t.rn <= #{perCategory}
+            ORDER BY t.category_id, t.rn
+            """)
+    List<TheaterDramaRow> selectTheaterRows(@Param("perCategory") int perCategory);
 }

@@ -12,9 +12,12 @@ import com.yichen.drama.content.api.EpisodeResp;
 import com.yichen.drama.content.api.PageParams;
 import com.yichen.drama.content.api.RankingItemResp;
 import com.yichen.drama.content.api.RankingsResp;
+import com.yichen.drama.content.api.TheaterResp;
+import com.yichen.drama.content.api.TheaterSectionResp;
 import com.yichen.drama.content.domain.ContentStatus;
 import com.yichen.drama.content.domain.DramaSort;
 import com.yichen.drama.content.domain.RankingType;
+import com.yichen.drama.content.domain.TheaterDramaRow;
 import com.yichen.drama.content.entity.CategoryEntity;
 import com.yichen.drama.content.entity.DramaEntity;
 import com.yichen.drama.content.entity.EpisodeEntity;
@@ -28,7 +31,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** 内容只读查询。写接口在后台模块，这里不碰状态变更。 */
 @Service
@@ -103,6 +108,57 @@ public class ContentQueryService {
         }
         return new RankingsResp(type.key(), type.title(), items);
     }
+
+    /**
+     * 剧场：一页给全部分类 + 每类前 N 部。
+     * 只返回「确实有上线剧」的分类——空分类点进去是空的，比看不到更差；
+     * 顺序按 category.sort，用 LinkedHashMap 归组后再按分类顺序输出。
+     */
+    public TheaterResp theater(Integer perCategory) {
+        int safe = perCategory == null || perCategory < 1
+                ? DEFAULT_THEATER_PER_CATEGORY
+                : Math.min(perCategory, MAX_THEATER_PER_CATEGORY);
+
+        List<TheaterDramaRow> rows = dramaMapper.selectTheaterRows(safe);
+        Map<Long, List<TheaterDramaRow>> grouped = new LinkedHashMap<>();
+        Map<Long, Long> totals = new LinkedHashMap<>();
+        for (TheaterDramaRow row : rows) {
+            grouped.computeIfAbsent(row.getCategoryId(), k -> new ArrayList<>()).add(row);
+            totals.put(row.getCategoryId(), row.getCnt() == null ? 0L : row.getCnt());
+        }
+
+        List<CategoryEntity> categories = categoryMapper.selectList(new LambdaQueryWrapper<CategoryEntity>()
+                .eq(CategoryEntity::getStatus, ContentStatus.CATEGORY_ENABLED)
+                .orderByAsc(CategoryEntity::getSort)
+                .orderByAsc(CategoryEntity::getId));
+
+        List<TheaterSectionResp> sections = new ArrayList<>();
+        for (CategoryEntity category : categories) {
+            List<TheaterDramaRow> list = grouped.get(category.getId());
+            if (list == null || list.isEmpty()) {
+                continue;
+            }
+            List<DramaBriefResp> dramas = list.stream()
+                    .map(r -> new DramaBriefResp(
+                            r.getId(),
+                            r.getTitle(),
+                            r.getSlug(),
+                            r.getSubtitle(),
+                            coverUrl(r.getCoverKey()),
+                            r.getTotalEpisodes() == null ? 0 : r.getTotalEpisodes(),
+                            r.getHeat() == null ? 0L : r.getHeat()))
+                    .toList();
+            sections.add(new TheaterSectionResp(
+                    new CategoryResp(category.getId(), category.getName()),
+                    totals.getOrDefault(category.getId(), 0L),
+                    dramas));
+        }
+        return new TheaterResp(safe, sections);
+    }
+
+    /** 剧场每类默认露出 6 部，上限 12（横滑一屏半到三屏）。 */
+    public static final int DEFAULT_THEATER_PER_CATEGORY = 6;
+    public static final int MAX_THEATER_PER_CATEGORY = 12;
 
     /** 榜单默认容量与上限：一屏能记住的名次数。 */
     public static final int DEFAULT_RANKING_LIMIT = 10;

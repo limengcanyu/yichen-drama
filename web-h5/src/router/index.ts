@@ -7,6 +7,7 @@ import MeView from '../pages/MeView.vue'
 import WalletView from '../pages/WalletView.vue'
 import SearchView from '../pages/SearchView.vue'
 import RankingView from '../pages/RankingView.vue'
+import TheaterView from '../pages/TheaterView.vue'
 import LegalView from '../pages/LegalView.vue'
 import AboutView from '../pages/AboutView.vue'
 
@@ -18,6 +19,7 @@ export const router = createRouter({
     { path: '/drama/:dramaId', name: 'drama', component: DramaView, props: true },
     { path: '/play/:dramaId/:episodeNo', name: 'play', component: PlayView, props: true },
     { path: '/search', name: 'search', component: SearchView },
+    { path: '/theater', name: 'theater', component: TheaterView },
     { path: '/rankings', name: 'rankings', component: RankingView },
     { path: '/login', name: 'login', component: LoginView },
     { path: '/me', name: 'me', component: MeView },

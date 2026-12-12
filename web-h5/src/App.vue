@@ -9,7 +9,9 @@ const router = useRouter()
 const auth = useAuthStore()
 
 // 详情与播放是全屏沉浸式，不显示底栏
-const showTabBar = computed(() => route.path === '/' || route.path === '/rankings' || route.path === '/me')
+const showTabBar = computed(
+  () => route.path === '/' || route.path === '/theater' || route.path === '/rankings' || route.path === '/me'
+)
 
 function go(path: string) {
   if (route.path === path) return
@@ -36,6 +38,14 @@ function goLogin() {
           />
         </svg>
         <span>首页</span>
+      </button>
+
+      <button class="tab" :class="{ on: route.path === '/theater' }" @click="go('/theater')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.2" y="4.5" width="17.6" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <path d="M3.2 9.4h17.6M9.4 9.4v10.1" fill="none" stroke="currentColor" stroke-width="1.6" />
+        </svg>
+        <span>剧场</span>
       </button>
 
       <button class="tab" :class="{ on: route.path === '/rankings' }" @click="go('/rankings')">
