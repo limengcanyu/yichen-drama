@@ -52,9 +52,11 @@ jobs:
           cd deploy && docker compose logs --tail=100
           exit 1
 
-      - name: 起后端并灌演示数据
+      # 只起后端验证「空库上 Flyway 迁移能跑通、能接请求」，不灌演示数据：
+      # 集成测试全部自己造数据（见 TESTING.md），灌 6 部剧 10 集还要转码，白花 1-2 分钟。
+      - name: 起后端（空库跑迁移，不灌演示数据）
         id: boot
-        run: ./scripts/dev.sh --no-web
+        run: ./scripts/dev.sh --no-web --no-seed
 
       # 失败原因不落在日志里就等于没有：把最后一屏错误变成 annotation，
       # 这样在 GitHub 之外也能通过 check-runs API 读到，不用靠猜。
@@ -79,7 +81,6 @@ jobs:
         if: failure()
         run: |
           echo "===== server.log ====="; tail -120 .logs/server.log 2>/dev/null || true
-          echo "===== seed.log ====="; tail -60 .logs/seed.log 2>/dev/null || true
 
       # 测试失败时，把失败的用例名与断言差异贴成 annotation：日志页要登录才能看，
       # annotation 通过 check-runs API 就能读到，定位不用来回猜。
