@@ -2,6 +2,7 @@ package com.yichen.drama.auth.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yichen.drama.common.security.PhoneCrypto;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +46,9 @@ class AuthFlowIntegrationTest {
 
     @Autowired
     private org.springframework.data.redis.core.StringRedisTemplate redis;
+
+    @Autowired
+    private PhoneCrypto phoneCrypto;
 
     private final ObjectMapper json = new ObjectMapper();
 
@@ -193,7 +197,8 @@ class AuthFlowIntegrationTest {
     }
 
     private void cleanup() {
-        jdbc.update("DELETE FROM app_user WHERE phone = ?", PHONE);
+        jdbc.update("DELETE FROM app_user WHERE phone_hash = ? OR phone = ?",
+                phoneCrypto.hash(PHONE), PHONE);
         redis.delete(java.util.List.of(
                 "yc:v1:sms:code:" + PHONE,
                 "yc:v1:sms:interval:" + PHONE,

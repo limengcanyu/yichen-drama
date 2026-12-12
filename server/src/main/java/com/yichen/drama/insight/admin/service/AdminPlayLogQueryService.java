@@ -2,7 +2,6 @@ package com.yichen.drama.insight.admin.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.yichen.drama.auth.domain.PhoneNumbers;
 import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.error.BizException;
 import com.yichen.drama.common.error.ErrorCode;
@@ -12,8 +11,7 @@ import com.yichen.drama.insight.admin.api.AdminPlayLogResp;
 import com.yichen.drama.insight.admin.domain.PlayLogQueryRules;
 import com.yichen.drama.media.playback.entity.PlayLogEntity;
 import com.yichen.drama.media.playback.mapper.PlayLogMapper;
-import com.yichen.drama.user.entity.AppUserEntity;
-import com.yichen.drama.user.mapper.AppUserMapper;
+import com.yichen.drama.user.service.UserService;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -44,13 +42,13 @@ public class AdminPlayLogQueryService {
 
     private final PlayLogMapper playLogMapper;
     private final DramaMapper dramaMapper;
-    private final AppUserMapper userMapper;
+    private final UserService userService;
 
     public AdminPlayLogQueryService(PlayLogMapper playLogMapper, DramaMapper dramaMapper,
-                                    AppUserMapper userMapper) {
+                                    UserService userService) {
         this.playLogMapper = playLogMapper;
         this.dramaMapper = dramaMapper;
-        this.userMapper = userMapper;
+        this.userService = userService;
     }
 
     /** 导出结果：内容与下载文件名。 */
@@ -147,16 +145,13 @@ public class AdminPlayLogQueryService {
                 .collect(Collectors.toMap(DramaEntity::getId, DramaEntity::getTitle, (a, b) -> a));
     }
 
-    /** 已注销用户查不到（逻辑删过滤），返回空串，由前端显示占位。 */
+    /** 已注销用户查不到（逻辑删过滤），不出现在返回值里，由前端显示占位。 */
     private Map<Long, String> phones(Collection<Long> uids) {
         Set<Long> unique = uids.stream().filter(Objects::nonNull).collect(Collectors.toSet());
         if (unique.isEmpty()) {
             return Map.of();
         }
-        return userMapper.selectBatchIds(unique).stream()
-                .filter(user -> user.getPhone() != null && !user.getPhone().startsWith("del:"))
-                .collect(Collectors.toMap(AppUserEntity::getId,
-                        user -> PhoneNumbers.mask(user.getPhone()), (a, b) -> a));
+        return userService.maskedPhones(unique);
     }
 
     private long millis(LocalDateTime time) {

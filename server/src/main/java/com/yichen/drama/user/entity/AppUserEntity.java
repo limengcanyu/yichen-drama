@@ -11,7 +11,12 @@ public class AppUserEntity {
 
     @TableId(type = IdType.AUTO)
     private Long id;
+    /** 占位：enc:{id} 正常 / del:{id} 已注销；历史行可能仍是明文，回填后消失。不要直接展示。 */
     private String phone;
+    /** 手机号 HMAC-SHA256 十六进制，检索与唯一约束用。 */
+    private String phoneHash;
+    /** 手机号密文 v1.iv.ct（AES-256-GCM）。 */
+    private String phoneCipher;
     private String nickname;
     private String avatarKey;
     private Integer status;
@@ -35,6 +40,22 @@ public class AppUserEntity {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getPhoneHash() {
+        return phoneHash;
+    }
+
+    public void setPhoneHash(String phoneHash) {
+        this.phoneHash = phoneHash;
+    }
+
+    public String getPhoneCipher() {
+        return phoneCipher;
+    }
+
+    public void setPhoneCipher(String phoneCipher) {
+        this.phoneCipher = phoneCipher;
     }
 
     public String getNickname() {

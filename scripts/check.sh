@@ -15,13 +15,13 @@ red() { printf "\033[31m%s\033[0m\n" "$1"; }
 run_backend() {
   local label="$1"
   shift
-  echo "== 后端：$label =="
+  echo "== 后端：${label} =="
   local log
   log="$(mktemp)"
   if ( cd "$ROOT/server" && ./mvnw -o test "$@" >"$log" 2>&1 ); then
     grep -E "^\[INFO\] Tests run: [0-9]+, Failures" "$log" | tail -1 || echo "（没抓到统计行，但构建成功）"
   else
-    red "后端测试失败（$label）"
+    red "后端测试失败（${label}）"
     grep -E "Tests run:|FAIL|ERROR\]" "$log" | tail -30
     rm -f "$log"
     exit 1

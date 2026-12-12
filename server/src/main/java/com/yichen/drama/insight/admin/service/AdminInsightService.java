@@ -2,7 +2,6 @@ package com.yichen.drama.insight.admin.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.yichen.drama.auth.domain.PhoneNumbers;
 import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.error.BizException;
 import com.yichen.drama.common.error.ErrorCode;
@@ -10,8 +9,7 @@ import com.yichen.drama.insight.admin.api.AdminDiffResp;
 import com.yichen.drama.insight.admin.api.AdminFlowResp;
 import com.yichen.drama.insight.admin.api.AdminOrderResp;
 import com.yichen.drama.insight.admin.api.AdminRunResp;
-import com.yichen.drama.user.entity.AppUserEntity;
-import com.yichen.drama.user.mapper.AppUserMapper;
+import com.yichen.drama.user.service.UserService;
 import com.yichen.drama.wallet.entity.CoinFlowEntity;
 import com.yichen.drama.wallet.entity.RechargeOrderEntity;
 import com.yichen.drama.wallet.mapper.CoinFlowMapper;
@@ -30,7 +28,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * 运营只读查询：订单、金币流水、对账差异与批次。
@@ -47,16 +44,16 @@ public class AdminInsightService {
     private final CoinFlowMapper flowMapper;
     private final ReconcileDiffMapper diffMapper;
     private final ReconcileRunMapper runMapper;
-    private final AppUserMapper userMapper;
+    private final UserService userService;
 
     public AdminInsightService(RechargeOrderMapper orderMapper, CoinFlowMapper flowMapper,
                                ReconcileDiffMapper diffMapper, ReconcileRunMapper runMapper,
-                               AppUserMapper userMapper) {
+                               UserService userService) {
         this.orderMapper = orderMapper;
         this.flowMapper = flowMapper;
         this.diffMapper = diffMapper;
         this.runMapper = runMapper;
-        this.userMapper = userMapper;
+        this.userService = userService;
     }
 
     public PageResult<AdminOrderResp> listOrders(Integer status, String channel, String keyword,
@@ -155,17 +152,13 @@ public class AdminInsightService {
                 .toList();
     }
 
-    /** 批量取脱敏手机号，避免逐行查库。 */
+    /** 批量取脱敏手机号：解密与脱敏口径统一在 UserService，避免各处自己 mask 密文。 */
     private Map<Long, String> phonesOf(List<Long> uids) {
         List<Long> distinct = uids.stream().filter(Objects::nonNull).distinct().toList();
         if (distinct.isEmpty()) {
             return Collections.emptyMap();
         }
-        return userMapper.selectList(new LambdaQueryWrapper<AppUserEntity>()
-                        .select(AppUserEntity::getId, AppUserEntity::getPhone)
-                        .in(AppUserEntity::getId, distinct))
-                .stream()
-                .collect(Collectors.toMap(AppUserEntity::getId, u -> PhoneNumbers.mask(u.getPhone()), (a, b) -> a));
+        return userService.maskedPhones(distinct);
     }
 
     private <T> void applyCreatedRange(LambdaQueryWrapper<T> query,

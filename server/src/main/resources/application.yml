@@ -117,6 +117,12 @@ yichen:
       bootstrap-password: ${YC_ADMIN_PASSWORD:}
       bootstrap-display-name: ${YC_ADMIN_DISPLAY_NAME:易宸超管}
       token-ttl: 8h
+    security:
+      # 手机号加密（P6-05）：生产必须注入两个密钥；非 local 环境仍用仓库默认值会直接启动失败
+      phone-hmac-key: ${YC_PHONE_HMAC_KEY:dev-only-phone-hmac-key-change-me}
+      phone-aes-key: ${YC_PHONE_AES_KEY:ZGV2LW9ubHktcGhvbmUtYWVzLWtleS0zMi1ieXRlcyE=}
+      # 启动后是否回填历史明文手机号；生产只在迁移窗口临时置 true
+      backfill-enabled: ${YC_PHONE_BACKFILL:false}
     auth:
       # 生产必须注入 YC_JWT_SECRET，至少 32 字节，短于 32 字节直接启动失败
       jwt-secret: ${YC_JWT_SECRET:dev-only-jwt-secret-change-me-32bytes}

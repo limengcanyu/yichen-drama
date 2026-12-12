@@ -182,6 +182,8 @@
 | 登录态 | 未登录判定、登录写 token 并补 me、me 失败整体回滚、退出清内存与本地 | `adminAuth.test.ts` |
 | 账号权限 | 只认超管、角色文案、自己不可停用、停用提示、用户名与密码预校验 | `adminRules.test.ts` |
 | 播放明细筛日期 | 本地日期补零、近 7 天含今天、跨月、未来日期夹取、校验文案、参数拼装去空值、`mm:ss` | `playLogQuery.test.ts` |
+| 手机号加解密 | 加解密往返、随机 IV（同号密文不同）、摘要稳定 64 位、篡改必失败、占位与未知版本拒绝、明文判定 | `PhoneCryptoTest` |
+| 加密写入与检索 | 注册后库里只有摘要与密文、`/me` 仍脱敏；同号复用账号；注销后两列 NULL 且原号可再注册；后台批量取号已注销不返回 | `PhoneEncryptionIntegrationTest` |
 
 前端（`web-h5`，`npm test`）：
 
@@ -202,7 +204,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 304, Failures: 0, Errors: 0, Skipped: 184
+默认：    Tests run: 314, Failures: 0, Errors: 0, Skipped: 188
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -220,8 +222,9 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 注销账号：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dyc.it.redis=true -Dtest=UserDeletionIntegrationTest）
 登录锁定：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dyc.it.redis=true -Dtest=AdminLoginLockIntegrationTest）
 播放明细：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=AdminPlayLogQueryIntegrationTest）
+手机号加密：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dyc.it.redis=true -Dtest=PhoneEncryptionIntegrationTest）
 运营查询：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=AdminInsightIntegrationTest）
-七组同跑：Tests run: 304, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+七组同跑：Tests run: 314, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 87 passed (87)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
 后台单测：Tests 73 passed (73)                              （cd web-admin && npm test）
@@ -701,6 +704,32 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | --- | --- |
 | 后端默认 | 304 跑 / 184 跳过 |
 | 后端七组门控齐开 | 304 跑 / 0 跳过 |
+| H5（vitest） | 87 |
+| 后台（vitest） | 73 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P6-05 手机号加密存储，2026-12-12）
+
+接口与数据库实测（后端 8080，local，`backfill-enabled=true`）。本次前端零改动，所以没有页面步骤。
+
+| 项 | 结果 |
+| --- | --- |
+| 启动 | 日志「phone encryption backfill enabled」，9.3 秒启动成功，Flyway 应用 V13 |
+| 回填 | `app_user` 30 行：明文 0、有摘要 29、有密文 29、`del:` 占位 1 |
+| 新号注册（`13900005555`） | 库中 `phone=enc:9812106`、`phone_hash` 64 位、`phone_cipher` 以 `v1.` 开头；响应 `139****5555` |
+| `/api/v1/user/me` | `phone` 为 `139****5555`，非明文 |
+| 后台播放明细 | 14 行脱敏号正常；已注销 uid 9812043 的 `phone` 为 null（页面显示 `#uid（已注销）`） |
+| 后台订单列表 | 17 条，`139****8447` 等正常脱敏 |
+| 库内明文复查 | `SELECT COUNT(*) WHERE phone REGEXP '^1[3-9][0-9]{9}$'` = 0 |
+
+回归：后端默认 314 跑 / 188 跳过，七组门控 314 跑 / 0 跳过，H5 87，后台 73，冒烟 34。
+
+## 用例统计（P6-05 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 314 跑 / 188 跳过 |
+| 后端七组门控齐开 | 314 跑 / 0 跳过 |
 | H5（vitest） | 87 |
 | 后台（vitest） | 73 |
 | 接口冒烟 | 34 |

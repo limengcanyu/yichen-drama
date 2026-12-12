@@ -35,7 +35,7 @@ public class UserDeletionService {
 
     private static final Logger log = LoggerFactory.getLogger(UserDeletionService.class);
 
-    public static final int STATUS_DELETED = 3;
+    public static final int STATUS_DELETED = UserService.STATUS_DELETED;
     public static final String CONFIRM_TEXT = "注销账号";
     public static final String ANONYMOUS_NICKNAME = "已注销用户";
 
@@ -65,7 +65,7 @@ public class UserDeletionService {
     /** 给当前登录账号发注销验证码；只发给本人手机号，避免被当成发码机。 */
     public String issueCode(long uid) {
         AppUserEntity user = userService.requireById(uid);
-        return smsCodeService.issue(user.getPhone());
+        return smsCodeService.issue(requirePlainPhone(user));
     }
 
     @Transactional
@@ -76,7 +76,7 @@ public class UserDeletionService {
         }
 
         AppUserEntity user = userService.requireById(uid);
-        smsCodeService.verify(user.getPhone(), code);
+        smsCodeService.verify(requirePlainPhone(user), code);
 
         String avatarKey = user.getAvatarKey();
 
@@ -93,6 +93,8 @@ public class UserDeletionService {
         userMapper.update(null, new LambdaUpdateWrapper<AppUserEntity>()
                 .eq(AppUserEntity::getId, uid)
                 .set(AppUserEntity::getPhone, deletedPhone(uid))
+                .set(AppUserEntity::getPhoneHash, null)
+                .set(AppUserEntity::getPhoneCipher, null)
                 .set(AppUserEntity::getNickname, ANONYMOUS_NICKNAME)
                 .set(AppUserEntity::getAvatarKey, null)
                 .set(AppUserEntity::getStatus, STATUS_DELETED)
@@ -116,6 +118,15 @@ public class UserDeletionService {
                 }
             }
         });
+    }
+
+    /** 注销要发/验短信，必须先拿回明文；拿不到说明数据异常，不能静默跳过验证。 */
+    private String requirePlainPhone(AppUserEntity user) {
+        String phone = userService.plainPhone(user);
+        if (phone == null) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "账号手机号异常，请联系客服");
+        }
+        return phone;
     }
 
     /** 占位号码：以 del: 开头，不可能通过手机号格式校验，因此原号可重新注册。 */

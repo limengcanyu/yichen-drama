@@ -1,6 +1,7 @@
 package com.yichen.drama.user;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.yichen.drama.common.security.PhoneCrypto;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -50,6 +51,8 @@ class UserDeletionIntegrationTest {
     private JdbcTemplate jdbc;
     @Autowired
     private StringRedisTemplate redis;
+    @Autowired
+    private PhoneCrypto phoneCrypto;
 
     @BeforeEach
     void seed() {
@@ -128,8 +131,8 @@ class UserDeletionIntegrationTest {
         assertThat(again.userId()).isNotEqualTo(UID);
         assertThat(jdbc.queryForObject("SELECT phone FROM app_user WHERE id = ?", String.class, UID))
                 .isEqualTo("del:" + UID);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM app_user WHERE phone = ?",
-                Integer.class, PHONE)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM app_user WHERE phone_hash = ?",
+                Integer.class, phoneCrypto.hash(PHONE))).isEqualTo(1);
     }
 
     @Test
@@ -207,7 +210,8 @@ class UserDeletionIntegrationTest {
             jdbc.update("DELETE FROM app_user WHERE id = ?", uid);
         }
         // 手机号释放后新建的账号（id 未知）也清掉
-        jdbc.update("DELETE FROM app_user WHERE phone IN (?, ?)", PHONE, ZERO_PHONE);
+        jdbc.update("DELETE FROM app_user WHERE phone_hash IN (?, ?) OR phone IN (?, ?)",
+                phoneCrypto.hash(PHONE), phoneCrypto.hash(ZERO_PHONE), PHONE, ZERO_PHONE);
         String day = java.time.LocalDate.now()
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"));
         for (String phone : new String[]{PHONE, ZERO_PHONE}) {
