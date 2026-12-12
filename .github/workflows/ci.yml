@@ -16,7 +16,7 @@ jobs:
     name: docs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: 设计稿索引与内链
         run: python3 scripts/check_docs.py
 
@@ -24,12 +24,22 @@ jobs:
     name: server
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
+
+      # setup-java 的 cache 只缓存 ~/.m2/repository，不含 mvnw 自己要下载的 Maven 发行包
+      # （在 ~/.m2/wrapper）。不缓存这一段，每次 CI 都要去 repo.maven.apache.org 拉一次，
+      # 拉失败过一次（wget: Failed to fetch apache-maven-3.9.9-bin.zip），整条流水线就因为
+      # 一个外网抖动红掉。key 带版本号，mvnw 升级时自动失效。
+      - name: 缓存 Maven Wrapper 发行包
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('server/.mvn/wrapper/maven-wrapper.properties') }}
 
       # 集成测试里转码用例要真调 ffmpeg；runner 镜像一般自带，缺了才装。
       - name: 确保 ffmpeg 可用
@@ -107,8 +117,8 @@ jobs:
       matrix:
         app: [ web-h5, web-admin ]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           # 两个前端各自一份锁文件，缓存键要按 app 分开，否则 H5 的缓存会污染后台
