@@ -1,0 +1,13 @@
+# docs/assets
+
+文档站（`docs/index.html`）用到的前端资源，全部随仓库提交，不依赖任何 CDN——国内网络打开 GitHub Pages 也不会因为外链脚本卡住半页。
+
+| 文件 | 用途 | 版本 | 许可 |
+| --- | --- | --- | --- |
+| `docsify.min.js` | 把 `docs/*.md` 渲染成单页站点 | 4.13.1 | MIT |
+| `vue.css` | docsify 的 vue 主题，本站只在其上覆盖了黑金配色 | 4.13.1 | MIT |
+| `search.min.js` | 站内搜索插件（全文，最多 3 级标题） | 4.13.1 | MIT |
+
+来源均为 npm 包 `docsify@4.13.1`（`lib/` 与 `lib/themes/`、`lib/plugins/`）。升级时替换同名文件并更新本表版本号即可，不需要构建步骤。
+
+配色覆盖写在 `docs/index.html` 的 `<style>` 里：主色 `#c99a4b`（与观众端 H5 同一套黑金），封面用 `!important` 压掉 docsify 随机生成的渐变背景。

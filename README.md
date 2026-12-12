@@ -3,6 +3,7 @@
 面向移动端的竖屏短剧应用：剧集化内容 + 金币解锁付费。一套仓库同时包含**观众端 H5**、**运营后台**与**后端服务**，一条命令在本地跑起来，点开就有 6 部剧、12 集能播的内容（另有一部草稿剧只在后台可见）。
 
 [![CI](https://github.com/limengcanyu/yichen-drama/actions/workflows/ci.yml/badge.svg)](https://github.com/limengcanyu/yichen-drama/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/limengcanyu/yichen-drama?label=release&color=c99a4b)](https://github.com/limengcanyu/yichen-drama/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![JDK](https://img.shields.io/badge/JDK-21-orange)
 ![Node](https://img.shields.io/badge/Node-20%2B-green)
@@ -152,11 +153,13 @@ yichen-drama/
 ├── web-admin/       运营后台
 ├── deploy/          docker-compose、Dockerfile、环境变量样例
 ├── scripts/         dev.sh 一键启动、演示数据、检查脚本
-├── docs/            编号文档、组件设计稿、ADR、审核报告、截图
+├── docs/            编号文档、组件设计稿、ADR、审核报告、截图；index.html 是文档站入口
 └── TESTING.md       测试范式与用例清单
 ```
 
 ## 文档
+
+文档可以按网页读：**[limengcanyu.github.io/yichen-drama](https://limengcanyu.github.io/yichen-drama/)**（左侧导航 + 搜索，源码仍在本仓库 `docs/` 下，直接改 Markdown 即可）。
 
 | 文档 | 职责 |
 | --- | --- |

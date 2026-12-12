@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+  <title>易宸短剧 · 设计文档</title>
+  <meta name="description" content="易宸短剧：竖屏短剧应用的设计文档——系统架构、数据库、接口、测试、部署与项目状态。">
+  <link rel="stylesheet" href="assets/vue.css">
+  <style>
+    :root { --theme-color: #c99a4b; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .markdown-section { max-width: 880px; padding: 32px 44px; font-size: 15.5px; line-height: 1.8; }
+    .markdown-section table { display: table; width: 100%; }
+    .markdown-section code { background: #f4f4f6; }
+    .sidebar { width: 300px; }
+    .sidebar ul li a { font-size: 14.5px; }
+    .sidebar ul li ul li a { font-size: 13px; opacity: .72; }
+    .sidebar ul li ul li { line-height: 1.65; }
+    .markdown-section pre > code { text-align: left; }
+    .app-name-link { font-weight: 700; letter-spacing: .5px; }
+    /* docsify 会给封面盖一层随机渐变，这里统一压成黑金 */
+    section.cover { background: #0e0e11 !important; }
+    section.cover .cover-main > h1,
+    section.cover .cover-main > p,
+    section.cover .cover-main > ul,
+    section.cover .cover-main > ul li { color: #ececef !important; }
+    section.cover .cover-main > p:last-child a { border-color: #c99a4b !important; color: #e6c992 !important; border-radius: 24px; }
+    section.cover .cover-main > p:last-child a:first-child { background: #c99a4b !important; color: #17171a !important; }
+    section.cover blockquote { background: transparent !important; border: none !important; }
+    section.cover blockquote p { color: #b9b9c2 !important; font-size: 1rem; }
+    section.cover h1, section.cover h1 * { color: #f2f2f5 !important; font-size: 2.8rem; letter-spacing: 2px; font-weight: 600; }
+    section.cover .mask { background: #0e0e11; }
+  </style>
+</head>
+<body>
+  <div id="app">正在加载文档…</div>
+  <script>
+    window.$docsify = {
+      name: '易宸短剧',
+      repo: 'https://github.com/limengcanyu/yichen-drama',
+      loadSidebar: true,
+      subMaxLevel: 2,
+      maxLevel: 3,
+      coverpage: true,
+      auto2top: true,
+      navbar: [
+        { text: '仓库', link: 'https://github.com/limengcanyu/yichen-drama' },
+        { text: 'v1.0.0', link: 'https://github.com/limengcanyu/yichen-drama/releases/tag/v1.0.0' }
+      ],
+      search: {
+        placeholder: '搜索文档',
+        noData: '没有找到相关内容',
+        depth: 3
+      }
+    };
+  </script>
+  <script src="assets/docsify.min.js"></script>
+  <script src="assets/search.min.js"></script>
+</body>
+</html>
