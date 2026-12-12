@@ -51,7 +51,25 @@
         placeholder: '搜索文档',
         noData: '没有找到相关内容',
         depth: 3
-      }
+      },
+      plugins: [
+        function (hook) {
+          // 子目录页面（design/、adr/、audit/）里的相对 Markdown 链接，
+          // docsify 会按根解析，这里补回目录前缀，GitHub 上仍按相对路径正常跳转
+          hook.doneEach(function () {
+            var route = location.hash.replace(/^#\//, '').split('?')[0];
+            var cut = route.lastIndexOf('/');
+            if (cut < 0) return;
+            var dir = route.slice(0, cut + 1);
+            document.querySelectorAll('.markdown-section a[href^="#/"]').forEach(function (a) {
+              var h = a.getAttribute('href').slice(2);
+              if (h.indexOf('/') < 0 && h.indexOf(dir) !== 0) {
+                a.setAttribute('href', '#/' + dir + h);
+              }
+            });
+          });
+        }
+      ]
     };
   </script>
   <script src="assets/docsify.min.js"></script>
