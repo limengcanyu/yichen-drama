@@ -17,7 +17,6 @@ const auth = useAuthStore()
 const drama = ref<DramaDetail | null>(null)
 const loading = ref(true)
 const error = ref('')
-const notice = ref('')
 
 const dramaId = computed(() => Number(props.dramaId))
 const firstEpisode = computed(() => drama.value?.episodes[0] ?? null)
@@ -52,13 +51,8 @@ async function load() {
 }
 
 function play(episode: Episode) {
-  notice.value = ''
   if (!episode.free && !auth.loggedIn) {
     void router.push({ path: '/login', query: { redirect: route.fullPath } })
-    return
-  }
-  if (!episode.free) {
-    notice.value = `第 ${episode.no} 集需 ${episode.coinPrice} 金币解锁，金币功能在 P4 上线`
     return
   }
   void router.push(`/play/${dramaId.value}/${episode.no}`)
@@ -141,8 +135,6 @@ onMounted(load)
           </button>
         </div>
         <p v-else class="state">还没有可播的集</p>
-
-        <p v-if="notice" class="notice">{{ notice }}</p>
       </section>
 
       <div class="cta">
@@ -356,16 +348,6 @@ onMounted(load)
   color: var(--gold);
 }
 
-.notice {
-  margin-top: 14px;
-  padding: 11px 13px;
-  border-radius: var(--radius-s);
-  background: var(--accent-soft);
-  border: 1px solid rgba(255, 45, 85, 0.24);
-  color: #ffb3c1;
-  font-size: 12px;
-  line-height: 1.5;
-}
 
 .cta {
   position: fixed;
