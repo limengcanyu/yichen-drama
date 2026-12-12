@@ -30,9 +30,10 @@ command -v python3 >/dev/null 2>&1 || die "找不到 python3"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# 演示片段：用仓库自带的剧集封面做「推拉 + 剧名/集号字幕」的 12 秒竖屏短片。
+# 演示片段：用仓库自带的剧集封面做「推拉 + 剧名/集号字幕」的 30 秒竖屏短片。
 # 为什么不用真实剧集：开源仓库不能放有版权的片源；封面是自制/AI 生成的，可安全分发。
-CLIP_SECS="${YC_SEED_CLIP_SECS:-15}"
+# 为什么是 30 秒：15 秒在播放页上进度条几乎没有存在感，拖动、续播、播完倒计时都看不出效果。
+CLIP_SECS="${YC_SEED_CLIP_SECS:-30}"
 
 FONT=""
 for cand in \
@@ -62,19 +63,32 @@ make_clip() { # make_clip <剧id> <集号> <剧名> <输出文件>
   fi
   local safe
   safe="$(printf '%s' "$title" | tr -d "'\\")"
+  # 运镜分三段：前 40% 推近、中段保持、后 40% 拉远或再推，避免一条直线走到底看不出变化。
+  local F=$((CLIP_SECS * 30)) A=$((CLIP_SECS * 30 * 4 / 10)) B=$((CLIP_SECS * 30 * 6 / 10))
   local zoom xex yex
   case $(( (id + ep) % 3 )) in
-    0) zoom="min(1+0.0009*on,1.16)"; xex="iw/2-(iw/zoom/2)"; yex="ih/2-(ih/zoom/2)" ;;        # 缓慢推近
-    1) zoom="max(1.16-0.0011*on,1.0)"; xex="iw/2-(iw/zoom/2)"; yex="(ih-ih/zoom)*0.35" ;;        # 缓慢拉远
-    *) zoom="1.10"; xex="(iw-iw/zoom)*(0.25+0.5*on/($CLIP_SECS*30))"; yex="ih/2-(ih/zoom/2)" ;;  # 横向平移
+    0) zoom="if(lte(on,$A),1.04+0.26*on/$A,if(lte(on,$B),1.30+0.02*(on-$A)/($B-$A),1.32-0.20*(on-$B)/($F-$B)))"
+       xex="iw/2-(iw/zoom/2)"; yex="ih/2-(ih/zoom/2)" ;;
+    1) zoom="if(lte(on,$A),1.30-0.24*on/$A,if(lte(on,$B),1.06,1.06+0.22*(on-$B)/($F-$B)))"
+       xex="iw/2-(iw/zoom/2)"; yex="(ih-ih/zoom)*0.35" ;;
+    *) zoom="1.12"; xex="(iw-iw/zoom)*(0.20+0.6*on/$F)"; yex="ih/2-(ih/zoom/2)" ;;
   esac
   local f="[0:v]fps=30,scale=1440:2560:force_original_aspect_ratio=increase:out_range=tv,crop=1440:2560"
   f="$f,zoompan=z='$zoom':x='$xex':y='$yex':d=1:s=720x1280:fps=30"
+  f="$f,vignette=PI/5"
   if [[ -n "$FONT" ]]; then
-    f="$f,drawtext=fontfile=$FONT:text='$safe':fontsize=44:fontcolor=white:x=(w-text_w)/2:y=h-330:box=1:boxcolor=black@0.35:boxborderw=18"
-    f="$f,drawtext=fontfile=$FONT:text='第 $ep 集':fontsize=28:fontcolor=white@0.85:x=(w-text_w)/2:y=h-262"
+    # 常驻（片头之后）：底部剧名 + 集号；片头那 3.5 秒让位给中部大字，免得同一行字出现两次
+    f="$f,drawtext=fontfile=$FONT:text='$safe':fontsize=44:fontcolor=white:x=(w-text_w)/2:y=h-330:box=1:boxcolor=black@0.35:boxborderw=18:enable='gte(t,3.5)'"
+    f="$f,drawtext=fontfile=$FONT:text='第 $ep 集':fontsize=28:fontcolor=white@0.85:x=(w-text_w)/2:y=h-262:enable='gte(t,3.5)'"
+    # 片头 3.5 秒：中部大字剧名 + 品牌
+    f="$f,drawtext=fontfile=$FONT:text='$safe':fontsize=62:fontcolor=white:x=(w-text_w)/2:y=(h-text_h)/2-40:box=1:boxcolor=black@0.45:boxborderw=24:enable='lt(t,3.5)'"
+    f="$f,drawtext=fontfile=$FONT:text='易宸短剧 出品':fontsize=26:fontcolor=white@0.75:x=(w-text_w)/2:y=(h-text_h)/2+72:enable='lt(t,3.5)'"
+    # 片尾 3 秒：留给「未完待续」，播完倒计时那段有东西可看
+    f="$f,drawtext=fontfile=$FONT:text='未完待续':fontsize=44:fontcolor=white:x=(w-text_w)/2:y=h*0.62:box=1:boxcolor=black@0.35:boxborderw=20:enable='gt(t,$((CLIP_SECS - 3)))'"
+    # 不做右上角角标：播放页顶部有剧名与「未成年人提示」浮层，视频内的角标会叠在一起；
+    # 品牌信息片头已经给过一次，底部还有剧名与集号，够了。
   fi
-  f="$f,fade=t=in:st=0:d=0.7,fade=t=out:st=$((CLIP_SECS - 1)):d=1,format=yuv420p[v]"
+  f="$f,fade=t=in:st=0:d=0.8,fade=t=out:st=$((CLIP_SECS - 1)):d=1,format=yuv420p[v]"
   ffmpeg -hide_banner -loglevel error -y \
     -loop 1 -t "$CLIP_SECS" -i "$cover" \
     -f lavfi -t "$CLIP_SECS" -i anullsrc=r=44100:cl=stereo \
