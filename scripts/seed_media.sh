@@ -33,10 +33,19 @@ trap 'rm -rf "$TMP"' EXIT
 # 演示片段：用仓库自带的剧集封面做「推拉 + 剧名/集号字幕」的 30 秒竖屏短片。
 # 为什么不用真实剧集：开源仓库不能放有版权的片源；封面是自制/AI 生成的，可安全分发。
 # 为什么是 30 秒：15 秒在播放页上进度条几乎没有存在感，拖动、续播、播完倒计时都看不出效果。
+#
+# 想换成自己的素材，用这几个环境变量，不用改代码：
+#   YC_SEED_COVER_DIR  封面目录（默认 web-h5/public/covers，文件名是 <剧id>.jpg）
+#   YC_SEED_FONT       指定中文字体文件（默认按 macOS / Linux 常见路径探测，找不到就不烧字幕）
+#   YC_SEED_CLIP_SECS  片段时长，默认 30
+#   YC_SEED_CLIP_CRF   x264 质量，默认 26（数字小更清晰、文件更大）
 CLIP_SECS="${YC_SEED_CLIP_SECS:-30}"
+COVER_DIR="${YC_SEED_COVER_DIR:-$ROOT/web-h5/public/covers}"
+CLIP_CRF="${YC_SEED_CLIP_CRF:-26}"
 
-FONT=""
-for cand in \
+FONT="${YC_SEED_FONT:-}"
+[[ -n "$FONT" && ! -f "$FONT" ]] && die "YC_SEED_FONT 指向的文件不存在：$FONT"
+[[ -z "$FONT" ]] && for cand in \
   "/System/Library/Fonts/Supplemental/Songti.ttc" \
   "/System/Library/Fonts/PingFang.ttc" \
   "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc" \
@@ -56,7 +65,7 @@ make_bars() { # make_bars <输出文件>
 
 make_clip() { # make_clip <剧id> <集号> <剧名> <输出文件>
   local id="$1" ep="$2" title="$3" out="$4"
-  local cover="$ROOT/web-h5/public/covers/$id.jpg"
+  local cover="$COVER_DIR/$id.jpg"
   if [[ ! -f "$cover" ]]; then
     make_bars "$out"
     return
@@ -93,7 +102,7 @@ make_clip() { # make_clip <剧id> <集号> <剧名> <输出文件>
     -loop 1 -t "$CLIP_SECS" -i "$cover" \
     -f lavfi -t "$CLIP_SECS" -i anullsrc=r=44100:cl=stereo \
     -filter_complex "$f" -map "[v]" -map 1:a \
-    -c:v libx264 -preset veryfast -crf 26 -pix_fmt yuv420p -c:a aac -b:a 64k -shortest "$out" \
+    -c:v libx264 -preset veryfast -crf "$CLIP_CRF" -pix_fmt yuv420p -c:a aac -b:a 64k -shortest "$out" \
     || make_bars "$out"
 }
 

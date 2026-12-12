@@ -60,7 +60,18 @@ cd yichen-drama
 `scripts/seed_media.sh` 拿 `web-h5/public/covers/*.jpg` 里的自制封面，用 FFmpeg 做「三段运镜（推近 → 保持 → 拉远）+ 片头剧名卡 + 底部剧名/集号 + 片尾未完待续」的 30 秒竖屏短片（720×1280，约 760KB），再当成真实素材走一遍完整链路：
 取后台上传票据 → 直传对象存储 → 登记转码 → 转码 Worker 切片成多码率 HLS → 剧集置为「就绪」。
 
-也就是说，**你看到的播放不是前端假播放，是真实转码产物在 HLS 播放器里播**。想换成自己的素材，把 mp4 放到任意位置、改一行脚本里的路径就行。
+也就是说，**你看到的播放不是前端假播放，是真实转码产物在 HLS 播放器里播**。
+
+**演示素材说明**：6 部剧的剧名、简介、封面与片段全部虚构——封面是 AI 生成的插画，片段由封面合成，仓库里没有任何真实影视内容。也不接受任何人提交真实片源，理由写在 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+想换成自己的素材，不用改代码：
+
+```bash
+YC_SEED_COVER_DIR=/path/to/covers ./scripts/seed_media.sh        # 目录里放 <剧id>.jpg
+YC_SEED_FONT=/path/to/font.ttf ./scripts/seed_media.sh           # 指定中文字体
+YC_SEED_CLIP_SECS=45 YC_SEED_CLIP_CRF=22 ./scripts/seed_media.sh # 时长与画质
+YC_SEED_CLIP_SECS=8 ./scripts/seed_media.sh                      # 只想快速跑通链路
+```
 
 ## 能做什么
 
