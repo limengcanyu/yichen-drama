@@ -24,9 +24,51 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: 编译 + 单测
+
+      # 集成测试里转码用例要真调 ffmpeg；runner 镜像一般自带，缺了才装。
+      - name: 确保 ffmpeg 可用
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+
+      # 集成测试跑真库真 Redis 真对象存储，不 mock：
+      # 直接用仓库里的 compose，和本地完全同一套配置，避免 CI 与本地两套环境各修一遍。
+      - name: 起依赖容器（MySQL / Redis / RustFS）
+        run: cd deploy && cp .env.example .env && docker compose up -d mysql redis rustfs
+
+      - name: 等容器健康
+        run: |
+          for i in $(seq 1 60); do
+            unhealthy="$( cd deploy && docker compose ps --format '{{.Name}} {{.Health}}' \
+              | awk '$2!="healthy" && $2!="" {print $1}' )"
+            if [ -z "$unhealthy" ]; then echo "三个容器都 healthy"; exit 0; fi
+            sleep 3
+          done
+          echo "容器未就绪：$unhealthy"
+          cd deploy && docker compose logs --tail=100
+          exit 1
+
+      - name: 起后端并灌演示数据
+        run: ./scripts/dev.sh --no-web
+
+      # 集成测试会清空 drama/episode 等表，和后端实例并发跑会互相干扰，先停后端只留容器。
+      - name: 停后端（保留容器）
+        run: ./scripts/dev.sh --stop
+
+      - name: 单测 + 集成测试（七组门控全开）
         working-directory: server
-        run: ./mvnw -B -ntp verify
+        run: >
+          ./mvnw -B -ntp verify
+          -Dyc.it.storage=true -Dyc.it.transcode=true -Dyc.it.db=true
+          -Dyc.it.worker=true -Dyc.it.play=true -Dyc.it.redis=true -Dyc.it.auth=true
+
+      - name: 失败时打印后端日志
+        if: failure()
+        run: |
+          echo "===== server.log ====="; tail -120 .logs/server.log 2>/dev/null || true
+          echo "===== seed.log ====="; tail -60 .logs/seed.log 2>/dev/null || true
+
+      - name: 收尾停容器
+        if: always()
+        run: cd deploy && docker compose down -v
 
   web:
     name: web-${{ matrix.app }}

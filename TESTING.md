@@ -6,7 +6,7 @@
 
 - JDK 25 运行时，编译目标 release 21（与本机一致，CI 用 21）
 - 单测不依赖数据库与容器，`./mvnw test` 可直接跑
-- 集成测试用系统属性门控（`yc.it.storage` / `yc.it.transcode` / `yc.it.db` / `yc.it.worker` / `yc.it.play`），CI 默认全部跳过
+- 集成测试用系统属性门控（`yc.it.storage` / `yc.it.transcode` / `yc.it.db` / `yc.it.worker` / `yc.it.play` / `yc.it.redis` / `yc.it.auth`），本地默认跳过、`check.sh --full` 全开；**CI 也全开**（compose 起真库真存储后跑，见 `.github/workflows/ci.yml`）
 - 播放网关用例起真实端口（流式切片在 MockMvc 下取不到字节）
 - 本机 ffmpeg 由静态包安装于 `/usr/local/bin/ffmpeg`（v9.1，含 libx264 与 aac）
 - 前端单测用 Vitest + jsdom，只覆盖纯逻辑（组合式函数、store），不测样式与真实播放：`cd web-h5 && npm test`
@@ -260,7 +260,7 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 接口冒烟：34 项全过                                         （./scripts/smoke.sh）
 ```
 
-集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。
+集成用例靠 `@EnabledIfSystemProperty` 门控，本地默认跳过；CI 与 `./scripts/check.sh --full` 会全开，401 条一起跑。
 
 **注意**：`ContentQueryIntegrationTest` 断言的是全表总数，会清空 `category`/`drama`/`episode`。手工演示数据用一条命令重灌（元数据 + 样片转码，跑完剧集才可播）：
 

@@ -4,6 +4,7 @@
 #   ./scripts/dev.sh                # 依赖容器 + 后端 + 两个前端 + 演示数据
 #   ./scripts/dev.sh --no-seed      # 不灌演示数据（只想看空壳）
 #   ./scripts/dev.sh --meta-only    # 灌元数据但不生成视频（快，剧集显示「待转码」）
+#   ./scripts/dev.sh --no-web       # 不起前端（CI 或只调后端时用）
 #   ./scripts/dev.sh --stop         # 停掉本脚本起的后端与前端进程（不动容器）
 #
 # 已经起来的东西不会重复起：端口上有服务就复用，容器健康就跳过。
@@ -15,10 +16,12 @@ PIDS="$ROOT/.logs/dev.pids"
 ENV_FILE="$ROOT/deploy/.env"
 
 SEED="all"
+WEB=1
 for arg in "$@"; do
   case "$arg" in
     --no-seed) SEED="none" ;;
     --meta-only) SEED="meta" ;;
+    --no-web) WEB=0 ;;
     --stop) SEED="stop" ;;
     -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "未知参数：${arg}（--help 看用法）" >&2; exit 2 ;;
@@ -144,9 +147,13 @@ start_front() { # start_front <目录> <端口> <名称>
   fi
 }
 
-info "== 前端 =="
-start_front web-h5 5173 "web-h5"
-start_front web-admin 5174 "web-admin"
+if [[ "$WEB" == "1" ]]; then
+  info "== 前端 =="
+  start_front web-h5 5173 "web-h5"
+  start_front web-admin 5174 "web-admin"
+else
+  warn "跳过前端（--no-web，CI 只跑后端与集成测试）"
+fi
 
 # ---------- 演示数据 ----------
 case "$SEED" in
@@ -168,9 +175,16 @@ esac
 cat <<EOF
 
 $(printf "\033[32m%s\033[0m" "环境就绪")
+  后端     http://localhost:8080/    （接口带 /api/v1 前缀）
+  对象存储 http://localhost:19001/   ycadmin / yichen-drama-dev-secret
+EOF
+if [[ "$WEB" == "1" ]]; then
+  cat <<EOF
   观众端   http://localhost:5173/
   运营后台 http://localhost:5174/     admin / yc-admin-dev-2026
-  对象存储 http://localhost:19001/    ycadmin / yichen-drama-dev-secret
+EOF
+fi
+cat <<EOF
 
   日志：.logs/（server.log、web-h5.log、web-admin.log、seed.log）
   停止：./scripts/dev.sh --stop     再停容器：cd deploy && docker compose down

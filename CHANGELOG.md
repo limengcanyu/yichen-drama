@@ -420,3 +420,22 @@ docs/09 一直写着「每个工程放 Dockerfile、`compose pull && up`」，�
 另外补了 `README.md`（定位、四张截图、一条命令、架构图、功能清单、技术栈取舍、质量数据、不做什么）、`LICENSE`（MIT），以及明确声明「仓库内没有任何真实剧集，封面与片段全部自制」。
 
 实测：`dev.sh` 冷启动退出码 0，6 部剧 10 集全部就绪并可播；后端 401 跑 / 205 跳过 / 0 失败，H5 131、后台 75、冒烟 34 全通过；两端 lint 与 `check_docs.py` 通过。
+
+### CI 跑全量集成测试
+
+**之前 CI 绿是假的绿。** `server` job 只跑 `./mvnw verify`，而 205 条集成测试全靠 `@EnabledIfSystemProperty` 门控、默认关闭——CI 从来没碰过真数据库、真 Redis、真对象存储。也就是说这 205 条里任何一条坏掉，CI 依然一片绿。
+
+改法不是把测试改成 mock（那等于把要验的东西验掉），而是让 CI 具备跑真链路的条件：
+
+1. 用仓库自带的 `deploy/docker-compose.yml` 起 MySQL / Redis / RustFS，轮询三个容器 `healthy`；
+2. `./scripts/dev.sh --no-web` 起后端、跑 Flyway、灌演示数据并把样片真转码一遍；
+3. **停掉后端**再跑 `./mvnw verify`，七组门控全开，401 条一起跑；
+4. 失败时自动 dump `server.log` 与 `seed.log`，不用靠猜哪个环节断的。
+
+第 3 步的「停掉后端」不是洁癖：集成测试会 `DELETE FROM drama/episode` 再自造数据，常驻实例的定时任务同时在读同一张表，两者并发就是随机失败。测试自己会起 Spring 上下文（`RANDOM_PORT`），不需要常驻实例。
+
+**为什么不是 Testcontainers。** 本来按建议是要接 Testcontainers 的，动手前先算了笔账：仓库里 compose 已经写好了 MySQL 初始化账号、RustFS 的 CORS、健康检查，CI 复用它等于零新增维护；换成 Testcontainers 得在 20 个测试类的注解/注入上做改造，换来的收益只是「本地不必先起 compose」——而本地已经有一条命令了。所以选 compose，把「CI 与本地同一套环境描述」当成硬约束。
+
+`dev.sh` 因此加了 `--no-web`（CI 只要后端）和 `--stop` 的彻底清理（`npm run dev`/`mvnw` 是包装脚本，杀父进程后 vite 与 java 会变孤儿继续占端口，现在按本项目固定端口兜底）。顺手修了 `--no-web` 时结尾还打印 `5173/5174` 地址的误导。
+
+实测：本地全门控 401 跑 / 0 跳过 / 0 失败，2 分 31 秒；CI 单次总耗时约 8 分钟（容器 30s + 起后端灌数据 2min + 测试 2.5min + 前端三份）。
