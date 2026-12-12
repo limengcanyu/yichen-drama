@@ -6,11 +6,16 @@ import { ApiError } from '../api/http'
 import { fetchPlayInfo } from '../api/play'
 import { reportProgress } from '../api/playback'
 import { fetchAccount, unlockEpisode } from '../api/wallet'
+import { toggleFavorite } from '../api/favorite'
 import type { DramaDetail } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import { useEpisodePlayer } from '../composables/useEpisodePlayer'
 import { resumeSeekAt, useProgressReporter, type ProgressPayload } from '../composables/useProgressReporter'
 import { useUnlock } from '../composables/useUnlock'
+import { useFavoriteToggle } from '../composables/useFavoriteToggle'
+import { useAutoplayCountdown } from '../composables/useAutoplayCountdown'
+import { seekSeconds } from '../utils/seek'
+import { copyText } from '../utils/clipboard'
 import EpisodeSheet from '../components/EpisodeSheet.vue'
 
 const props = defineProps<{ dramaId: string; episodeNo: string }>()
@@ -35,10 +40,25 @@ const progress = ref(0)
 const positionSec = ref(0)
 const durationSec = ref(0)
 const rateHint = ref('')
+const dragging = ref(false)
+const dragSec = ref(0)
 
 const unlock = useUnlock({
   unlock: (dramaId, no) => auth.withAuth((token) => unlockEpisode(token, dramaId, no)),
   onLogin: () => goLogin()
+})
+
+const fav = useFavoriteToggle(false, {
+  toggle: (id, favorite) => auth.withAuth((token) => toggleFavorite(token, id, favorite)),
+  isLoggedIn: () => auth.loggedIn,
+  requireLogin: () => goLogin()
+})
+
+const countdown = useAutoplayCountdown({
+  onFire: () => {
+    const n = nextNo.value
+    if (n !== null) void goTo(n)
+  }
 })
 
 const speedSteps = [0.75, 1, 1.25, 1.5, 2]
@@ -103,7 +123,9 @@ function fmt(sec: number) {
 
 async function loadDrama() {
   try {
-    drama.value = await getDrama(dramaId.value)
+    const detail = await auth.withAuth((token) => getDrama(dramaId.value, token))
+    drama.value = detail
+    fav.sync(detail.favorited === true)
   } catch {
     drama.value = null
   }
@@ -244,6 +266,9 @@ async function goTo(no: number) {
   positionSec.value = 0
   durationSec.value = 0
   rateHint.value = ''
+  countdown.cancel()
+  dragging.value = false
+  dragSec.value = 0
   void router.replace({
     name: 'play',
     params: { dramaId: String(dramaId.value), episodeNo: String(no) }
@@ -285,12 +310,36 @@ function togglePlay() {
   }
 }
 
-function onSeek(e: MouseEvent) {
+/** 进度条拖动：按下记位置，移动只预览，松手才真正 seek */
+function onBarDown(e: PointerEvent) {
   const el = video.value
   if (!el || !el.duration) return
-  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-  const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
-  el.currentTime = ratio * el.duration
+  countdown.cancel()
+  const bar = e.currentTarget as HTMLElement
+  bar.setPointerCapture?.(e.pointerId)
+  dragging.value = true
+  dragSec.value = seekSeconds(bar.getBoundingClientRect(), e.clientX, el.duration)
+}
+
+function onBarMove(e: PointerEvent) {
+  if (!dragging.value) return
+  const el = video.value
+  if (!el || !el.duration) return
+  const bar = e.currentTarget as HTMLElement
+  dragSec.value = seekSeconds(bar.getBoundingClientRect(), e.clientX, el.duration)
+}
+
+function onBarUp(e: PointerEvent) {
+  if (!dragging.value) return
+  dragging.value = false
+  const el = video.value
+  if (!el || !el.duration) return
+  const bar = e.currentTarget as HTMLElement
+  const target = seekSeconds(bar.getBoundingClientRect(), e.clientX, el.duration)
+  el.currentTime = target
+  positionSec.value = target
+  progress.value = target / el.duration
+  dragSec.value = target
 }
 
 function onTimeUpdate() {
@@ -309,11 +358,30 @@ function onEnded() {
   if (el && el.duration) reporter.flush(makePayload(el.duration, el.duration))
   if (!autoplay.value) return
   const n = nextNo.value
-  if (n !== null) {
-    void goTo(n)
-  } else {
+  if (n === null) {
     state.value = 'finished'
+    return
   }
+  countdown.start()
+}
+
+/** 倒计时里点「立即播放」 */
+function playNextNow() {
+  const n = nextNo.value
+  countdown.cancel()
+  if (n !== null) void goTo(n)
+}
+
+async function toggleFav() {
+  await fav.toggle(dramaId.value)
+  if (fav.hint.value) window.setTimeout(() => fav.clearHint(), 2400)
+}
+
+/** H5 没有分享面板，复制当前集链接就是最短路径；失败就把链接显示出来 */
+async function share() {
+  const url = `${location.origin}/play/${dramaId.value}/${currentNo.value}`
+  const ok = await copyText(url)
+  flash(ok ? '链接已复制' : '复制失败，可手动复制地址')
 }
 
 function makePayload(position: number, total: number): ProgressPayload {
@@ -580,8 +648,26 @@ onBeforeUnmount(() => {
       </div>
 
       <p v-if="rateHint" class="rate-hint">{{ rateHint }}</p>
+      <p v-if="fav.hint.value" class="rate-hint hint-top">{{ fav.hint.value }}</p>
+
+      <div v-if="countdown.active.value" class="next-count">
+        <p class="next-title">即将播放第 {{ nextNo }} 集</p>
+        <p class="next-sub">{{ countdown.remaining.value }} 秒后自动播放</p>
+        <div class="next-actions">
+          <button class="btn btn-ghost" @click="countdown.cancel()">取消</button>
+          <button class="btn btn-primary" @click="playNextNow">立即播放</button>
+        </div>
+      </div>
 
       <div class="rail">
+        <button class="rail-btn" @click="share">
+          <span class="rail-main">↗</span>
+          <em>分享</em>
+        </button>
+        <button class="rail-btn" :class="{ on: fav.favorited.value }" @click="toggleFav">
+          <span class="rail-main">{{ fav.favorited.value ? '★' : '☆' }}</span>
+          <em>{{ fav.favorited.value ? '已追' : '追剧' }}</em>
+        </button>
         <button class="rail-btn" @click="sheetOpen = true">
           <span class="rail-main">☰</span>
           <em>选集</em>
@@ -594,8 +680,22 @@ onBeforeUnmount(() => {
 
       <footer class="bottom">
         <p class="time">{{ timeText }}</p>
-        <div class="progress" @click="onSeek">
-          <span :style="{ width: `${progress * 100}%` }"></span>
+        <div
+          class="progress"
+          :class="{ dragging }"
+          @pointerdown="onBarDown"
+          @pointermove="onBarMove"
+          @pointerup="onBarUp"
+          @pointercancel="onBarUp"
+        >
+          <span :style="{ width: `${(dragging && durationSec ? dragSec / durationSec : progress) * 100}%` }"></span>
+          <b
+            v-if="dragging"
+            class="drag-tip"
+            :style="{ left: `${(durationSec ? dragSec / durationSec : 0) * 100}%` }"
+          >
+            {{ fmt(dragSec) }}
+          </b>
         </div>
         <button class="sheet-bar" @click="sheetOpen = true">
           <span class="bar-left">
@@ -936,6 +1036,54 @@ onBeforeUnmount(() => {
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
 }
 
+.rail-btn.on .rail-main {
+  color: var(--accent);
+  border-color: rgba(255, 190, 90, 0.55);
+}
+
+.hint-top {
+  top: 40%;
+}
+
+.next-count {
+  position: absolute;
+  left: 50%;
+  bottom: 108px;
+  z-index: 6;
+  transform: translateX(-50%);
+  width: min(300px, calc(100% - 40px));
+  padding: 16px;
+  border-radius: 16px;
+  text-align: center;
+  background: rgba(12, 12, 14, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+}
+
+.next-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.next-sub {
+  margin-top: 5px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.next-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.next-actions .btn {
+  flex: 1;
+  height: 38px;
+  font-size: 13px;
+}
+
 .bottom {
   position: absolute;
   left: 0;
@@ -955,10 +1103,33 @@ onBeforeUnmount(() => {
 
 .progress {
   position: relative;
-  height: 14px;
+  height: 18px;
   display: flex;
   align-items: center;
   cursor: pointer;
+  touch-action: none;
+}
+
+.progress.dragging::before {
+  height: 4px;
+}
+
+.progress.dragging span {
+  height: 4px;
+}
+
+.drag-tip {
+  position: absolute;
+  bottom: 24px;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  white-space: nowrap;
 }
 
 .progress::before {
