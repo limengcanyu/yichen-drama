@@ -48,7 +48,7 @@ PY
 echo "== 环境检查 =="
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/actuator/health")
 if [[ "$code" != "200" ]]; then
-  red "后端未就绪（$BASE/actuator/health -> $code）"
+  red "后端未就绪（$BASE/actuator/health -> ${code}）"
   echo "先启动：cd server && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local"
   echo "依赖：  cd deploy && docker compose up -d"
   exit 1
