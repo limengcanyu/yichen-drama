@@ -5,6 +5,12 @@ on:
     branches: [ main ]
   pull_request:
 
+# PR 上连续推送时只跑最新一次：老的那次已经没意义，还占着 runner 排队。
+# main 上不取消，保留每次合入的完整记录。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   docs:
     name: docs
@@ -104,6 +110,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          # 两个前端各自一份锁文件，缓存键要按 app 分开，否则 H5 的缓存会污染后台
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
 
       - name: 检查依赖锁文件
         id: guard

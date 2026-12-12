@@ -1,0 +1,76 @@
+name: Bug 报告
+description: 跑不起来、页面不对、接口报错——请把现象说清
+labels: [ bug ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。这个项目的多数问题都能用 `./scripts/dev.sh` 一条命令复现，
+        所以请尽量按模板填完，省一轮来回问。
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 现象
+      description: 你做了什么、看到了什么。越具体越好。
+      placeholder: 打开 http://localhost:5173/ 点第二部剧的详情页，选集里第 3 集一直显示「待转码」。
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+      placeholder: 第 3 集应该能播，或者至少给出明确的失败原因。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从 clone 开始写也行，重点是让别人能照着走出同样的结果。
+      placeholder: |
+        1. ./scripts/dev.sh
+        2. 打开 http://localhost:5173/
+        3. 进入「隐婚总裁请签字」详情页
+        4. 点第 3 集
+    validations:
+      required: true
+
+  - type: dropdown
+    id: start-method
+    attributes:
+      label: 怎么启动的
+      options:
+        - ./scripts/dev.sh（一条命令）
+        - 手动起 compose + 后端 + 前端
+        - 只跑了测试，没起服务
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      description: 操作系统与版本、JDK / Node / Docker / FFmpeg 版本
+      placeholder: macOS 15.2 (Apple Silicon) / JDK 21.0.13 / Node 22.23 / Docker 27.5 / ffmpeg 9.1
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志
+      description: 有报错就贴 `.logs/server.log`、`.logs/seed.log` 或浏览器控制台的最后几十行。注意先去掉手机号、令牌之类的东西。
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充
+      description: 截图、你猜的原因、已经试过什么
+    validations:
+      required: false

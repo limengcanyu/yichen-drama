@@ -178,3 +178,5 @@ yichen-drama/
 ## 许可
 
 [MIT](LICENSE)。商用、二次开发都行，保留版权声明即可。
+
+想改点什么？先看 [CONTRIBUTING.md](CONTRIBUTING.md)：一条命令跑起来、提交前跑哪条检查、哪些改动不收。
