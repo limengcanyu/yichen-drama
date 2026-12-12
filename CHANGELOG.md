@@ -439,3 +439,21 @@ docs/09 一直写着「每个工程放 Dockerfile、`compose pull && up`」，�
 `dev.sh` 因此加了 `--no-web`（CI 只要后端）和 `--stop` 的彻底清理（`npm run dev`/`mvnw` 是包装脚本，杀父进程后 vite 与 java 会变孤儿继续占端口，现在按本项目固定端口兜底）。顺手修了 `--no-web` 时结尾还打印 `5173/5174` 地址的误导。
 
 实测：本地全门控 401 跑 / 0 跳过 / 0 失败，2 分 31 秒；CI 单次总耗时约 8 分钟（容器 30s + 起后端灌数据 2min + 测试 2.5min + 前端三份）。
+
+### CI 第一次真跑，抓到测试环境的时区漂移
+
+CI 接上集成测试后第一次就红了，四个用例：订单超时关不掉的、过期还能支付的、应关 2 单关了 3 单的，还有一条流水顺序反了。
+
+探下去是同一个根因：**测试 JVM 在 UTC，数据库会话在 +08:00**。MySQL 容器带 `--default-time-zone=+08:00`，生产镜像也带 `-Duser.timezone=Asia/Shanghai`，唯独 CI runner 的 JVM 默认 UTC——于是 Java 写入的 `created_at`/`expire_at` 比库里的 `NOW()` 整整少 8 小时。订单刚被 `expireNow` 设成「一分钟前过期」，在服务端看来却是「八小时后才到期」，自然不关单、也能支付成功；流水的 `created_at` 一个来自 Java（08:xx）、一个来自 SQL 的 `NOW()`（16:xx），按时间倒序排就把注册赠币排到了解锁前面。
+
+本地一直没暴露，因为 macOS 的 JVM 默认就是 Asia/Shanghai，和库恰好对齐。这类「换台机器就红」的问题，只有真在 CI 跑才会浮出来——也正说明把集成测试挡在 CI 外面时，那份绿是假的。
+
+修法不是改测试断言，而是把测试环境对齐生产：
+
+- `pom.xml` 给 surefire 加 `-Duser.timezone=Asia/Shanghai` 与 `TZ` 环境变量，所有测试固定跑在业务时区；
+- 新增 `TimeZoneGuardTest`（2 条）守着这条约束：JVM 默认时区不是 Asia/Shanghai 就直接红，并断言与库会话的 +08:00 同偏移，避免以后又有人「顺手改成 UTC 更标准」；
+- `Dockerfile` 补 `ENV TZ=Asia/Shanghai`，容器里的 `date` 与日志时间也跟业务一致，排障时不再需要对表。
+
+顺便记一笔踩坑：pom 的 XML 注释里写了 `--default-time-zone`，两个连字符让 Maven 直接拒解析整个 pom，后端都起不来——注释里不能出现 `--`。
+
+修完在 JDK 21 + `TZ=UTC`（模拟 CI）下重跑：容器全新、Flyway 全新迁移、`dev.sh --no-web` 灌完数据、停后端再跑全门控，**403 条全过，0 跳过 0 失败，2 分 31 秒**。

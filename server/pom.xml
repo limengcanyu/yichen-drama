@@ -112,6 +112,22 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <!--
+              测试固定跑在业务时区：MySQL 会话是 +08:00（compose 里的 default-time-zone），
+              生产镜像也带 -Duser.timezone=Asia/Shanghai。若测试 JVM 用 UTC（CI runner 默认），
+              Java 写入的 created_at/expire_at 会比库里的 NOW() 少 8 小时，
+              订单超时与流水排序这类用例会红成「代码有 bug」的假象。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Duser.timezone=Asia/Shanghai</argLine>
+                    <environmentVariables>
+                        <TZ>Asia/Shanghai</TZ>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

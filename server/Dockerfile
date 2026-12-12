@@ -24,6 +24,8 @@ COPY --from=build --chown=app:app /src/target/*.jar app.jar
 
 USER app
 EXPOSE 8080
+# 容器与 JVM 都锁在业务时区：库是 +08:00，日志与 date 也不能是 UTC，否则排障时时间对不上
+ENV TZ=Asia/Shanghai
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -Duser.timezone=Asia/Shanghai"
 
 # 健康检查用 bash 的 /dev/tcp：JRE 镜像里没有 curl，为这个装一个包不值得。
