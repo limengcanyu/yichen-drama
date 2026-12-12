@@ -21,7 +21,7 @@ for arg in "$@"; do
     --meta-only) SEED="meta" ;;
     --stop) SEED="stop" ;;
     -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "未知参数：$arg（--help 看用法）" >&2; exit 2 ;;
+    *) echo "未知参数：${arg}（--help 看用法）" >&2; exit 2 ;;
   esac
 done
 
@@ -46,6 +46,25 @@ if [[ "$SEED" == "stop" ]]; then
       fi
     done <"$PIDS"
     rm -f "$PIDS"
+  fi
+  # npm run dev / mvnw 只是包装脚本，真正的 vite 与 java 是它们的子进程，
+  # 父进程一退子进程会变成孤儿继续占着端口。这里按本项目固定端口收尾。
+  sleep 2
+  leftover=""
+  for p in 8080 5173 5174; do
+    pid="$(lsof -ti "tcp:$p" -sTCP:LISTEN 2>/dev/null | tr '\n' ' ')"
+    [[ -n "$pid" ]] && leftover="$leftover $pid"
+  done
+  if [[ -n "$leftover" ]]; then
+    # shellcheck disable=SC2086
+    kill $leftover 2>/dev/null
+    sleep 2
+    for p in 8080 5173 5174; do
+      pid="$(lsof -ti "tcp:$p" -sTCP:LISTEN 2>/dev/null | tr '\n' ' ')"
+      # shellcheck disable=SC2086
+      [[ -n "$pid" ]] && kill -9 $pid 2>/dev/null
+    done
+    ok "已清理占用 8080/5173/5174 的残留进程"
   fi
   echo "容器还在跑，需要一并停：cd deploy && docker compose down"
   exit 0
