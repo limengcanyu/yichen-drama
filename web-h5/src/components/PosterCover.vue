@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { posterSources } from '../utils/poster'
 
 const props = defineProps<{ dramaId: number; title: string; coverUrl?: string; ratio?: '9:16' | '3:4' | '16:9' }>()
 
 const broken = ref(false)
-const src = computed(() => {
-  if (props.coverUrl) return props.coverUrl
-  // 演示数据没有 cover_key 时用本地生成的概念图兜底；真实运营在 P4 由后台上传
-  return `/covers/${props.dramaId}.jpg`
-})
+// 演示数据没有 cover_key 时用本地兜底图（有 WebP 版本）；真实运营封面走 coverUrl
+const sources = computed(() => posterSources(props.dramaId, props.coverUrl))
+const src = computed(() => sources.value.src)
+const webpSrc = computed(() => sources.value.webpSrc)
 const showImage = computed(() => !broken.value)
 </script>
 
 <template>
   <div class="poster" :data-ratio="ratio ?? '3:4'">
-    <img v-if="showImage" :src="src" :alt="title" loading="lazy" @error="broken = true" />
+    <picture v-if="showImage">
+      <source v-if="webpSrc" :srcset="webpSrc" type="image/webp" />
+      <img :src="src" :alt="title" loading="lazy" @error="broken = true" />
+    </picture>
     <div v-else class="fallback">
       <span>{{ title.slice(0, 1) }}</span>
     </div>
@@ -40,6 +43,12 @@ const showImage = computed(() => !broken.value)
 
 .poster[data-ratio="16:9"] {
   aspect-ratio: 16 / 9;
+}
+
+picture {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 img {
