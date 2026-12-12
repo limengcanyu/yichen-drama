@@ -75,4 +75,6 @@ test: 抢占用例不再依赖演示数据
 
 ## 分支
 
-`main` 是受保护分支：只能通过 PR 合入，且必须 CI 全绿。请在个人 fork 或特性分支上开发，分支名建议 `fix/xxx`、`feat/xxx`。
+`main` 受保护（GitHub Rulesets）：必须通过 PR 合入、四项检查（`docs` / `server` / `web-web-h5` / `web-web-admin`）全绿、分支保持最新，禁强推、禁删除。维护者（Repository admin）在 bypass list 里，紧急修复可以直推。
+
+开发请在自己的 fork 或特性分支上做，分支名建议 `fix/xxx`、`feat/xxx`，推上来开 PR。本地可以用 `gh pr create`，网页上开也一样。
