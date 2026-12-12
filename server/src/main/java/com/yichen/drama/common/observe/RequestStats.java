@@ -1,5 +1,6 @@
 package com.yichen.drama.common.observe;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -26,13 +27,22 @@ public class RequestStats {
 
     private final Map<Long, Bucket> buckets = new ConcurrentHashMap<>();
     private final Clock clock;
+    /** 至少保留多少分钟的桶。必须 ≥ 统计窗口，否则窗口内的早期数据会被提前删掉。 */
+    private final int keepMinutes;
 
-    public RequestStats() {
-        this(Clock.systemUTC());
+    @Autowired
+    public RequestStats(ObserveProperties props) {
+        this(Clock.systemUTC(), props.getHttpWindowMinutes());
     }
 
     RequestStats(Clock clock) {
+        this(clock, 60);
+    }
+
+    RequestStats(Clock clock, int windowMinutes) {
         this.clock = clock;
+        // 多留一分钟冗余：分钟边界上的数据不应因为清理时机而丢
+        this.keepMinutes = Math.max(2, windowMinutes + 1);
     }
 
     public void record(int status, long elapsedMillis, long slowMillis) {
@@ -45,7 +55,7 @@ public class RequestStats {
         if (elapsedMillis >= slowMillis) {
             bucket.slow.increment();
         }
-        evictOlderThan(minute - 60);
+        evictOlderThan(minute - keepMinutes);
     }
 
     /** 最近 minutes 分钟的汇总（含当前这一分钟）。 */
@@ -74,6 +84,11 @@ public class RequestStats {
     /** 测试用：清空计数。 */
     public void reset() {
         buckets.clear();
+    }
+
+    /** 只读：当前保留的窗口长度，便于测试与排查。 */
+    public int keepMinutes() {
+        return keepMinutes;
     }
 
     private static final class Bucket {

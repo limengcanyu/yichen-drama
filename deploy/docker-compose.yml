@@ -98,9 +98,14 @@ services:
       STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-ycadmin}
       STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-yichen-drama-dev-secret}
       STORAGE_BUCKET: ${STORAGE_BUCKET:-yichen-drama-media-dev}
+      # 容器里的请求全部来自 nginx，必须按 X-Forwarded-For 首段取真实 IP，
+      # 否则所有用户共用一份限流额度（读 300/分被全站分掉）
+      YC_RATE_LIMIT_TRUST_PROXY: "true"
       TZ: Asia/Shanghai
     ports:
-      - "${SERVER_PORT:-8080}:8080"
+      # 只绑宿主本机：对外只经 h5/admin 的 nginx 进来。
+      # 若映射到 0.0.0.0，外部可绕过 nginx 伪造 X-Forwarded-For 绕过限流。
+      - "127.0.0.1:${SERVER_PORT:-8080}:8080"
     # 容器内访问宿主上的 RustFS 时用这个别名（Linux 由 host-gateway 提供）
     extra_hosts:
       - "host.docker.internal:host-gateway"

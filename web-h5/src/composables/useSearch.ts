@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { getCurrentInstance, onBeforeUnmount, ref } from 'vue'
 import type { PageResult } from '../api/types'
 import type { DramaBrief } from '../api/types'
 
@@ -134,6 +134,10 @@ export function useSearch(deps: SearchDeps) {
     cancelTimer()
     seq += 1
   }
+
+  // 页面卸载时清掉未触发的防抖，避免请求打到已销毁的组件上；
+  // 单测会在组件外直接调用本函数，那里没有实例可挂卸载钩子
+  if (getCurrentInstance()) onBeforeUnmount(cancelTimer)
 
   return {
     keyword,

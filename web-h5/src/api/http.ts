@@ -34,17 +34,35 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
     headers.Authorization = `Bearer ${options.token}`
   }
 
+  /** 默认请求超时：移动网络下挂起的连接不会自己结束，用户会一直看到转圈。 */
+const DEFAULT_TIMEOUT_MS = 15_000
+
   let res: Response
+  // 超时与调用方传入的 signal 合并：不用 AbortSignal.any，是为了兼容旧版微信 WebView
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = window.setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, DEFAULT_TIMEOUT_MS)
+  const external = options.signal
+  const onExternalAbort = () => controller.abort()
+  external?.addEventListener('abort', onExternalAbort)
+
   try {
     res = await fetch(path, {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: options.signal
+      signal: controller.signal
     })
   } catch (e) {
+    if (timedOut) throw new ApiError(-1, 0, '请求超时，请稍后重试')
     if (e instanceof DOMException && e.name === 'AbortError') throw e
     throw new ApiError(-1, 0, '网络连接失败，请检查后端是否启动')
+  } finally {
+    window.clearTimeout(timer)
+    external?.removeEventListener('abort', onExternalAbort)
   }
 
   const text = await res.text()

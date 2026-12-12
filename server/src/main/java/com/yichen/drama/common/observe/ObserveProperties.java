@@ -63,6 +63,7 @@ public class ObserveProperties {
         this.adminKey = adminKey;
     }
 
+
     public int getHttpWindowMinutes() {
         return httpWindowMinutes;
     }
@@ -123,8 +124,11 @@ public class ObserveProperties {
         return alertCooldown;
     }
 
+    /** .env 里留空会把 null 绑进来，留着会让冷却判断 NPE，空值一律回落默认。 */
     public void setAlertCooldown(Duration alertCooldown) {
-        this.alertCooldown = alertCooldown;
+        if (alertCooldown != null) {
+            this.alertCooldown = alertCooldown;
+        }
     }
 
     public String getAlertWebhook() {
@@ -132,14 +136,17 @@ public class ObserveProperties {
     }
 
     public void setAlertWebhook(String alertWebhook) {
-        this.alertWebhook = alertWebhook;
+        this.alertWebhook = alertWebhook == null ? "" : alertWebhook.trim();
     }
 
     public String getAlertCron() {
         return alertCron;
     }
 
+    /** 空白 cron 会让 @Scheduled 启动失败，空值一律回落默认。 */
     public void setAlertCron(String alertCron) {
-        this.alertCron = alertCron;
+        if (alertCron != null && !alertCron.isBlank()) {
+            this.alertCron = alertCron;
+        }
     }
 }

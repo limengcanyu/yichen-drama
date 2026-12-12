@@ -364,3 +364,17 @@ docs/09 一直写着「每个工程放 Dockerfile、`compose pull && up`」，�
 `preflight.sh` 对着 `deploy/.env` 查 14 项：七个密钥非空且不含 `dev-only`/`change-me`、AES 密钥 base64 解码须为 32 字节、`YC_SMS_MOCK`/`YC_PAY_MOCK` 必须 false、演示剧为 0、超管 ≥1、磁盘 <85%、备份 <36h。三态输出（✓ / ✗ / –），数据库连不上算"跳过"而不是失败——常见顺序是先自检配置、再起容器、再补跑。用仓库里的占位 `.env` 跑是 10 项失败、退出码 1；用随机密钥 + 已清场的库跑是 14 项全过。
 
 解析 `.env` 没有用 `source`：一是会执行文件内容，二是 `.env` 里的行内注释（`KEY=值  # 说明`）会被整段当成值。又踩了一次「中文紧跟变量」的坑——`$IDS）` 被 Bash 当成变量名 `IDS）`，这次顺手把 `smoke.sh` 里同类隐患也修了。
+
+### 上线前代码复查
+
+功能都跑通了，这次不测功能，只找「上线当天会咬人」的问题。三处最值钱：
+
+**容器里限流其实没生效。** `docker-compose.yml` 没设 `YC_RATE_LIMIT_TRUST_PROXY`，默认 false，后端于是拿 `getRemoteAddr()` 当客户端 IP——而容器里所有请求都来自 nginx，同一个地址。300 次/分的额度全站共用，一个人刷完，别人全被 429。置 true 之后又发现第二个洞：两个 nginx 用 `$proxy_add_x_forwarded_for` 是**追加**，客户端自己带一个 `X-Forwarded-For: 1.2.3.4` 就会被后端当首段取走，限流按伪造 IP 计数，等于没限。改成覆盖 `$remote_addr`。顺带把 server 的端口从 `0.0.0.0` 收到 `127.0.0.1`，否则绕过 nginx 直连 8080 又能自带伪头。
+
+**上线清单第 3 步必然 404。** `docs/13` 要求 `curl https://域名/actuator/health`，但两个 nginx 只反代 `/api/`。补 `location = /actuator/health` 精确匹配，别的 actuator 端点仍然不对外。
+
+**后端根本起不来。** 改观测窗口时把 `RequestStats` 的无参构造删了，以为「只剩一个带参构造 Spring 就会用」。实际它还有两个包私有构造，三个构造器共存时 Spring 不挑，直接 `No default constructor found`，容器化部署一上线就是启动失败。单测全绿——因为测试里全是 `new`。加 `@Autowired` 显式指定，并补 `ObserveWiringTest` 用 `ApplicationContextRunner` 真装配一次，这类「编译过、测试过、起不来」的问题才有了拦截点。
+
+其余：`RequestStats` 保留窗口从硬编码 60 分钟改为跟随配置（配 >60 时早期桶被提前清掉，5xx 率会偏低、告警会漏）；`ObserveProperties` 对空 cron/冷却/webhook 做回落（`.env` 留空会让 `@Scheduled` 启动失败）；H5 请求加 15s 超时（弱网下否则一直转圈）；两个 nginx 补 `X-Content-Type-Options`/`X-Frame-Options`/`Referrer-Policy`；`useSearch` 防抖随卸载清理。
+
+实测：后端 394 跑 / 205 跳过 / 0 失败，H5 131（19 文件）、后台 73、冒烟 34 全通过；`docker compose config` 与两个 `nginx -t` 通过；真机启动后指标接口返回快照且 `alerts` 为空。明细见 `docs/audit/2026-12-12-上线前代码复查.md`。

@@ -82,6 +82,28 @@ class RequestStatsTest {
         assertThat(stats.window(10).total()).isZero();
     }
 
+    @Test
+    @DisplayName("窗口配到 120 分钟时，90 分钟前的桶不会被提前清掉")
+    void keepsBucketsAccordingToConfiguredWindow() {
+        MutableClock clock = new MutableClock();
+        RequestStats stats = new RequestStats(clock, 120);
+        assertThat(stats.keepMinutes()).isEqualTo(121);
+
+        stats.record(200, 10, 1000);
+        clock.advance(Duration.ofMinutes(90));
+        stats.record(200, 10, 1000); // 这次写入会顺带触发清理
+
+        assertThat(stats.window(120).total()).isEqualTo(2);
+        assertThat(stats.window(10).total()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("保留分钟数不会小于 2，防窗口配置成 1 时边界数据全被清掉")
+    void keepMinutesHasFloor() {
+        assertThat(new RequestStats(new MutableClock(), 0).keepMinutes()).isEqualTo(2);
+        assertThat(new RequestStats(new MutableClock(), 1).keepMinutes()).isEqualTo(2);
+    }
+
     /** 可手动推进的时钟，避免测试依赖真实时间。 */
     private static final class MutableClock extends Clock {
 
