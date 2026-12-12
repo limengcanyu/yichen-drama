@@ -126,6 +126,13 @@
                     <environmentVariables>
                         <TZ>Asia/Shanghai</TZ>
                     </environmentVariables>
+                    <systemPropertyVariables>
+                        <!-- 测试默认不跑后台转码 Worker。@Scheduled 每 poll-interval 抢一次任务，
+                             而 Spring 测试上下文会被缓存复用，线程在别的测试类执行时仍然活着，
+                             会偷走 TranscodeTaskClaimIntegrationTest 造的待处理任务。
+                             只有 TranscodeWorkerIntegrationTest 在类上显式打开。 -->
+                        <yichen.drama.transcode.enabled>false</yichen.drama.transcode.enabled>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
         </plugins>

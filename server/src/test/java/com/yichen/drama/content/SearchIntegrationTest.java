@@ -2,6 +2,7 @@ package com.yichen.drama.content;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -71,6 +72,26 @@ class SearchIntegrationTest {
 
     private void cleanFixtures() {
         jdbc.update("DELETE FROM drama WHERE slug LIKE ?", SLUG_PREFIX + "%");
+    }
+
+    /**
+     * 搜索用例需要 9301/9302 这两部剧，但同一个库还会被别的集成测试清表
+     * （ContentQueryIntegrationTest 就整表删过），不能指望 seed 数据一定在。
+     * 每个用例前自己补齐，缺哪部补哪部，已有就只修正标题与副标题。
+     */
+    @BeforeEach
+    void ensureSearchFixtures() {
+        ensureDrama(9301L, "隐婚总裁请签字", "落魄千金闪婚顶流");
+        ensureDrama(9302L, "重生之我在都市当大佬", "一夜暴富的代价");
+    }
+
+    private void ensureDrama(long id, String title, String subtitle) {
+        int updated = jdbc.update("UPDATE drama SET title = ?, subtitle = ?, status = 1 WHERE id = ?",
+                title, subtitle, id);
+        if (updated == 0) {
+            jdbc.update("INSERT INTO drama (id, title, slug, subtitle, description, total_episodes, heat, hot_score, status, published_at) "
+                    + "VALUES (?, ?, ?, ?, 't', 1, 0, 0, 1, NOW())", id, title, SLUG_PREFIX + "demo-" + id, subtitle);
+        }
     }
 
     @Test

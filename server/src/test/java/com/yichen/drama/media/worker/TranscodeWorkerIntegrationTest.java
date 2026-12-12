@@ -11,6 +11,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.nio.file.Files;
@@ -27,12 +28,14 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * 前置：compose 的 MySQL + RustFS 在跑、本机有 ffmpeg。
  */
 @SpringBootTest(properties = {
+        "yichen.drama.transcode.enabled=true",
         "yichen.drama.transcode.poll-interval-ms=300",
         "yichen.drama.transcode.profiles=360p",
         "yichen.drama.transcode.timeout=3m",
         "yichen.drama.storage.auto-create-bucket=true"
 })
 @ActiveProfiles("local")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @EnabledIfSystemProperty(named = "yc.it.worker", matches = "true")
 class TranscodeWorkerIntegrationTest {
 

@@ -9,6 +9,8 @@
 - 集成测试用系统属性门控（`yc.it.storage` / `yc.it.transcode` / `yc.it.db` / `yc.it.worker` / `yc.it.play` / `yc.it.redis` / `yc.it.auth`），本地默认跳过、`check.sh --full` 全开；**CI 也全开**（compose 起真库真存储后跑，见 `.github/workflows/ci.yml`）
 - 测试 JVM 固定 `-Duser.timezone=Asia/Shanghai`（pom 的 surefire 配置 + `TZ` 环境变量）。MySQL 会话是 `+08:00`、生产镜像也是 `+08:00`，而 CI runner 默认 UTC；不对齐时 Java 写入的 `created_at`/`expire_at` 比库里的 `NOW()` 少 8 小时，订单超时与流水排序用例会假红。`TimeZoneGuardTest` 守着这条约束
 - 播放网关用例起真实端口（流式切片在 MockMvc 下取不到字节）
+- **集成测试不依赖演示数据**：用例自己造数据（如 `SearchIntegrationTest` 每个用例前按 id 补齐 9301/9302），因为库里还有测试会整表清空，执行顺序不能当契约
+- **测试默认关后台 Worker**：pom 的 surefire 给所有测试加 `yichen.drama.transcode.enabled=false`。`@Scheduled` 线程会跟着被缓存的 Spring 上下文活到下一个测试类，把别人的待处理任务抢走；只有 `TranscodeWorkerIntegrationTest` 在类上显式打开，并加 `@DirtiesContext(AFTER_CLASS)` 跑完就关上下文
 - 本机 ffmpeg 由静态包安装于 `/usr/local/bin/ffmpeg`（v9.1，含 libx264 与 aac）
 - 前端单测用 Vitest + jsdom，只覆盖纯逻辑（组合式函数、store），不测样式与真实播放：`cd web-h5 && npm test`
 

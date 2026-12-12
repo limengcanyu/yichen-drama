@@ -49,6 +49,11 @@ class TranscodeTaskClaimIntegrationTest {
     void claimNext_shouldNotHandSameTaskToTwoWorkers() throws Exception {
         service.createTask(9101, 1, "drama/9101/ep1/src/a.mp4");
         service.createTask(9101, 2, "drama/9101/ep2/src/b.mp4");
+        // 守住前提：两条任务真的入队了。若这里就不是 2，说明有别的后台 Worker 在抢，
+        // 下面的断言失败会指向错误的地方。
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM transcode_task WHERE status = ?", Integer.class,
+                TranscodeStatus.PENDING.code())).isEqualTo(2);
 
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
@@ -65,8 +70,8 @@ class TranscodeTaskClaimIntegrationTest {
             TranscodeTaskEntity a = futures.get(0).get();
             TranscodeTaskEntity b = futures.get(1).get();
 
-            assertThat(a).isNotNull();
-            assertThat(b).isNotNull();
+            assertThat(a).as("两个 Worker 抢两条任务，第一个不该空手").isNotNull();
+            assertThat(b).as("两个 Worker 抢两条任务，第二个不该空手").isNotNull();
             assertThat(a.getId()).isNotEqualTo(b.getId());
             assertThat(jdbc.queryForObject(
                     "SELECT COUNT(*) FROM transcode_task WHERE status = ?", Integer.class,

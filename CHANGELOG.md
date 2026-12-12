@@ -92,6 +92,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 - D-03 详情页付费集跳转修复
 - D-04 上线检查清单
 - 开源工程化：一键启动与演示片段（dev.sh、seed_media 封面片段、README/LICENSE/截图）
+- 开源工程化：CI 跑全量集成测试（含时区漂移、测试相互污染两次修复）
 
 ---
 
@@ -457,3 +458,18 @@ CI 接上集成测试后第一次就红了，四个用例：订单超时关不�
 顺便记一笔踩坑：pom 的 XML 注释里写了 `--default-time-zone`，两个连字符让 Maven 直接拒解析整个 pom，后端都起不来——注释里不能出现 `--`。
 
 修完在 JDK 21 + `TZ=UTC`（模拟 CI）下重跑：容器全新、Flyway 全新迁移、`dev.sh --no-web` 灌完数据、停后端再跑全门控，**403 条全过，0 跳过 0 失败，2 分 31 秒**。
+
+### CI 第二次真跑，抓到测试之间的相互污染
+
+时区修完仍然红，这次两条：搜索用例断言「该搜到 9301/9302」失败，转码抢占用例里两个 Worker 抢两条任务却有一个空手（`assertThat(a).isNotNull()`）。两条在本地单跑都过，只在 CI 全量跑时红——典型的是**用例之间互相污染**，跟时区一样，属于「只在真跑时才露出来」的第二层。
+
+**搜索那条**：`SearchIntegrationTest` 里三条用例写死了演示数据的 9301「隐婚总裁请签字」和 9302「重生之我在都市当大佬」，而这个库还会被别的集成测试整表清空（`ContentQueryIntegrationTest` 就 `DELETE FROM drama`）。本地执行顺序恰好让搜索先跑，CI 上顺序一变就搜不到。修法是**用例自己备料**：`@BeforeEach` 按 id 补齐这两部剧（有就只校正标题与副标题，没有就插一条最小记录），不再指望 seed 一定在库里。验证方式是先把 `drama`/`episode` 清空到 0 行再单跑该类，11 条全过。
+
+**抢占那条更隐蔽**：`TranscodeWorker` 是 `@Scheduled` 每 5 秒轮询抢任务的。Spring 测试上下文会被缓存复用，于是 `TranscodeWorkerIntegrationTest` 跑完之后，它那个上下文里的调度线程**并没有停**——它继续每 300ms 抢一次任务，正好把 `TranscodeTaskClaimIntegrationTest` 刚造出来的两条待处理任务偷走一条，于是并发抢的那一边拿到 null。本地单跑该类时它自己的上下文是 `enabled=false`，偷任务的线程来自另一个类，所以完全看不出来。
+
+修法两条：
+
+- `pom.xml` 的 surefire 给所有测试加 `yichen.drama.transcode.enabled=false`——**测试环境默认不跑后台 Worker**，只有 `TranscodeWorkerIntegrationTest` 在类上用 `@SpringBootTest(properties)` 显式打开（内联属性优先级高于系统属性）；该类同时加 `@DirtiesContext(AFTER_CLASS)`，跑完就关上下文，不留活线程。
+- 抢占用例加一条前置守卫：造完任务先断言队列里确实有 2 条待处理。以后再被谁偷了，失败会直接指向「任务没进队列」，而不是在并发断言那里报一句 `not to be null`。
+
+顺带记一条经验：**集成测试不能依赖 seed 数据，也不能假设「类跑完就干净了」**。前者靠用例自造数据，后者靠显式关掉后台线程。
