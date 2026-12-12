@@ -71,6 +71,10 @@
 | `listDramas_shouldHideDraftAndSortByHot` / `listDramas_shouldSortByPublishedAt` / `listDramas_shouldClampSize` | 集成（需 MySQL） | 只出上线剧、hot/new 排序、size 夹取 | `ContentQueryIntegrationTest` |
 | `dramaDetail_shouldOnlyExposeReadyEpisodes` | 集成（需 MySQL） | 详情只含可播集 | `ContentQueryIntegrationTest` |
 | `dramaDetail_shouldHideDraft` / `dramaDetail_shouldReturn30001ForMissing` | 集成（需 MySQL） | 草稿与不存在同码 30001 | `ContentQueryIntegrationTest` |
+| `rankings_shouldOrderByHotScoreWithContinuousRank` | 集成（需 MySQL） | 热播榜按 hot_score 降序、名次 1..n 连续、草稿不进榜、标题由后端给 | `ContentQueryIntegrationTest` |
+| `rankings_shouldSortNewAndFallbackToHot` | 集成（需 MySQL） | 新剧榜按 published_at 倒序；`type` 非法回落热播榜 | `ContentQueryIntegrationTest` |
+| `rankings_shouldClampLimit` | 集成（需 MySQL） | `limit=100` 夹到 20、`limit=1` 只回 1 条且名次仍为 1 | `ContentQueryIntegrationTest` |
+| `invalidFallsBackToHot` / `acceptsNew` / `keysAndTitles` | 单元 | 空值/非法值/大小写回落热播榜；key 与中文标题成对 | `RankingTypeTest` |
 
 | `issueAccessThenParse` / `accessAndRefreshAreNotInterchangeable` | 单元 | 签发往返、access/refresh 不可互换 | `JwtProviderTest` |
 | `invalidTokensAreRejected` / `expiredToken` | 单元 | 篡改、换密钥、过期一律 20002；空令牌 20001 | `JwtProviderTest` |
@@ -819,5 +823,41 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | 后端默认 | 335 跑 / 192 跳过 |
 | 后端七组门控齐开 | 335 跑 / 0 跳过 |
 | H5（vitest） | 87 |
+| 后台（vitest） | 73 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P7-01 首页榜单，2026-12-12）
+
+接口实测（后端 8080，local，演示数据 3 分类 2 部上线剧）：
+
+| 项 | 结果 |
+| --- | --- |
+| `GET /api/v1/content/rankings` | `type=hot`、`title=热播榜`；9301「隐婚总裁请签字」rank 1（heat 1200）、9302「重生之我在都市当大佬」rank 2（heat 800） |
+| `GET ...?type=new&limit=2` | `title=新剧榜`；按上线时间倒序 9302 → 9301 |
+| `GET ...?type=xx` | 回落 `hot`，`title=热播榜` |
+| 草稿剧 9303 | 不在任何榜单中 |
+| V15 迁移 | 启动后 `drama` 多出 `idx_drama_status_published (status, published_at)` |
+
+页面实测（`localhost:5173/rankings`，内置浏览器）：
+
+| 项 | 结果 |
+| --- | --- |
+| 底部导航 | 三个 tab：首页 / 榜单 / 我的；在榜单页高亮「榜单」 |
+| 热播榜 | 名次 1 金色加粗、2 白色；行内封面 3:4、剧名、副标题、「3 集全」、🔥1200、右侧播放按钮 |
+| 切「新剧榜」 | 标题变「新剧榜」，副标题变「按上线时间排序 · 新剧优先」，顺序 9302 → 9301 |
+| 点条目 | 跳 `/drama/9302` 详情页正常 |
+| 空榜单 | 单测覆盖（`loaded=true`、`items=[]`、无错误），页面文案「榜单还空着，等第一批剧上线」 |
+
+回归：`./scripts/check.sh --full` 全绿（后端 341/0、H5 94、后台 73）；`./scripts/smoke.sh` 34 项通过。
+
+顺带清理：`heatLabel` 之前在首页和搜索页各写一份，抽到 `utils/heat.ts`，三个页面共用。
+
+## 用例统计（P7-01 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 341 跑 / 195 跳过 |
+| 后端七组门控齐开 | 341 跑 / 0 跳过 |
+| H5（vitest） | 94 |
 | 后台（vitest） | 73 |
 | 接口冒烟 | 34 |

@@ -37,6 +37,18 @@ export interface DramaDetail {
   favorited?: boolean
 }
 
+export interface RankingItem {
+  rank: number
+  drama: DramaBrief
+}
+
+export interface RankingsResult {
+  type: 'hot' | 'new'
+  /** 榜单中文标题由后端给，前端不写死 */
+  title: string
+  items: RankingItem[]
+}
+
 export interface PageResult<T> {
   list: T[]
   total: number

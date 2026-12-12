@@ -154,6 +154,42 @@ class ContentQueryIntegrationTest {
         assertThat(json.readTree(resp.getBody()).get("code").asInt()).isEqualTo(30001);
     }
 
+    @Test
+    @DisplayName("热播榜按 hot_score 降序，名次从 1 连续递增，草稿不进榜")
+    void rankings_shouldOrderByHotScoreWithContinuousRank() throws Exception {
+        JsonNode data = okData("/api/v1/content/rankings?type=hot");
+
+        assertThat(data.get("type").asText()).isEqualTo("hot");
+        assertThat(data.get("title").asText()).isEqualTo("热播榜");
+        JsonNode items = data.get("items");
+        assertThat(items.size()).isEqualTo(2);
+        assertThat(items.get(0).get("rank").asInt()).isEqualTo(1);
+        assertThat(items.get(0).get("drama").get("title").asText()).isEqualTo("热剧A");
+        assertThat(items.get(1).get("rank").asInt()).isEqualTo(2);
+        assertThat(items.get(1).get("drama").get("title").asText()).isEqualTo("热剧B");
+    }
+
+    @Test
+    @DisplayName("新剧榜按上线时间倒序；非法 type 回落热播榜")
+    void rankings_shouldSortNewAndFallbackToHot() throws Exception {
+        JsonNode newest = okData("/api/v1/content/rankings?type=new");
+        assertThat(newest.get("type").asText()).isEqualTo("new");
+        assertThat(newest.get("title").asText()).isEqualTo("新剧榜");
+        assertThat(newest.get("items").get(0).get("drama").get("title").asText()).isEqualTo("热剧B");
+
+        JsonNode fallback = okData("/api/v1/content/rankings?type=whatever");
+        assertThat(fallback.get("type").asText()).isEqualTo("hot");
+    }
+
+    @Test
+    @DisplayName("limit 越界被夹到 1–20")
+    void rankings_shouldClampLimit() throws Exception {
+        assertThat(okData("/api/v1/content/rankings?limit=100").get("items").size()).isEqualTo(2);
+        assertThat(okData("/api/v1/content/rankings?limit=1").get("items").size()).isEqualTo(1);
+        assertThat(okData("/api/v1/content/rankings?limit=1").get("items").get(0).get("rank").asInt())
+                .isEqualTo(1);
+    }
+
     private JsonNode okData(String url) throws Exception {
         ResponseEntity<String> resp = http.getForEntity(url, String.class);
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);

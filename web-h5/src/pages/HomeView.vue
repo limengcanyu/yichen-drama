@@ -6,6 +6,7 @@ import { ApiError } from '../api/http'
 import type { Category, DramaBrief } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import PosterCover from '../components/PosterCover.vue'
+import { heatLabel } from '../utils/heat'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -75,11 +76,6 @@ function openSearch() {
 
 function openMe() {
   void router.push(auth.loggedIn ? '/me' : { path: '/login', query: { redirect: '/me' } })
-}
-
-function heatLabel(heat: number) {
-  if (heat >= 10000) return `${(heat / 10000).toFixed(1)} 万`
-  return String(heat)
 }
 
 onMounted(async () => {

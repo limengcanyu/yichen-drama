@@ -10,8 +10,11 @@ import com.yichen.drama.content.api.DramaBriefResp;
 import com.yichen.drama.content.api.DramaDetailResp;
 import com.yichen.drama.content.api.EpisodeResp;
 import com.yichen.drama.content.api.PageParams;
+import com.yichen.drama.content.api.RankingItemResp;
+import com.yichen.drama.content.api.RankingsResp;
 import com.yichen.drama.content.domain.ContentStatus;
 import com.yichen.drama.content.domain.DramaSort;
+import com.yichen.drama.content.domain.RankingType;
 import com.yichen.drama.content.entity.CategoryEntity;
 import com.yichen.drama.content.entity.DramaEntity;
 import com.yichen.drama.content.entity.EpisodeEntity;
@@ -24,6 +27,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 /** 内容只读查询。写接口在后台模块，这里不碰状态变更。 */
@@ -73,6 +77,36 @@ public class ContentQueryService {
         List<DramaBriefResp> list = page.getRecords().stream().map(this::toBrief).toList();
         return PageResult.of(list, page.getTotal(), params.page(), params.size());
     }
+
+    /**
+     * 榜单：一次性给前 N 名，不分页。名次在这里算，前端不参与。
+     * 只出上线剧；空榜单返回空数组而不是报错（冷启动是正常状态）。
+     */
+    public RankingsResp rankings(RankingType type, Integer limit) {
+        int safeLimit = limit == null || limit < 1 ? DEFAULT_RANKING_LIMIT : Math.min(limit, MAX_RANKING_LIMIT);
+        LambdaQueryWrapper<DramaEntity> query = new LambdaQueryWrapper<DramaEntity>()
+                .eq(DramaEntity::getStatus, ContentStatus.DRAMA_ONLINE);
+        if (type == RankingType.NEW) {
+            query.orderByDesc(DramaEntity::getPublishedAt);
+        } else {
+            query.orderByDesc(DramaEntity::getHotScore);
+        }
+        // 排序值相同的剧按 id 兜底，避免两次请求顺序漂移
+        query.orderByDesc(DramaEntity::getId);
+        // 用 last 拼 limit：走的是 MP 的分页语义会把 total 也算一遍，榜单不需要
+        query.last("LIMIT " + safeLimit);
+
+        List<DramaEntity> rows = dramaMapper.selectList(query);
+        List<RankingItemResp> items = new ArrayList<>(rows.size());
+        for (int i = 0; i < rows.size(); i++) {
+            items.add(new RankingItemResp(i + 1, toBrief(rows.get(i))));
+        }
+        return new RankingsResp(type.key(), type.title(), items);
+    }
+
+    /** 榜单默认容量与上限：一屏能记住的名次数。 */
+    public static final int DEFAULT_RANKING_LIMIT = 10;
+    public static final int MAX_RANKING_LIMIT = 20;
 
     /** 关键词上限：前端 maxlength 30，后端同频校验，超长直接拒。 */
     public static final int MAX_KEYWORD_LENGTH = 30;

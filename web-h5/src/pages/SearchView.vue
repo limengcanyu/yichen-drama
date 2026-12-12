@@ -5,6 +5,7 @@ import { listDramas, searchDramas } from '../api/content'
 import { useSearch } from '../composables/useSearch'
 import type { DramaBrief } from '../api/types'
 import PosterCover from '../components/PosterCover.vue'
+import { heatLabel } from '../utils/heat'
 
 const router = useRouter()
 const route = useRoute()
@@ -59,11 +60,6 @@ function retry() {
 
 function loadMore() {
   void state.more()
-}
-
-function heatLabel(heat: number) {
-  if (heat >= 10000) return `${(heat / 10000).toFixed(1)} 万`
-  return String(heat)
 }
 
 onMounted(() => {

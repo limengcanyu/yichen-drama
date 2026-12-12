@@ -3,6 +3,7 @@ package com.yichen.drama.content.api;
 import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.api.Result;
 import com.yichen.drama.common.auth.UserContext;
+import com.yichen.drama.content.domain.RankingType;
 import com.yichen.drama.content.service.ContentQueryService;
 import com.yichen.drama.user.favorite.service.FavoriteService;
 import com.yichen.drama.wallet.service.UnlockService;
@@ -51,6 +52,14 @@ public class ContentController {
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return Result.ok(contentQueryService.searchDramas(keyword, PageParams.of(page, size, null)));
+    }
+
+    /** 榜单：一次性给前 N 名，不分页。type 非法回落热播榜，limit 夹到 1–20。 */
+    @GetMapping("/rankings")
+    public Result<RankingsResp> rankings(
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) Integer limit) {
+        return Result.ok(contentQueryService.rankings(RankingType.of(type), limit));
     }
 
     @GetMapping("/dramas/{dramaId}")
