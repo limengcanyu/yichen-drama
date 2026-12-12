@@ -74,7 +74,10 @@
 
 | `issueAccessThenParse` / `accessAndRefreshAreNotInterchangeable` | 单元 | 签发往返、access/refresh 不可互换 | `JwtProviderTest` |
 | `invalidTokensAreRejected` / `expiredToken` | 单元 | 篡改、换密钥、过期一律 20002；空令牌 20001 | `JwtProviderTest` |
-| `rejectShortSecret` / `acceptEnoughBytes` | 单元 | 密钥短于 32 字节启动失败（按 UTF-8 字节算） | `AuthConfigTest` |
+| `rejectShortSecret` / `acceptEnoughBytes` / `rejectPlaceholderOutsideLocal` / `acceptPlaceholderInLocal` | 单元 | 密钥短于 32 字节启动失败（按 UTF-8 字节算）；非 local 拒占位值，local 放行 | `AuthConfigTest` |
+| `shortSecretRejected` / `placeholderRejectedOutsideLocal` / `placeholderAcceptedInLocal` / `validSecretPasses` | 单元 | 播放签名密钥非 local 要求 ≥32 字节且非占位 | `PlayConfigTest` |
+| `placeholderCallbackSecretRejected` / `mockPayRejectedOutsideLocal` / `mockPayAllowedInLocal` / `validCallbackSecretPasses` | 单元 | 支付回调密钥占位拒绝启动；非 local 关不掉 Mock 也拒绝启动 | `PayConfigTest` |
+| `localIsDetected` / `devIsNotLocal` / `emptyAlwaysRejected` / `placeholderMarkersCaseInsensitive` / `shortBytesRejected` / `nullAllowedInLocal` | 单元 | 环境判定；空值任何环境都拒；占位词大小写不敏感；按字节算长度 | `SecretGuardsTest` |
 | `acceptValid` / `rejectInvalid` / `maskAndNickname` | 单元 | 手机号校验、脱敏、默认昵称 | `PhoneNumbersTest` |
 | `issueThenVerifyOnce` | 集成（需 Redis） | 验证码 6 位、校验后立即作废 | `SmsCodeServiceIntegrationTest` |
 | `rateLimitedWithinInterval` / `dailyLimit` | 集成（需 Redis） | 60 秒频控与日上限 | `SmsCodeServiceIntegrationTest` |
@@ -767,6 +770,54 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | --- | --- |
 | 后端默认 | 319 跑 / 192 跳过 |
 | 后端七组门控齐开 | 319 跑 / 0 跳过 |
+| H5（vitest） | 87 |
+| 后台（vitest） | 73 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P6-07 密钥校验 / P6-08 看板索引 / P6-09 容器化，2026-12-12）
+
+### P6-07 密钥校验
+
+| 项 | 结果 |
+| --- | --- |
+| 单测 | 新增 `SecretGuardsTest` 6 条、`PlayConfigTest` 4 条、`PayConfigTest` 4 条，`AuthConfigTest` 2→4 条 |
+| local 启动 | 只用 `application.yml` 默认值，正常起 |
+| staging 启动（不换密钥） | 失败并报 `yichen.drama.auth.jwt-secret` 仍是占位值；`SERVER_PORT=8099` 单跑确认不污染 8080 |
+| 非 local + `YC_PAY_MOCK=true` | 拒绝启动（`PayConfig` 抛 `IllegalStateException`） |
+
+注意：校验发生在数据源初始化之后，验证「拒绝启动」时必须带真实 DB/Redis 连接参数，否则先看到的是连接失败。
+
+### P6-08 看板索引
+
+| 项 | 结果 |
+| --- | --- |
+| V14 迁移 | 启动日志 `Migrating schema yichen_drama to version "14 - dashboard indexes"`，0.665s |
+| `topDramas` EXPLAIN（2 万行演示数据） | `type=range`、`key=idx_play_log_started_drama`、`Using index`（覆盖索引） |
+| `playsByDay` EXPLAIN | 仍 `type=ALL`，聚合列多、索引不覆盖，优化器放弃；只扫 7 天分区属预期（设计稿 D-05） |
+| 演示数据 | 插入 20000 行验证后已 `DELETE`，`play_log` 回到 16 行、`pmax` 0 行 |
+
+### P6-09 容器化
+
+| 项 | 结果 |
+| --- | --- |
+| 镜像构建 | `yichen-drama-server:local`、`yichen-drama-h5:local`、`yichen-drama-admin:local` 三个均成功（本机 Docker Hub 不通，基础镜像走本地已有 + `docker.1panel.live` 中转后 tag） |
+| `docker compose up -d server h5 admin` | `yc-server` / `yc-h5` / `yc-admin` 均 `Up (healthy)`，端口 18080 / 18081 / 18082 |
+| H5 首页 / 深链 | `GET :18081/` 200；`GET :18081/play/9301/1` 200（`try_files` SPA fallback 生效） |
+| H5 静态资源 | `GET :18081/covers/9301.jpg` 200 `image/jpeg` |
+| 经 nginx 反代接口 | `GET :18081/api/v1/content/dramas?page=1&size=2` 200，返回真实剧列表 |
+| 后台经反代 | `POST :18082/api/v1/admin/auth/login` 200，拿到 token |
+| 后台首页 | `GET :18082/` 200 |
+
+过程中修掉的两个坑：`YC_XXX: ${YC_XXX:-}` 会传空字符串覆盖 application.yml 默认值（改为 `env_file: .env`）；`STORAGE_ENDPOINT` 在容器里必须用 `host.docker.internal:19000`，写容器名会让浏览器校验失败。
+
+验证完已 `docker compose stop server h5 admin`，只留 MySQL/Redis/RustFS 给本地开发用。
+
+## 用例统计（P6-09 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 335 跑 / 192 跳过 |
+| 后端七组门控齐开 | 335 跑 / 0 跳过 |
 | H5（vitest） | 87 |
 | 后台（vitest） | 73 |
 | 接口冒烟 | 34 |

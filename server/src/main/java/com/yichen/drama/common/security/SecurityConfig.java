@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.Base64;
 
 /**
@@ -51,7 +50,7 @@ public class SecurityConfig {
                     "yichen.drama.security.phone-aes-key 必须是 base64 编码的 " + AES_KEY_BYTES + " 字节，当前 " + aes.length);
         }
 
-        boolean local = Arrays.asList(env.getActiveProfiles()).contains("local");
+        boolean local = SecretGuards.isLocal(env);
         if (!local && (DEV_HMAC_KEY.equals(hmac) || DEV_AES_KEY.equals(props.getPhoneAesKey()))) {
             throw new IllegalStateException(
                     "非 local 环境必须注入 YC_PHONE_HMAC_KEY 与 YC_PHONE_AES_KEY，不能使用仓库默认密钥");

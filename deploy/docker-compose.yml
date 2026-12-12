@@ -65,6 +65,75 @@ services:
       timeout: 3s
       retries: 10
 
+  # ---- 应用服务（P6-09）----
+  # 本地起全栈：docker compose up -d --build（会与本地 mvnw / npm dev 抢端口，二选一）
+  # 前端 nginx 用服务名反代 /api 到 yc-server，同源，不需要 CORS。
+  server:
+    build:
+      context: ../server
+    image: yichen-drama-server:${YC_IMAGE_TAG:-local}
+    container_name: yc-server
+    restart: unless-stopped
+    # 密钥等变量从 .env 注入。不在这里写 ${YC_XXX:-}，否则空值会覆盖 application.yml 的默认值，
+    # 反而把「本地用默认值」这条路堵死（Spring 只认「变量不存在」，不认「变量为空」）。
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      # 容器内监听 8080，宿主端口由 ports 决定；.env 里的 SERVER_PORT 不能透进来
+      SERVER_PORT: "8080"
+      # 容器内走服务名与容器端口，不是宿主映射端口
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-yichen_drama}
+      MYSQL_APP_USER: ${MYSQL_APP_USER:-yichen_app}
+      MYSQL_APP_PASSWORD: ${MYSQL_APP_PASSWORD:-yichen_app_pwd}
+      MYSQL_MIGRATOR_USER: ${MYSQL_MIGRATOR_USER:-yichen_migrator}
+      MYSQL_MIGRATOR_PASSWORD: ${MYSQL_MIGRATOR_PASSWORD:-yichen_migrator_pwd}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      # 预签名 URL 的 host 要能被浏览器访问，所以用宿主映射地址，不能写 rustfs:9000
+      STORAGE_ENDPOINT: ${STORAGE_PUBLIC_ENDPOINT:-http://localhost:19000}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-ycadmin}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-yichen-drama-dev-secret}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-yichen-drama-media-dev}
+      TZ: Asia/Shanghai
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    # 容器内访问宿主上的 RustFS 时用这个别名（Linux 由 host-gateway 提供）
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+
+  h5:
+    build:
+      context: ../web-h5
+    image: yichen-drama-h5:${YC_IMAGE_TAG:-local}
+    container_name: yc-h5
+    restart: unless-stopped
+    ports:
+      - "${H5_PORT:-8081}:80"
+    depends_on:
+      - server
+
+  admin:
+    build:
+      context: ../web-admin
+    image: yichen-drama-admin:${YC_IMAGE_TAG:-local}
+    container_name: yc-admin
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_PORT:-8082}:80"
+    depends_on:
+      - server
+
 volumes:
   yc-mysql-data:
   yc-redis-data:
