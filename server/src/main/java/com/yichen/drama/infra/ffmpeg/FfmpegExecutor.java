@@ -12,11 +12,17 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** 只负责拼命令与跑进程，不掺业务判断。 */
 public final class FfmpegExecutor {
 
     private static final int MAX_ERROR_LEN = 480;
+    private static final int MAX_OUTPUT_LEN = 20_000;
+    /** 进程结束后等读线程收尾的时间：正常情况几毫秒，留 2 秒给大输出 */
+    private static final long READER_JOIN_MILLIS = 2_000;
+    private static final long READER_JOIN_AFTER_KILL_MILLIS = 500;
 
     private FfmpegExecutor() {
     }
@@ -79,75 +85,55 @@ public final class FfmpegExecutor {
     }
 
     public static void execute(List<String> command, Duration timeout) {
-        Process process = null;
+        RunResult result;
         try {
-            process = new ProcessBuilder(command)
-                    .redirectErrorStream(true)
-                    .start();
-            String output = readAll(process);
-            boolean finished = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
-            if (!finished) {
-                process.destroyForcibly();
-                throw new FfmpegException("ffmpeg timeout after " + timeout + ": " + truncate(output));
-            }
-            if (process.exitValue() != 0) {
-                throw new FfmpegException("ffmpeg exit " + process.exitValue() + ": " + truncate(output));
-            }
+            result = run(command, timeout);
         } catch (IOException e) {
             throw new FfmpegException("ffmpeg not executable: " + command.get(0), e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new FfmpegException("ffmpeg interrupted", e);
-        } finally {
-            if (process != null && process.isAlive()) {
-                process.destroyForcibly();
-            }
+        }
+        if (result.timedOut()) {
+            throw new FfmpegException("ffmpeg timeout after " + timeout + ": " + truncate(result.output()));
+        }
+        if (result.exitCode() != 0) {
+            throw new FfmpegException("ffmpeg exit " + result.exitCode() + ": " + truncate(result.output()));
         }
     }
 
     /** 用 ffmpeg -i 的输出解析时长；取不到返回 0，不抛异常（时长只影响展示，不该阻断转码）。 */
     public static int probeDurationSec(String ffmpeg, Path file, Duration timeout) {
-        Process process = null;
+        List<String> command = List.of(ffmpeg, "-hide_banner", "-i", file.toAbsolutePath().toString());
+        RunResult result;
         try {
-            process = new ProcessBuilder(ffmpeg, "-hide_banner", "-i", file.toAbsolutePath().toString())
-                    .redirectErrorStream(true)
-                    .start();
-            String output = readAll(process);
-            if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
-                process.destroyForcibly();
-                return 0;
-            }
-            java.util.regex.Matcher m = java.util.regex.Pattern
-                    .compile("Duration: (\\d+):(\\d+):(\\d+)(?:\\.(\\d+))?")
-                    .matcher(output);
-            if (!m.find()) {
-                return 0;
-            }
-            int hours = Integer.parseInt(m.group(1));
-            int minutes = Integer.parseInt(m.group(2));
-            int seconds = Integer.parseInt(m.group(3));
-            String fraction = m.group(4) == null ? "0" : m.group(4);
-            int millis = Integer.parseInt((fraction + "00").substring(0, 3));
-            return hours * 3600 + minutes * 60 + seconds + (millis >= 500 ? 1 : 0);
+            result = run(command, timeout);
         } catch (IOException e) {
             return 0;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return 0;
-        } finally {
-            if (process != null && process.isAlive()) {
-                process.destroyForcibly();
-            }
         }
+        if (result.timedOut()) {
+            return 0;
+        }
+        Matcher m = Pattern.compile("Duration: (\\d+):(\\d+):(\\d+)(?:\\.(\\d+))?")
+                .matcher(result.output());
+        if (!m.find()) {
+            return 0;
+        }
+        int hours = Integer.parseInt(m.group(1));
+        int minutes = Integer.parseInt(m.group(2));
+        int seconds = Integer.parseInt(m.group(3));
+        String fraction = m.group(4) == null ? "0" : m.group(4);
+        int millis = Integer.parseInt((fraction + "00").substring(0, 3));
+        return hours * 3600 + minutes * 60 + seconds + (millis >= 500 ? 1 : 0);
     }
 
     public static boolean available(String ffmpeg) {
         try {
-            Process p = new ProcessBuilder(ffmpeg, "-version")
-                    .redirectErrorStream(true)
-                    .start();
-            readAll(p);
-            return p.waitFor(10, TimeUnit.SECONDS) && p.exitValue() == 0;
+            RunResult result = run(List.of(ffmpeg, "-version"), Duration.ofSeconds(10));
+            return !result.timedOut() && result.exitCode() == 0;
         } catch (IOException e) {
             return false;
         } catch (InterruptedException e) {
@@ -160,18 +146,61 @@ public final class FfmpegExecutor {
         return Files.isRegularFile(path) && path.toFile().length() > 0;
     }
 
-    private static String readAll(Process process) throws IOException {
-        StringBuilder sb = new StringBuilder();
+    private record RunResult(int exitCode, String output, boolean timedOut) {
+    }
+
+    /**
+     * 跑一个子进程并读取它的合并输出。
+     * <p>
+     * 输出必须由**独立线程**读：如果先同步 readLine 到流结束，ffmpeg 卡住时读不到 EOF，
+     * 主线程永远走不到 waitFor，超时形同虚设，转码线程会被一直占住。
+     */
+    private static RunResult run(List<String> command, Duration timeout) throws IOException, InterruptedException {
+        Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+        StringBuilder collected = new StringBuilder();
+        Thread reader = new Thread(() -> drain(process, collected), "ffmpeg-output");
+        reader.setDaemon(true);
+        reader.start();
+
+        boolean finished;
+        try {
+            finished = process.waitFor(Math.max(1, timeout.toMillis()), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            process.destroyForcibly();
+            reader.interrupt();
+            throw e;
+        }
+        if (!finished) {
+            process.destroyForcibly();
+        }
+        try {
+            reader.join(finished ? READER_JOIN_MILLIS : READER_JOIN_AFTER_KILL_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        String output;
+        synchronized (collected) {
+            output = collected.toString();
+        }
+        int exitCode = finished ? process.exitValue() : -1;
+        return new RunResult(exitCode, output, !finished);
+    }
+
+    private static void drain(Process process, StringBuilder sink) {
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                if (sb.length() < 20_000) {
-                    sb.append(line).append('\n');
+                // 超过上限仍继续读，只是不再收集：必须把流读完，否则子进程写满缓冲区会卡住
+                synchronized (sink) {
+                    if (sink.length() < MAX_OUTPUT_LEN) {
+                        sink.append(line).append('\n');
+                    }
                 }
             }
+        } catch (IOException ignored) {
+            // 进程被强杀时流会关闭，属于预期
         }
-        return sb.toString();
     }
 
     private static String truncate(String text) {

@@ -35,6 +35,14 @@ spring:
           max-active: 8
           max-idle: 4
 
+  # 定时任务默认只用 1 个线程（Spring 默认 1），而转码轮询一次可能跑好几分钟：
+  # 不放开的话，转码一开始，关单/热度落库/日志分表/对账/告警全部被饿住。
+  task:
+    scheduling:
+      pool:
+        size: 6
+      thread-name-prefix: yc-sched-
+
   jackson:
     default-property-inclusion: non_null
     time-zone: Asia/Shanghai

@@ -85,7 +85,9 @@ public class AdminAuthService {
         }
         AdminUserEntity admin = adminUserMapper.selectById(token.id());
         if (admin == null) {
-            throw new BizException(ErrorCode.ADMIN_FORBIDDEN);
+            // 令牌指向的账号已被删除：这是「会话失效」而不是「权限不足」。
+            // 返回 403 会让前端只弹一句"没有后台访问权限"并停在原页面，用户无路可走。
+            throw new BizException(ErrorCode.UNAUTHORIZED);
         }
         if (admin.getStatus() == null || admin.getStatus() != 1) {
             throw new BizException(ErrorCode.ACCOUNT_BANNED);

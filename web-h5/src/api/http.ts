@@ -24,6 +24,9 @@ type Options = {
   signal?: AbortSignal
 }
 
+/** 默认请求超时：移动网络下挂起的连接不会自己结束，用户会一直看到转圈。 */
+const DEFAULT_TIMEOUT_MS = 15_000
+
 /** 薄封装：注入 token、解包 Result、非 0 抛 ApiError。401 交给调用方决定是否跳登录。 */
 export async function request<T>(path: string, options: Options = {}): Promise<T> {
   const headers: Record<string, string> = {}
@@ -33,9 +36,6 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`
   }
-
-  /** 默认请求超时：移动网络下挂起的连接不会自己结束，用户会一直看到转圈。 */
-const DEFAULT_TIMEOUT_MS = 15_000
 
   let res: Response
   // 超时与调用方传入的 signal 合并：不用 AbortSignal.any，是为了兼容旧版微信 WebView

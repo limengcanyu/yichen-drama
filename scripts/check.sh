@@ -42,6 +42,7 @@ if [[ $FULL -eq 1 ]]; then
   echo "== 灌回演示数据（集成测试会清空内容表）=="
   docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 yichen_drama \
     <"$ROOT/scripts/seed_demo.sql" 2>/dev/null
+  echo "  元数据已灌；剧集是可播还是「待转码」取决于对象存储里有没有视频，补媒体跑 ./scripts/seed_media.sh"
   python3 "$ROOT/scripts/gen_data_dictionary.py" | tail -1
 
   echo "== 备份与恢复演练（P8-03）=="

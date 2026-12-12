@@ -31,6 +31,9 @@ client.interceptors.response.use(
           router.replace('/login')
         }
       })
+      // 会话已失效：页面马上被路由替换，这里不 reject。
+      // 否则每个正在飞的请求都会变成一个 Uncaught (in promise)，控制台一片红。
+      return new Promise(() => {})
     }
     const message = error.response?.data?.message || error.message || '请求失败，请稍后再试'
     // 会话校验失败由布局层统一回登录页，这里不再弹一条噪音

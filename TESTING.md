@@ -262,10 +262,10 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 
 集成用例在 CI 默认跳过（`@EnabledIfSystemProperty`），本地跑了才证明链路成立。
 
-**注意**：`ContentQueryIntegrationTest` 断言的是全表总数，会清空 `category`/`drama`/`episode`。手工演示数据用 `scripts/seed_demo.sql` 重灌：
+**注意**：`ContentQueryIntegrationTest` 断言的是全表总数，会清空 `category`/`drama`/`episode`。手工演示数据用一条命令重灌（元数据 + 样片转码，跑完剧集才可播）：
 
 ```
-docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 yichen_drama < scripts/seed_demo.sql
+./scripts/seed_all.sh
 ```
 
 ## 手工验收记录（P3-01 播放进度，2026-12-10）
@@ -1098,15 +1098,15 @@ lint 与 CI：
 | `preflight.sh` 用随机密钥 + 已清场库 | 14 项全过，exit=0 |
 | 清场后重灌 `seed_demo.sql` | 6 部剧 / 10 集恢复，前端可正常访问 |
 
-## 用例统计（上线前代码复查后）
+## 用例统计（第二回复查后）
 
 | 套件 | 数量 |
 | --- | --- |
-| 后端默认 | 394 跑 / 205 跳过 |
-| 后端七组门控齐开 | 本轮复查未复跑（上一次为 387 跑 / 0 跳过 / 0 失败）；新增的观测用例不依赖外部依赖，默认档已覆盖 |
+| 后端默认 | 401 跑 / 205 跳过 |
+| 后端七组门控齐开 | 本轮未复跑（上一次 387 跑 / 0 跳过 / 0 失败）；新增用例均不依赖外部依赖，默认档已覆盖 |
 | H5（vitest） | 131（19 文件） |
-| 后台（vitest） | 73 |
+| 后台（vitest） | 75（10 文件） |
 | 接口冒烟 | 34 |
-| 运维脚本 | 备份 / 演练 / 磁盘 / 自检 / 清场 5 个，成功与失败路径均已手验 |
+| 运维脚本 | 备份 / 演练 / 磁盘 / 自检 / 清场 / 演示媒体 6 个，成功与失败路径均已手验 |
 | 前端 lint | H5 与后台均 0 error |
 | 文档自检 | 设计稿 49 份，索引完整、内链有效 |
