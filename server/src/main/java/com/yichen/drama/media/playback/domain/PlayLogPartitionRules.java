@@ -56,6 +56,23 @@ public final class PlayLogPartitionRules {
         return missing;
     }
 
+    /** 分区健康快照：三个条件分别对应「结构坏了」「数据已漏」「未来要漏」。 */
+    public record Health(boolean healthy, boolean pmaxPresent, boolean pmaxHasData,
+                         List<YearMonth> missing) {
+    }
+
+    /**
+     * 健康判定。pmax 缺失说明兜底结构被破坏；pmax 有数据说明已经有行漏进来了；
+     * missing 非空说明未来某个月开始会漏——三种都要报，不能只报一种。
+     */
+    public static Health health(Set<String> existing, YearMonth current, int aheadMonths,
+                                boolean pmaxHasData) {
+        List<YearMonth> missing = missingAhead(existing, current, aheadMonths);
+        boolean pmaxPresent = existing.contains(PMAX);
+        boolean healthy = pmaxPresent && !pmaxHasData && missing.isEmpty();
+        return new Health(healthy, pmaxPresent, pmaxHasData, missing);
+    }
+
     /**
      * 可以整块删掉的分区：整月都早于「当前月往前 retentionMonths 个月」的 1 号。
      * 也就是保留「N 个月历史 + 当月」。例如当前 2026-12、保留 6 个月，cutoff 是 2026-06-01，

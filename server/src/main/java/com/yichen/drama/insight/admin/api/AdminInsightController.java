@@ -1,17 +1,20 @@
 package com.yichen.drama.insight.admin.api;
 
+import com.yichen.drama.admin.domain.AdminGuard;
 import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.api.Result;
 import com.yichen.drama.insight.admin.api.AdminPlayLogResp;
 import com.yichen.drama.insight.admin.service.AdminDashboardService;
 import com.yichen.drama.insight.admin.service.AdminInsightService;
 import com.yichen.drama.insight.admin.service.AdminPlayLogQueryService;
+import com.yichen.drama.media.playback.service.PlayLogPartitionService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,17 +31,33 @@ public class AdminInsightController {
     private final AdminInsightService insightService;
     private final AdminDashboardService dashboardService;
     private final AdminPlayLogQueryService playLogQueryService;
+    private final PlayLogPartitionService partitionService;
 
     public AdminInsightController(AdminInsightService insightService, AdminDashboardService dashboardService,
-                                  AdminPlayLogQueryService playLogQueryService) {
+                                  AdminPlayLogQueryService playLogQueryService,
+                                  PlayLogPartitionService partitionService) {
         this.insightService = insightService;
         this.dashboardService = dashboardService;
         this.playLogQueryService = playLogQueryService;
+        this.partitionService = partitionService;
     }
 
     @GetMapping("/dashboard")
     public Result<DashboardResp> dashboard(@RequestParam(required = false) Integer days) {
         return Result.ok(dashboardService.load(days));
+    }
+
+    /** 分区状态：只读，不触发 DDL，运营也能看。 */
+    @GetMapping("/play-log/partitions")
+    public Result<AdminPartitionResp> partitionStatus() {
+        return Result.ok(AdminPartitionResp.from(partitionService.status()));
+    }
+
+    /** 立即补分区 / 删过期分区：跑 DDL，只给超管。 */
+    @PostMapping("/play-log/partitions/repair")
+    public Result<AdminPartitionResp> repairPartitions() {
+        AdminGuard.requireSuperAdmin();
+        return Result.ok(AdminPartitionResp.from(partitionService.maintain()));
     }
 
     @GetMapping("/orders")

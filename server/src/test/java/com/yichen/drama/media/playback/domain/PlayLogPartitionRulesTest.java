@@ -91,4 +91,27 @@ class PlayLogPartitionRulesTest {
         assertThat(PlayLogPartitionRules.expired(existing, YearMonth.of(2026, 12), 6))
                 .containsExactly("p202001");
     }
+
+    @Test
+    @DisplayName("健康判定：pmax 缺失、pmax 有数据、未来缺分区，三种都要报")
+    void health() {
+        Set<String> full = new LinkedHashSet<>(List.of("p202612", "p202701", "p202702", "p202703", "pmax"));
+        YearMonth now = YearMonth.of(2026, 12);
+
+        PlayLogPartitionRules.Health ok = PlayLogPartitionRules.health(full, now, 3, false);
+        assertThat(ok.healthy()).isTrue();
+        assertThat(ok.missing()).isEmpty();
+
+        PlayLogPartitionRules.Health leaked = PlayLogPartitionRules.health(full, now, 3, true);
+        assertThat(leaked.healthy()).isFalse();
+        assertThat(leaked.pmaxHasData()).isTrue();
+
+        Set<String> noPmax = new LinkedHashSet<>(List.of("p202612", "p202701", "p202702", "p202703"));
+        assertThat(PlayLogPartitionRules.health(noPmax, now, 3, false).healthy()).isFalse();
+
+        Set<String> gap = new LinkedHashSet<>(List.of("p202612", "p202701", "pmax"));
+        PlayLogPartitionRules.Health missing = PlayLogPartitionRules.health(gap, now, 3, false);
+        assertThat(missing.healthy()).isFalse();
+        assertThat(missing.missing()).containsExactly(YearMonth.of(2027, 2), YearMonth.of(2027, 3));
+    }
 }

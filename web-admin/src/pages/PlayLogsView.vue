@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { exportPlayLogs, listDramas, listPlayLogs } from '../api/admin'
-import type { AdminPlayLog, DramaBrief } from '../api/types'
+import {
+  exportPlayLogs,
+  getPartitionStatus,
+  listDramas,
+  listPlayLogs,
+  repairPartitions,
+} from '../api/admin'
+import type { AdminPartition, AdminPlayLog, DramaBrief } from '../api/types'
+import { canManageAccounts } from '../utils/adminRules'
 import { formatTime } from '../utils/format'
+import { useAdminAuthStore } from '../stores/adminAuth'
 import {
   clampRange,
   recentRange,
@@ -27,8 +35,30 @@ const total = ref(0)
 const loading = ref(false)
 const exporting = ref(false)
 const dramas = ref<DramaBrief[]>([])
+const partition = ref<AdminPartition | null>(null)
+const repairing = ref(false)
+
+const auth = useAdminAuthStore()
+const canRepair = computed(() => canManageAccounts(auth.user?.role))
 
 const today = todayStr()
+
+/** 「预建至」= 已存在的月分区里最大的那个；只用来给运维一个直观的时间点。 */
+const builtUntil = computed(() => {
+  const months = (partition.value?.existing ?? []).filter((name) => /^p\d{6}$/.test(name)).sort()
+  const last = months[months.length - 1]
+  return last ? `${last.slice(1, 5)}-${last.slice(5, 7)}` : '—'
+})
+
+const partitionProblem = computed(() => {
+  const status = partition.value
+  if (!status || status.healthy) return ''
+  const reasons: string[] = []
+  if (!status.pmaxPresent) reasons.push('兜底分区 pmax 不存在，分区结构需要人工修复')
+  if (status.pmaxHasData) reasons.push('已经有数据写进兜底分区 pmax，说明此前的月分区缺失')
+  if (status.missing.length) reasons.push(`缺少 ${status.missing.length} 个月份分区：${status.missing.join('、')}`)
+  return reasons.join('；')
+})
 
 const queryParams = computed(() =>
   toQuery({
@@ -50,6 +80,31 @@ async function loadDramas() {
   } catch {
     // 剧列表拿不到不影响按 uid / 日期查，下拉留空即可
     dramas.value = []
+  }
+}
+
+async function loadPartition() {
+  try {
+    partition.value = await getPartitionStatus()
+  } catch {
+    // 状态拿不到不影响查明细，保持上一次结果即可
+  }
+}
+
+async function repair() {
+  repairing.value = true
+  try {
+    const before = partition.value?.missing.length ?? 0
+    partition.value = await repairPartitions()
+    ElMessage.success(
+      partition.value.healthy
+        ? '分区已修复，pmax 为空'
+        : `已执行修复，补齐 ${Math.max(before - partition.value.missing.length, 0)} 个分区`,
+    )
+  } catch {
+    // 403/DDL 失败由请求层提示
+  } finally {
+    repairing.value = false
   }
 }
 
@@ -118,6 +173,7 @@ function onSizeChange() {
 
 onMounted(() => {
   void loadDramas()
+  void loadPartition()
   void load()
 })
 </script>
@@ -132,6 +188,34 @@ onMounted(() => {
         </p>
       </div>
     </div>
+
+    <p v-if="partition && partition.healthy" class="partition-ok">
+      分区正常 · {{ partition.existing.length }} 个 · 预建至 {{ builtUntil }} · 每天 04:20 自动维护
+    </p>
+    <el-alert
+      v-else-if="partition"
+      class="partition-bad"
+      type="error"
+      :closable="false"
+      show-icon
+      title="播放明细分区异常"
+    >
+      <template #default>
+        <span>{{ partitionProblem }}</span>
+        <el-button
+          v-if="canRepair"
+          class="repair-btn"
+          size="small"
+          type="danger"
+          plain
+          :loading="repairing"
+          @click="repair"
+        >
+          立即修复
+        </el-button>
+        <span v-else class="repair-hint">请通知超管处理</span>
+      </template>
+    </el-alert>
 
     <div class="toolbar">
       <el-select
@@ -245,5 +329,24 @@ onMounted(() => {
 
 .mono {
   font-variant-numeric: tabular-nums;
+}
+
+.partition-ok {
+  margin: 0 0 12px;
+  color: #8a8f99;
+  font-size: 12px;
+}
+
+.partition-bad {
+  margin-bottom: 12px;
+}
+
+.repair-btn {
+  margin-left: 12px;
+}
+
+.repair-hint {
+  margin-left: 12px;
+  color: #8a8f99;
 }
 </style>

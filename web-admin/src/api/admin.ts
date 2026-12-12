@@ -7,6 +7,7 @@ import type {
   AdminDiff,
   AdminFlow,
   AdminOrder,
+  AdminPartition,
   AdminRun,
   AdminEpisode,
   AdminMe,
@@ -193,4 +194,16 @@ export function listPlayLogs(params: PlayLogQuery) {
 export function exportPlayLogs(params: PlayLogQuery) {
   const { page: _page, size: _size, ...rest } = params
   return downloadFile('/api/v1/admin/play-logs/export', rest)
+}
+
+export function getPartitionStatus() {
+  return request<AdminPartition>({ url: '/api/v1/admin/play-log/partitions' })
+}
+
+/** 立即补分区：后端仅超管可调，运营会拿到 403。 */
+export function repairPartitions() {
+  return request<AdminPartition>({
+    url: '/api/v1/admin/play-log/partitions/repair',
+    method: 'post',
+  })
 }

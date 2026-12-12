@@ -280,3 +280,16 @@ export interface PlayLogQuery {
   page?: number
   size?: number
 }
+
+/** play_log 分区状态（P6-06）：healthy 是 pmax 存在 + pmax 为空 + 未来分区齐全的合取。 */
+export interface AdminPartition {
+  table: string
+  existing: string[]
+  missing: string[]
+  pmaxPresent: boolean
+  pmaxHasData: boolean
+  aheadMonths: number
+  retentionMonths: number
+  healthy: boolean
+  checkedAt: number
+}

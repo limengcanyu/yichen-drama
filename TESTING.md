@@ -100,6 +100,9 @@
 | `separateUsersAndEpisodes` / `hitsCurrentPartition` | 集成（需 MySQL） | 用户与集互不串行；当月会话落在当月分区而非 pmax | `PlayLogIntegrationTest` |
 | `dashboardUsesSessions` / `rejectedReportWritesNothing` | 集成（需 MySQL） | 看板播放次数按会话、播放集数按用户×集；被拒的上报不写明细 | `PlayLogIntegrationTest` |
 | `maintainIsIdempotent` / `recreatesMissingFuturePartition` | 集成（需 MySQL，会改表结构） | 分区维护幂等；缺的未来分区能从 pmax 拆回来 | `PlayLogPartitionJobTest` |
+| `health` | 单元 | 三条件合取：分区齐全且 pmax 空 → 健康；pmax 有数据 → 不健康；pmax 缺失 → 不健康；缺口按月升序精确输出（跨年连续） | `PlayLogPartitionRulesTest` |
+| `statusIsConsistent` / `detectsPmaxData` | 集成（需 MySQL） | 现网 `healthy` 与 `missing`/`pmaxHasData` 自洽；插 2030 行到 pmax → `pmaxHasData=true` 且不健康，删后恢复 | `PlayLogPartitionIntegrationTest` |
+| `repairOnlySuperAdmin` / `repairIsIdempotent` | 集成（需 MySQL，会改表结构） | 运营 `GET` 200 / `POST` 403 `20007`；超管连调两次 `existing` 集合不变 | `PlayLogPartitionIntegrationTest` |
 | `weights` / `negatives` / `dayZero` / `decay` / `todayLargerThanHeat` / `futurePublish` / `clamps` / `keys` | 单元 | 权重 1/3/5、负值按 0、当日加权、每 7 天摊薄一半、heat 小于当日分按 0、未来上线按 0、int 上界、Redis key 形状 | `HeatRulesTest` |
 | `playOncePerSession` / `finishOncePerDay` | 集成（需 MySQL + Redis） | 同一会话续报只 +1；完播 +3 且同日不再加，第二场只 +1 | `HeatIntegrationTest` |
 | `unlockOnce` / `flushIsIdempotent` | 集成（需 MySQL + Redis） | 解锁 +5 且重复解锁不加；落库把当日总分加到 heat、重复执行不重复累加、hot_score 按公式 | `HeatIntegrationTest` |
@@ -204,7 +207,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 314, Failures: 0, Errors: 0, Skipped: 188
+默认：    Tests run: 319, Failures: 0, Errors: 0, Skipped: 192
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -223,8 +226,9 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 登录锁定：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dyc.it.redis=true -Dtest=AdminLoginLockIntegrationTest）
 播放明细：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=AdminPlayLogQueryIntegrationTest）
 手机号加密：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dyc.it.redis=true -Dtest=PhoneEncryptionIntegrationTest）
+分区健康：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=PlayLogPartitionIntegrationTest）
 运营查询：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=AdminInsightIntegrationTest）
-七组同跑：Tests run: 314, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+七组同跑：Tests run: 319, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 87 passed (87)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
 后台单测：Tests 73 passed (73)                              （cd web-admin && npm test）
@@ -730,6 +734,39 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | --- | --- |
 | 后端默认 | 314 跑 / 188 跳过 |
 | 后端七组门控齐开 | 314 跑 / 0 跳过 |
+| H5（vitest） | 87 |
+| 后台（vitest） | 73 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P6-06 play_log 分区健康检查与自愈，2026-12-12）
+
+接口实测（后端 8080，local，超管令牌）：
+
+| 项 | 结果 |
+| --- | --- |
+| `GET /api/v1/admin/play-log/partitions` | `existing` 14 个（`p202612`、`p202701`…`p202712`、`pmax`）、`missing: []`、`pmaxPresent: true`、`pmaxHasData: false`、`healthy: true` |
+| `POST .../partitions/repair` | 200，返回 `healthy: true`、`missing: []`（补齐 0 个） |
+| 运营账号 `POST` | 403 `20007`「没有后台访问权限」 |
+| 连续两次 `repair` | `existing` 集合不变，幂等 |
+
+页面实测（`localhost:5174/play-logs`，`admin` 超管）：
+
+| 项 | 结果 |
+| --- | --- |
+| 健康态 | 一行灰字「分区正常 · 14 个 · 预建至 2027-12 · 每天 04:20 自动维护」；表格 15 条、脱敏号、已注销显示 `#9812043（已注销）` |
+| 异常态构造 | 往 `play_log PARTITION (pmax)` 插 2030-01-01 的行（id 9990001、uid 991001）→ 刷新 |
+| 异常态页面 | 红色 `el-alert`「播放明细分区异常」+「已经有数据写进兜底分区 pmax，说明此前的月分区缺失」+「立即修复」 |
+| 点「立即修复」 | toast「已执行修复，补齐 0 个分区」；状态仍红——`pmax` 里的历史行不搬回月分区 |
+| 恢复 | `DELETE FROM play_log WHERE uid=991001` 后刷新，回到灰字健康态，`pmax` 计数 0 |
+
+回归：`./scripts/check.sh --full` 全绿；`./scripts/smoke.sh` 34 项通过。演示数据已由 check.sh 重灌。
+
+## 用例统计（P6-06 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 319 跑 / 192 跳过 |
+| 后端七组门控齐开 | 319 跑 / 0 跳过 |
 | H5（vitest） | 87 |
 | 后台（vitest） | 73 |
 | 接口冒烟 | 34 |

@@ -148,3 +148,11 @@ cd ../web-h5 && npm i && npm run dev                        # H5 :5173，后台 
 加密之后「密钥忘了换就上线」是新的翻车方式，所以非 local 环境仍用仓库默认密钥会**直接拒绝启动**，跟 `YC_JWT_SECRET` 一套风格。注销现在会把摘要和密文一起置 NULL，即使拿到库和密钥也还原不出原号。
 
 改动：新增 `common/security/{PhoneCrypto,SecurityProperties,SecurityConfig,PhoneEncryptionBackfill}`、`V13__phone_encryption.sql`、两个测试类；改 `UserService`（写双列、按摘要查、统一 `plainPhone`/`maskedPhones` 出口）、`UserDeletionService`、`AdminInsightService`、`AdminPlayLogQueryService`、实体与两份配置；顺带修了 `check.sh` 里 `$label` 接中文的展开 bug。接口与页面零改动，前端不用发版。
+
+**P6-06 play_log 分区健康检查与自愈已完成**（待你验收）：P3-07 的分区维护挂在「每月 1 日 04:20」，这套设计最大的问题是**故障静默、代价滞后**——那天 DDL 要是失败（锁超时、迁移账号口令轮换），下一次机会在 30 天后，期间所有播放明细照常写入成功、接口 200、看板数字正常，只是全落进了兜底分区 `pmax`；等有人发现，`pmax` 里可能已经堆了几个月上百万行，补分区得 `REORGANIZE` 搬数据，锁表时间跟行数成正比。所以补的不是更复杂的分区逻辑，而是「坏了当天知道、并且自己能修」。
+
+四件事：一是**频率从每月改成每天**，同一套幂等维护（缺就补、过期就删），成本就是一条 `information_schema` 查询加一次探测，把失败窗口从 30 天压到 1 天。二是**探活不用 `COUNT`**——`pmax` 在出故障时恰好是数据最多的时候，`COUNT` 会让监控自己变成全扫兜底分区的慢查询，改成 `SELECT 1 ... LIMIT 1`。三是两个刻意的不作为：`pmax` **非空不拒绝写入**（宁可数据进兜底分区、还能查能补，也不能丢明细），`pmax` **缺失不自动重建**（重建要把所有分区重新 `REORGANIZE`，风险大于收益，停下来等人看）。四是**健康判定三条件合取**：`pmax` 存在 + `pmax` 空 + 未来 3 个月分区齐全，正好对应「结构破了」「数据已漏」「明天要漏」三种真实故障。
+
+可见性落在后台播放明细页顶部：健康时只有一行灰字「分区正常 · 14 个 · 预建至 2027-12 · 每天 04:20 自动维护」，异常时红色告警 + 「立即修复」（**仅超管**，运营只能看不能动）。修复接口是「现在就跑一次维护」，不引入新的 DDL 路径；注意它只补缺分区，**不会把 `pmax` 里已经落下的历史行搬回来**，所以「`pmax` 有数据」时点完仍是不健康——这一点在文案上写明了，避免运营以为点一下就好。
+
+改动：新增 `PlayLogPartitionService`、`AdminPartitionResp`、`admin/domain/AdminGuard`（顺便收掉两处重复的 `requireSuperAdmin`），`PlayLogPartitionJob` 瘦身成只调度；`PlayLogPartitionRules` 加纯函数 `health(...)`。实测：插一条 2030-01-01 的演示行到 `pmax`，页面立刻转红并给出「立即修复」，清掉行后恢复；运营 `POST` 返回 403 `20007`，超管连点两次幂等。遗留：没有告警通道、没有 Prometheus 指标、多实例下没有分布式锁。
