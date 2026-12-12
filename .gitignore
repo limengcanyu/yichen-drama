@@ -28,3 +28,5 @@ fixtures/
 *.m3u8
 # 只忽略 HLS 切片（MPEG-TS），不要写成 *.ts，会误伤 TypeScript 源码
 **/hls/**/*.ts
+# 数据库备份（P8-03，脚本本地生成，不入库）
+backups/

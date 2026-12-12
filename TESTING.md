@@ -1061,3 +1061,28 @@ lint 与 CI：
 | 接口冒烟 | 34 |
 | 前端 lint | H5 与后台均 0 error |
 | 文档自检 | 设计稿 47 份，索引完整、内链有效 |
+
+## 手工验收记录（P8-03 备份与恢复演练）
+
+| 场景 | 结果 |
+| --- | --- |
+| `./scripts/backup.sh` | `backups/yichen_drama-20261212-142543.sql.gz`，24K，17 张表（含 `flyway_schema_history`） |
+| `./scripts/restore_drill.sh` | 17 张表逐行打印源库/备份行数，全部一致；末行「演练通过…临时库已删除」 |
+| 损坏文件（非 gzip） | `exit=1`，提示「文件损坏，gzip 校验不通过」 |
+| `DISK_MAX_PERCENT=1` | `exit=1` |
+| `BACKUP_DIR=/tmp/yc-no-such-dir` | `exit=1` |
+| `./scripts/disk_check.sh` 正常 | 磁盘 63%、最新备份 0 小时前、库 1.7MB，`exit=0` |
+| `./scripts/check.sh --full` | 全链路 exit=0，备份段自动串在灌数据之后 |
+
+## 用例统计（P8-03 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 387 跑 / 205 跳过 |
+| 后端七组门控齐开 | 387 跑 / 0 跳过 / 0 失败 |
+| H5（vitest） | 125（18 文件） |
+| 后台（vitest） | 73 |
+| 接口冒烟 | 34 |
+| 运维脚本 | 备份 / 演练 / 磁盘检查 3 个，失败路径 3 条退出码已验 |
+| 前端 lint | H5 与后台均 0 error |
+| 文档自检 | 设计稿 48 份，索引完整、内链有效 |
