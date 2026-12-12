@@ -3,6 +3,7 @@ package com.yichen.drama.wallet.reconcile.api;
 import com.yichen.drama.common.api.Result;
 import com.yichen.drama.common.error.BizException;
 import com.yichen.drama.common.error.ErrorCode;
+import com.yichen.drama.common.ratelimit.RateLimit;
 import com.yichen.drama.wallet.config.ReconcileProperties;
 import com.yichen.drama.wallet.reconcile.service.ReconcileService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -32,6 +33,8 @@ public class ReconcileController {
         this.props = props;
     }
 
+    /** 补跑会全表扫描，限 2 次/分，防手滑连点与脚本重放 */
+    @RateLimit(permits = 2, windowSeconds = 60, name = "reconcile-run")
     @PostMapping("/run")
     public Result<ReconcileSummaryResp> run(
             @RequestHeader(value = "X-Yc-Admin-Key", required = false) String key,

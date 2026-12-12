@@ -34,6 +34,19 @@
 
 | 用例 | 层级 | 覆盖点 | 文件 |
 | --- | --- | --- | --- |
+| `数字段归一成占位符` | 单元 | 翻页换 id 不能绕过限流 | `RateLimitRulesTest` |
+| `分档_登录与发码算敏感` | 单元 | 敏感档判定 | `RateLimitRulesTest` |
+| `分档_refresh与logout仍算写档` | 单元 | 共享 IP 下不挤占敏感档 | `RateLimitRulesTest` |
+| `分档_读与写` | 单元 | GET/HEAD 读、写方法写 | `RateLimitRulesTest` |
+| `身份_登录用uid_匿名用ip` | 单元 | 身份键选择 | `RateLimitRulesTest` |
+| `客户端IP_信任代理时取首段` | 单元 | XFF 首段 / 忽略伪造头 | `RateLimitRulesTest` |
+| `客户端IP_代理头为空时回落remoteAddr` | 单元 | 代理头为空回落 | `RateLimitRulesTest` |
+| `窗口序号与重试秒数` | 单元 | 窗口计算与非法窗口兜底 | `RateLimitRulesTest` |
+| `key拼装含身份桶名路径与窗口` | 单元 | Redis key 格式 | `RateLimitRulesTest` |
+| `超过阈值返回 429 与 10002` | 集成 | 真 Redis 打满额度 | `RateLimitIntegrationTest` |
+| `按接口隔离` | 集成 | 一个接口打满不影响另一个 | `RateLimitIntegrationTest` |
+| `路径里的 id 归一` | 集成 | 换 id 同样被拦 | `RateLimitIntegrationTest` |
+| `登录用户按 uid 计数` | 集成 | 两个 token 互不影响 | `RateLimitIntegrationTest` |
 | `ok_shouldCarryDataAndZeroCode` | 单元 | 成功响应结构 | `ResultTest` |
 | `fail_shouldNotCarryData` | 单元 | 失败响应不泄露数据 | `ResultTest` |
 | `info_shouldReturnUnifiedResult` | 接口 | 统一响应体字段 | `SystemControllerTest` |
@@ -917,3 +930,39 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | H5（vitest） | 118 |
 | 后台（vitest） | 73 |
 | 接口冒烟 | 34 |
+
+## 手工验收记录（P7-04 限流与 lint，2026-12-12）
+
+限流（真 Redis，`-Dyc.it.redis=true`，阈值覆盖成 2/分）：
+
+| 项 | 结果 |
+| --- | --- |
+| 超阈值 | 第 3 次 `429`，`{"code":10002,"message":"请求太频繁，请 40 秒后再试"}` |
+| 接口隔离 | `/content/dramas` 打满后 `/content/rankings` 仍 200 |
+| 路径 id 归一 | `/dramas/900001`、`/900002` 之后，`/900003` 直接被拦 |
+| uid 隔离 | A 的 token 打满，B 的 token 仍 200 |
+| 真实后端 | 重启 8080 后 `yc:v1:rate:*` 正常写入；手工把窗口计数推到 10 万，`curl` 得到上面的 429，删键即恢复 |
+
+lint 与 CI：
+
+| 项 | 结果 |
+| --- | --- |
+| H5 `npm run lint` | 0 error / 0 warning |
+| 后台 `npm run lint` | 0 error / 0 warning |
+| `scripts/check.sh` | 已加入两个前端的 lint 步骤 |
+| `.github/workflows/ci.yml` | web job 变为「`npm ci` → lint → test → build」；`web-admin` 补了 lockfile，不再被 guard 跳过 |
+
+本轮修掉的既有问题：`env.d.ts` 的空对象类型（两个前端）、`useSearch.test.ts` 未用参数、`PlayView.vue` 死代码 `isLast`、`EpisodeTable.vue` 未用的 `props`、`DramaListView.vue` 未用的 `useRoute`。
+
+回归：`./scripts/check.sh --full` 等价执行（后端七组门控 `356 跑 / 0 跳过 / 0 失败` + 两个前端 lint/类型/单测/构建全绿）；`./scripts/smoke.sh` 34 项通过。
+
+## 用例统计（P7-04 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 356 跑 / 201 跳过 |
+| 后端七组门控齐开 | 356 跑 / 0 跳过 |
+| H5（vitest） | 118 |
+| 后台（vitest） | 73 |
+| 接口冒烟 | 34 |
+| 前端 lint | H5 与后台均 0 error |

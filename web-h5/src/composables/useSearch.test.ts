@@ -77,7 +77,7 @@ describe('useSearch', () => {
   it('慢请求的回包不会盖掉新结果', async () => {
     const resolvers: Array<(v: PageResult<DramaBrief>) => void> = []
     const { state, search } = setup(
-      (kw) =>
+      (_kw) =>
         new Promise<PageResult<DramaBrief>>((resolve) => {
           resolvers.push((v) => resolve(v))
         }) as Promise<PageResult<DramaBrief>>

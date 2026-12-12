@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import {
   createDrama,
@@ -15,7 +15,6 @@ import { canOffline, canPublish, dramaStatus } from '../utils/status'
 import { formatTime } from '../utils/format'
 import { useAdminAuthStore } from '../stores/adminAuth'
 
-const route = useRoute()
 const router = useRouter()
 const auth = useAdminAuthStore()
 const isSuper = computed(() => auth.user?.role === 'SUPER_ADMIN')

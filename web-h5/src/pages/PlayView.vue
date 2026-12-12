@@ -105,7 +105,6 @@ const nextNo = computed(() =>
     ? episodes.value[currentIndex.value + 1].no
     : null
 )
-const isLast = computed(() => nextNo.value === null && episodes.value.length > 0)
 /** 上架的集数够不够整部剧：不够就是还在更新 */
 const isComplete = computed(() => episodes.value.length >= totalEpisodes.value && totalEpisodes.value > 0)
 const level = computed(() => player.currentLevel.value)
@@ -569,7 +568,8 @@ onBeforeUnmount(() => {
           <p class="drama">{{ drama?.title ?? '易宸短剧' }}</p>
           <p class="ep">
             第 {{ currentNo }} 集<template v-if="currentEpisode?.title">
-              · {{ currentEpisode.title }}</template>
+              · {{ currentEpisode.title }}
+</template>
           </p>
         </div>
         <button class="icon" :aria-label="muted ? '取消静音' : '静音'" @click="toggleMute">

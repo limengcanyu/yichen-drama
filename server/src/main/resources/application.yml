@@ -123,6 +123,15 @@ yichen:
       phone-aes-key: ${YC_PHONE_AES_KEY:ZGV2LW9ubHktcGhvbmUtYWVzLWtleS0zMi1ieXRlcyE=}
       # 启动后是否回填历史明文手机号；生产只在迁移窗口临时置 true
       backfill-enabled: ${YC_PHONE_BACKFILL:false}
+    rate-limit:
+      # 接口级限流（P7-04）：读 300/分、写 60/分、登录与发码 20/分，按接口独立计数。
+      # Redis 不可用时 fail-open；压测需要放行时置 YC_RATE_LIMIT_ENABLED=false
+      enabled: ${YC_RATE_LIMIT_ENABLED:true}
+      default-per-minute: ${YC_RATE_LIMIT_DEFAULT:300}
+      write-per-minute: ${YC_RATE_LIMIT_WRITE:60}
+      sensitive-per-minute: ${YC_RATE_LIMIT_SENSITIVE:20}
+      # 部署在 nginx 后面时置 true，按 X-Forwarded-For 首段取真实 IP
+      trust-proxy: ${YC_RATE_LIMIT_TRUST_PROXY:false}
     auth:
       # 生产必须注入 YC_JWT_SECRET，至少 32 字节，短于 32 字节直接启动失败
       jwt-secret: ${YC_JWT_SECRET:dev-only-jwt-secret-change-me-32bytes}

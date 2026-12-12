@@ -42,6 +42,9 @@ if [[ $FULL -eq 1 ]]; then
   python3 "$ROOT/scripts/gen_data_dictionary.py" | tail -1
 fi
 
+echo "== 前端：静态检查 =="
+( cd "$ROOT/web-h5" && npm run lint 2>&1 | tail -5 )
+
 echo "== 前端：类型检查 =="
 ( cd "$ROOT/web-h5" && npx vue-tsc --noEmit )
 
@@ -50,6 +53,9 @@ echo "== 前端：单测 =="
 
 echo "== 前端：生产构建 =="
 ( cd "$ROOT/web-h5" && npm run build 2>&1 | tail -5 )
+
+echo "== 后台：静态检查 =="
+( cd "$ROOT/web-admin" && npm run lint 2>&1 | tail -5 )
 
 echo "== 后台：类型检查 =="
 ( cd "$ROOT/web-admin" && npx vue-tsc --noEmit )

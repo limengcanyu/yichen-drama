@@ -43,7 +43,23 @@ jobs:
             echo "::notice::未找到 ${{ matrix.app }}/package-lock.json，跳过前端构建（首次 npm install 后生效）"
           fi
 
-      - name: 安装依赖并构建
+      - name: 安装依赖
         if: steps.guard.outputs.ready == 'yes'
         working-directory: ${{ matrix.app }}
-        run: npm ci && npm run build
+        run: npm ci
+
+      # 先 lint 再测再构建：失败越早越省时间
+      - name: 静态检查
+        if: steps.guard.outputs.ready == 'yes'
+        working-directory: ${{ matrix.app }}
+        run: npm run lint
+
+      - name: 单元测试
+        if: steps.guard.outputs.ready == 'yes'
+        working-directory: ${{ matrix.app }}
+        run: npm test
+
+      - name: 构建
+        if: steps.guard.outputs.ready == 'yes'
+        working-directory: ${{ matrix.app }}
+        run: npm run build

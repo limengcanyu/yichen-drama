@@ -192,3 +192,11 @@ cd ../web-h5 && npm i && npm run dev                        # H5 :5173，后台 
 三个纯逻辑都抽出来配了单测：`utils/seek.ts`（比例换算与夹取）、`composables/useAutoplayCountdown.ts`（取消后不许再触发、重复 start 重置）、`utils/clipboard.ts`（见下）。H5 全量 100 → 118。
 
 **一个必须记的坑：`navigator.clipboard.writeText` 会挂起。** 内置浏览器弹出剪贴板权限框且无法交互时，这个 Promise 既不 resolve 也不 reject，分享按钮就永远没反馈（原来那版 `await` 直接死在那里）。现在 `copyText()` 用 1.2 秒超时竞速 + `textarea`/`execCommand` 兜底，失败就提示手动复制。
+
+**P7-04 接口级限流与前端 lint 已完成**（待你验收）
+
+**限流**：所有 `/api/**` 过 `RateLimitInterceptor`，按「接口 + 身份」独立计数——读 300/分、写 60/分、登录与发码 20/分。已登录按 uid、匿名按 IP，路径里的数字段归一成 `{id}`，翻页换 id 绕不过去。Redis 固定窗口（`INCR` + `EXPIRE`），Redis 挂掉时 fail-open 只 warn，不能让限流变成新故障点。少数接口用 `@RateLimit` 单独配，目前只有对账补跑（2 次/分）。
+
+**lint**：两个前端接 ESLint 9 flat config（`@eslint/js` + `typescript-eslint` + `eslint-plugin-vue` 推荐集），`npm run lint` 都是 0 error。CI 从「只 build」改成「lint → 单测 → build」，H5 的 118 条与后台 73 条终于会在 CI 里跑（此前 CI 只构建，测试一条都没执行）。
+
+两个坑：① 固定窗口在分钟边界会重置，集成测试「第 3 次应该 429」偶发拿到 200，用例里加了「距窗口结束不足 6 秒就先等过去」；② 集成测试全从 `127.0.0.1` 来共享一个 IP，local profile 的阈值必须放大到 10 万，限流正确性用 properties 覆盖成 2/分 单独验。

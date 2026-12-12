@@ -5,7 +5,7 @@ import type { AdminEpisode } from '../api/types'
 import { episodeStatus } from '../utils/status'
 import { formatDuration } from '../utils/format'
 
-const props = defineProps<{
+defineProps<{
   episodes: AdminEpisode[]
   uploadingId: number | null
   percent: number
