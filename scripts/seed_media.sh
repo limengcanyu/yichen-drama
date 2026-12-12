@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 演示媒体准备：给 seed_demo.sql 里的剧集生成样片，走「后台上传票据 → 直传对象存储 → 登记转码 → Worker 转码」的真实链路。
 #
-#   ./scripts/seed_media.sh                # 默认 6 部剧的每部前 2 集（跳过草稿剧 9303）
+#   ./scripts/seed_media.sh                # 默认 5 部上线剧的全部集（跳过草稿剧 9303）
 #   ./scripts/seed_media.sh 9301           # 只补 9301 的前 2 集
 #   ./scripts/seed_media.sh 9301,9304 1    # 只补两部剧的第 1 集
 #

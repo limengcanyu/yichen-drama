@@ -162,7 +162,7 @@ case "$SEED" in
   all)
     info "== 演示数据（元数据 + 样片转码，首次约 1–2 分钟）=="
     "$ROOT/scripts/seed_all.sh" >"$LOGS/seed.log" 2>&1 \
-      && ok "6 部剧 / 10 集已就绪" \
+      && ok "6 部剧 / 13 集已就绪" \
       || { warn "演示数据没跑完，看 $LOGS/seed.log；页面仍可打开，剧集会显示「待转码」"; tail -5 "$LOGS/seed.log"; }
     ;;
   meta)

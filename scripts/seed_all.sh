@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 一条命令把演示环境准备好：灌元数据 + 生成样片并转码，跑完页面就能正常播放。
 #
-#   ./scripts/seed_all.sh            # 全量：6 部剧的每部前 2 集
+#   ./scripts/seed_all.sh            # 全量：6 部剧的全部集
 #   ./scripts/seed_all.sh --meta    # 只灌元数据（集都是「待转码」状态，不生成视频）
 #
 # 前置：MySQL/Redis/RustFS 已起、后端 8080 在跑。
@@ -24,7 +24,7 @@ docker exec -i "$MYSQL_CONTAINER" mysql "-u$MYSQL_USER" "-p$MYSQL_PWD" "--defaul
     echo "灌数据失败，检查数据库连接与 seed_demo.sql" >&2
     exit 1
   }
-echo "  完成：6 部剧 / 10 集（集状态为待转码）"
+echo "  完成：6 部剧 / 13 集（集状态为待转码）"
 
 if [[ "${1:-}" == "--meta" ]]; then
   echo "只灌元数据：页面能打开，点播放会提示「这一集还在转码」。要能播请再跑 ./scripts/seed_media.sh"

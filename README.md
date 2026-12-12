@@ -1,6 +1,6 @@
 # 易宸短剧 · yichen-drama
 
-面向移动端的竖屏短剧应用：剧集化内容 + 金币解锁付费。一套仓库同时包含**观众端 H5**、**运营后台**与**后端服务**，一条命令在本地跑起来，点开就有 6 部剧、10 集能播的内容。
+面向移动端的竖屏短剧应用：剧集化内容 + 金币解锁付费。一套仓库同时包含**观众端 H5**、**运营后台**与**后端服务**，一条命令在本地跑起来，点开就有 6 部剧、12 集能播的内容（另有一部草稿剧只在后台可见）。
 
 [![CI](https://github.com/limengcanyu/yichen-drama/actions/workflows/ci.yml/badge.svg)](https://github.com/limengcanyu/yichen-drama/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -138,10 +138,10 @@ flowchart LR
 | 前端测试 | H5 131 条（19 文件）、后台 75 条（10 文件），组件按「设计 → 开发 → 测试 → 验收」推进 |
 | 接口冒烟 | `scripts/smoke.sh` 34 项，覆盖登录、播放鉴权、令牌隔离、对账鉴权 |
 | 静态检查 | ESLint + `vue-tsc` 零错误，两前端构建通过 |
-| 文档 | 14 份编号文档 + 每个组件一份设计稿，索引与内链由 `scripts/check_docs.py` 校验（CI 里跑） |
+| 文档 | 15 份编号文档 + 每个组件一份设计稿，索引与内链由 `scripts/check_docs.py` 校验（CI 里跑） |
 | 代码复查 | 上线前两轮复查共修 14 项，逐条记录在 [docs/audit/](docs/audit/) |
 
-CI 三个 job：文档索引校验、后端全量测试（403 条，含跑真库/真 Redis/真对象存储的集成测试）、两个前端的 lint + 单测 + 构建。CI 绿就是真实链路可用，不只是单测过。
+CI 四个 job：文档索引校验、后端全量测试（403 条，含跑真库/真 Redis/真对象存储的集成测试）、观众端与后台各自的 lint + 单测 + 构建。CI 绿就是真实链路可用，不只是单测过。
 
 ## 仓库结构
 
