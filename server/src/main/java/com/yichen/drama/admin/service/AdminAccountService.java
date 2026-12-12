@@ -33,10 +33,13 @@ public class AdminAccountService {
 
     private final AdminUserMapper adminUserMapper;
     private final AdminAuditService auditService;
+    private final AdminLoginThrottle loginThrottle;
 
-    public AdminAccountService(AdminUserMapper adminUserMapper, AdminAuditService auditService) {
+    public AdminAccountService(AdminUserMapper adminUserMapper, AdminAuditService auditService,
+                               AdminLoginThrottle loginThrottle) {
         this.adminUserMapper = adminUserMapper;
         this.auditService = auditService;
+        this.loginThrottle = loginThrottle;
     }
 
     public PageResult<AdminAccountResp> list(String keyword, String role, Integer status, int page, int size) {
@@ -129,6 +132,8 @@ public class AdminAccountService {
         AdminUserEntity target = requireTarget(id);
         target.setPasswordHash(PasswordHasher.hash(password));
         adminUserMapper.updateById(target);
+        // 顺手解锁：改完密码还得等 15 分钟才能登，等于没帮上忙
+        loginThrottle.clear(target.getUsername());
         // 审计只记动作，不记密码
         auditService.record("ADMIN_RESET_PASSWORD", TARGET, String.valueOf(id),
                 target.getUsername() + " 重置密码");

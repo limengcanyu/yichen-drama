@@ -14,6 +14,10 @@ public class AdminProperties {
     private String bootstrapDisplayName = "易宸超管";
     /** 后台令牌有效期，低频操作不做 refresh */
     private Duration tokenTtl = Duration.ofHours(8);
+    /** 连续登录失败达到该次数即锁定 */
+    private int loginMaxFail = 5;
+    /** 锁定时长，同时是失败计数的滑动窗口 */
+    private Duration loginLock = Duration.ofMinutes(15);
 
     public String getBootstrapUsername() {
         return bootstrapUsername;
@@ -45,5 +49,21 @@ public class AdminProperties {
 
     public void setTokenTtl(Duration tokenTtl) {
         this.tokenTtl = tokenTtl;
+    }
+
+    public int getLoginMaxFail() {
+        return loginMaxFail;
+    }
+
+    public void setLoginMaxFail(int loginMaxFail) {
+        this.loginMaxFail = loginMaxFail;
+    }
+
+    public Duration getLoginLock() {
+        return loginLock;
+    }
+
+    public void setLoginLock(Duration loginLock) {
+        this.loginLock = loginLock;
     }
 }

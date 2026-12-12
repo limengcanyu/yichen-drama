@@ -2,6 +2,7 @@ package com.yichen.drama.admin.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.yichen.drama.admin.config.AdminProperties;
+import com.yichen.drama.admin.domain.AdminLoginRules;
 import com.yichen.drama.admin.domain.AdminRole;
 import com.yichen.drama.admin.domain.PasswordHasher;
 import com.yichen.drama.admin.entity.AdminUserEntity;
@@ -29,30 +30,44 @@ public class AdminAuthService {
     private final AdminUserMapper adminUserMapper;
     private final JwtProvider jwtProvider;
     private final AdminProperties props;
+    private final AdminLoginThrottle throttle;
 
     public AdminAuthService(AdminUserMapper adminUserMapper, JwtProvider jwtProvider,
-                            AdminProperties props) {
+                            AdminProperties props, AdminLoginThrottle throttle) {
         this.adminUserMapper = adminUserMapper;
         this.jwtProvider = jwtProvider;
         this.props = props;
+        this.throttle = throttle;
     }
 
     public record LoginResult(String token, long expiresAt, String displayName, String role) {
     }
 
     public LoginResult login(String username, String password) {
+        // 锁定期内密码正确也不放行：先判锁，再查库
+        throttle.requireNotLocked(username);
         AdminUserEntity admin = adminUserMapper.selectOne(new LambdaQueryWrapper<AdminUserEntity>()
                 .eq(AdminUserEntity::getUsername, username));
         if (admin == null) {
             PasswordHasher.verify(password, DUMMY_HASH);
+            if (throttle.onFailure(username)) {
+                throw new BizException(ErrorCode.ADMIN_LOGIN_LOCKED,
+                        "登录失败次数过多，" + AdminLoginRules.lockHint(props.getLoginLock()));
+            }
             throw new BizException(ErrorCode.ADMIN_LOGIN_FAILED);
         }
         if (!PasswordHasher.verify(password, admin.getPasswordHash())) {
+            if (throttle.onFailure(username)) {
+                throw new BizException(ErrorCode.ADMIN_LOGIN_LOCKED,
+                        "登录失败次数过多，" + AdminLoginRules.lockHint(props.getLoginLock()));
+            }
             throw new BizException(ErrorCode.ADMIN_LOGIN_FAILED);
         }
         if (admin.getStatus() == null || admin.getStatus() != 1) {
+            // 密码已对，只是账号被停用：不计数，否则「停用后被锁」看起来像被攻击
             throw new BizException(ErrorCode.ACCOUNT_BANNED);
         }
+        throttle.clear(admin.getUsername());
         admin.setLastLoginAt(LocalDateTime.now(ZONE));
         adminUserMapper.updateById(admin);
 

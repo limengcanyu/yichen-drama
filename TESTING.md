@@ -163,6 +163,10 @@
 | `selfProtection` / `lastSuperAdminProtected` | 集成（需 MySQL） | 停用自己 61002；只剩一个启用超管时降级（含自己）61003，建第二个后放行 | `AdminAccountIntegrationTest` |
 | `resetPasswordTakesEffect` / `statusBlocksLogin` / `unknownAccount` | 集成（需 MySQL） | 重置后旧密码 401、新密码 200；停用后登录 403 `20004` 且旧令牌失效；不存在账号 61004 | `AdminAccountIntegrationTest` |
 | `auditLogWritten` | 集成（需 MySQL） | 建号/停用/改角色/重置各一条中文审计，且不含密码 | `AdminAccountIntegrationTest` |
+| 登录锁定规则 | 单元 | 用户名归一（大小写/空白/null）、失败键与锁键前缀、默认 5 次 15 分钟、锁定时长文案换算 | `AdminLoginRulesTest` |
+| `lockAfterMaxFail` / `lockExpires` | 集成（需 MySQL + Redis） | 前 4 次 401、第 5 次 429 `61006`（文案含 15 分钟）；随后正确密码仍 429；删锁键后可登录 | `AdminLoginLockIntegrationTest` |
+| `successResetsCounter` / `unknownUserAlsoLocked` | 集成 | 成功后失败键清零、可再承受 4 次错；不存在的用户名同样 5 次锁定，不泄露存在性 | `AdminLoginLockIntegrationTest` |
+| `resetPasswordClearsLock` / `bannedNotCounted` | 集成 | 超管重置密码后锁键消失、新密码立即可登；停用账号 6 次 403 不计数 | `AdminLoginLockIntegrationTest` |
 
 后台（`web-admin`，`npm test`）：
 
@@ -193,7 +197,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 285, Failures: 0, Errors: 0, Skipped: 172
+默认：    Tests run: 295, Failures: 0, Errors: 0, Skipped: 178
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -209,8 +213,9 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 充值订单：Tests run: 13, Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest='PaySignatureTest,OrderIntegrationTest'）
 三方对账：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ReconcileIntegrationTest）
 注销账号：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dyc.it.redis=true -Dtest=UserDeletionIntegrationTest）
+登录锁定：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dyc.it.redis=true -Dtest=AdminLoginLockIntegrationTest）
 运营查询：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=AdminInsightIntegrationTest）
-七组同跑：Tests run: 285, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+七组同跑：Tests run: 295, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 87 passed (87)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
 后台单测：Tests 66 passed (66)                              （cd web-admin && npm test）
@@ -634,6 +639,36 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | --- | --- |
 | 后端默认 | 285 跑 / 172 跳过 |
 | 后端七组门控齐开 | 285 跑 / 0 跳过 |
+| H5（vitest） | 87 |
+| 后台（vitest） | 66 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P6-03 后台登录失败锁定，2026-12-12）
+
+接口实测（后端 8080，账号 `admin`）：
+
+| 步骤 | 结果 |
+| --- | --- |
+| 连错 4 次 | 每次 401 `20006`「账号或密码不正确」 |
+| 第 5 次 | 429 `61006`「登录失败次数过多，请 15 分钟后再试」 |
+| 第 6 次用正确密码 | 仍 429 `61006`，不放行 |
+| 删 `yc:v1:admin:login:fail:admin` 与 `...:lock:admin`（模拟到期/超管重置） | 正确密码 200，返回 `SUPER_ADMIN` 令牌 |
+
+浏览器实测（后台 5174 `/login`）：
+
+| 项 | 结果 |
+| --- | --- |
+| 锁定态输入正确密码点「登录」 | 停在登录页，表单下红字「登录失败次数过多，请 15 分钟后再试」，无令牌下发 |
+| 清键后再点「登录」 | 跳 `/dramas`，toast「登录成功」，顶栏「易宸超管 / 超管」 |
+
+回归：`./scripts/check.sh --full` 全绿（后端 295 跑 / 178 跳过，门控 295 跑 / 0 跳过，H5 87，后台 66），`./scripts/smoke.sh` 34 项通过。
+
+## 用例统计（P6-03 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 295 跑 / 178 跳过 |
+| 后端七组门控齐开 | 295 跑 / 0 跳过 |
 | H5（vitest） | 87 |
 | 后台（vitest） | 66 |
 | 接口冒烟 | 34 |

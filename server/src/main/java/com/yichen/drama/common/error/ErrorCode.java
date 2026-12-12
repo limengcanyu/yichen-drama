@@ -54,7 +54,8 @@ public enum ErrorCode {
     ADMIN_MODIFY_SELF(61002, "不能停用或降级自己", HttpStatus.BAD_REQUEST),
     ADMIN_LAST_SUPER(61003, "至少保留一个启用中的超管", HttpStatus.CONFLICT),
     ADMIN_NOT_FOUND(61004, "后台账号不存在", HttpStatus.NOT_FOUND),
-    ADMIN_PASSWORD_WEAK(61005, "密码至少 8 位，且同时包含字母和数字", HttpStatus.BAD_REQUEST);
+    ADMIN_PASSWORD_WEAK(61005, "密码至少 8 位，且同时包含字母和数字", HttpStatus.BAD_REQUEST),
+    ADMIN_LOGIN_LOCKED(61006, "登录失败次数过多，请稍后再试", HttpStatus.TOO_MANY_REQUESTS);
 
     private final int code;
     private final String message;
