@@ -20,6 +20,17 @@ public class AuthProperties {
         private int maxFail = 5;
         private Duration lock = Duration.ofMinutes(10);
 
+        /** HTTP 短信网关地址；mock=false 时必填。 */
+        private String url = "";
+        /** 网关鉴权令牌，作为 Authorization: Bearer 发送；可为空（内网网关）。 */
+        private String token = "";
+        /** 请求体模板，占位符 {phone} {content} {code}。 */
+        private String body = "{\"phone\":\"{phone}\",\"content\":\"{content}\"}";
+        /** 短信正文模板，占位符 {code}。 */
+        private String content = "您的验证码是{code}，5 分钟内有效，请勿告诉他人。";
+        private Duration timeout = Duration.ofSeconds(3);
+        private int retries = 2;
+
         public boolean isMock() {
             return mock;
         }
@@ -66,6 +77,54 @@ public class AuthProperties {
 
         public void setLock(Duration lock) {
             this.lock = lock;
+        }
+
+        public String getUrl() {
+            return url;
+        }
+
+        public void setUrl(String url) {
+            this.url = url;
+        }
+
+        public String getToken() {
+            return token;
+        }
+
+        public void setToken(String token) {
+            this.token = token;
+        }
+
+        public String getBody() {
+            return body;
+        }
+
+        public void setBody(String body) {
+            this.body = body;
+        }
+
+        public String getContent() {
+            return content;
+        }
+
+        public void setContent(String content) {
+            this.content = content;
+        }
+
+        public Duration getTimeout() {
+            return timeout;
+        }
+
+        public void setTimeout(Duration timeout) {
+            this.timeout = timeout;
+        }
+
+        public int getRetries() {
+            return retries;
+        }
+
+        public void setRetries(int retries) {
+            this.retries = retries;
         }
     }
 

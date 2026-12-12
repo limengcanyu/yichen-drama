@@ -1,6 +1,7 @@
 package com.yichen.drama.auth.service;
 
 import com.yichen.drama.auth.config.AuthProperties;
+import com.yichen.drama.auth.sms.MockSmsSender;
 import com.yichen.drama.common.error.BizException;
 import com.yichen.drama.common.error.ErrorCode;
 import org.junit.jupiter.api.AfterAll;
@@ -123,12 +124,36 @@ class SmsCodeServiceIntegrationTest {
                 .isEqualTo(ErrorCode.SMS_CODE_INVALID);
     }
 
+    @Test
+    @DisplayName("发送通道失败：不把用户锁在 60 秒频控里，日计数也退回")
+    void releaseIntervalWhenSendFails() {
+        AuthProperties p = new AuthProperties();
+        p.getSms().setMock(true);
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        SmsCodeService svc = new SmsCodeService(redis, p, (phone, code) -> {
+            if (calls.incrementAndGet() == 1) {
+                throw new BizException(ErrorCode.SMS_SEND_FAILED);
+            }
+        });
+
+        assertThatThrownBy(() -> svc.issue(PHONE))
+                .extracting(e -> ((BizException) e).errorCode())
+                .isEqualTo(ErrorCode.SMS_SEND_FAILED);
+
+        // 立刻重试：频控键已被释放，这次能正常发出
+        String code = svc.issue(PHONE);
+        assertThat(code).hasSize(6);
+        String today = java.time.LocalDate.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"));
+        assertThat(redis.opsForValue().get("yc:v1:sms:daily:" + PHONE + ":" + today)).isEqualTo("1");
+    }
+
     private SmsCodeService service() {
         if (service == null) {
             props = new AuthProperties();
             props.getSms().setMock(true);
             props.getSms().setInterval(Duration.ofSeconds(60));
-            service = new SmsCodeService(redis, props);
+            service = new SmsCodeService(redis, props, new MockSmsSender());
         }
         return service;
     }

@@ -1,10 +1,9 @@
 package com.yichen.drama.auth.service;
 
 import com.yichen.drama.auth.config.AuthProperties;
+import com.yichen.drama.auth.sms.SmsSender;
 import com.yichen.drama.common.error.BizException;
 import com.yichen.drama.common.error.ErrorCode;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -15,12 +14,10 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * 短信验证码：发送频控、一次性校验、失败锁定。
- * 通道目前是 mock（只写日志）；接真实服务商时只改 {@link #send}。
+ * 真正的发送交给 {@link SmsSender}（Mock 或 HTTP 网关），这里只管「什么时候让发、发了怎么算数」。
  */
 @Service
 public class SmsCodeService {
-
-    private static final Logger log = LoggerFactory.getLogger(SmsCodeService.class);
 
     private static final String KEY_CODE = "yc:v1:sms:code:";
     private static final String KEY_INTERVAL = "yc:v1:sms:interval:";
@@ -33,11 +30,13 @@ public class SmsCodeService {
 
     private final StringRedisTemplate redis;
     private final AuthProperties props;
+    private final SmsSender sender;
     private final SecureRandom random = new SecureRandom();
 
-    public SmsCodeService(StringRedisTemplate redis, AuthProperties props) {
+    public SmsCodeService(StringRedisTemplate redis, AuthProperties props, SmsSender sender) {
         this.redis = redis;
         this.props = props;
+        this.sender = sender;
     }
 
     /** 返回验证码；是否回传给前端由配置决定（仅本地联调开）。 */
@@ -61,7 +60,15 @@ public class SmsCodeService {
 
         String code = String.format("%06d", random.nextInt(1_000_000));
         redis.opsForValue().set(KEY_CODE + phone, code, CODE_TTL);
-        send(phone, code);
+        try {
+            send(phone, code);
+        } catch (RuntimeException e) {
+            // 发不出去就别把用户锁在 60 秒频控里：释放间隔窗口、退回日计数，重新点一次就能重试
+            redis.delete(KEY_CODE + phone);
+            redis.delete(intervalKey);
+            redis.opsForValue().decrement(dailyKey);
+            throw e;
+        }
         return code;
     }
 
@@ -100,11 +107,6 @@ public class SmsCodeService {
     }
 
     private void send(String phone, String code) {
-        if (props.getSms().isMock()) {
-            log.info("[mock sms] phone={} code={}", phone, code);
-            return;
-        }
-        // 真实通道接进来时在这里替换：调服务商 SDK，失败抛 500/重试
-        throw new BizException(ErrorCode.SYSTEM_ERROR, "短信通道未配置");
+        sender.send(phone, code);
     }
 }

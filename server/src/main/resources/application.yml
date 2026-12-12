@@ -144,3 +144,11 @@ yichen:
         daily-limit: 10
         max-fail: 5
         lock: 10m
+        # Mock 关闭后必须配：网关地址 + 令牌（可选）+ 正文模板（必须含 {code}）
+        # body / content 留空时用代码里的默认模板（yml 里写含花括号的默认值会被占位符解析截断）
+        url: ${YC_SMS_URL:}
+        token: ${YC_SMS_TOKEN:}
+        body: ${YC_SMS_BODY:}
+        content: ${YC_SMS_CONTENT:}
+        timeout: ${YC_SMS_TIMEOUT:3s}
+        retries: ${YC_SMS_RETRIES:2}
