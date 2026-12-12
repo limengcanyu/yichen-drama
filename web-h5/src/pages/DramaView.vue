@@ -373,7 +373,11 @@ onMounted(load)
 }
 
 .btn-fav {
-  flex: 0 0 96px;
+  /* 固定宽度会让「追剧/已追剧」在 96px 处换行成竖排，这里改为按内容撑开并禁止折行 */
+  flex: 0 0 auto;
+  min-width: 96px;
+  padding: 0 18px;
+  white-space: nowrap;
   height: 48px;
   font-size: 14px;
   color: var(--text);

@@ -15,7 +15,7 @@ BASE="${YC_SEED_MEDIA_BASE:-http://localhost:8080}"
 ADMIN_USER="${YC_ADMIN_USER:-admin}"
 ADMIN_PWD="${YC_ADMIN_PASSWORD:-yc-admin-dev-2026}"
 DRAMA_IDS="${1:-9301,9302,9304,9305,9306}"
-EPISODE_NOS="${2:-1,2}"
+EPISODE_NOS="${2:-all}"
 WAIT_SECS="${YC_SEED_MEDIA_WAIT:-420}"
 
 PASS=0
@@ -29,14 +29,59 @@ command -v python3 >/dev/null 2>&1 || die "找不到 python3"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-SAMPLE="$TMP/sample.mp4"
 
-# 8 秒样片：色条 + 正弦音，够验证播放链路，转码也快
-ffmpeg -hide_banner -loglevel error -y \
-  -f lavfi -i "testsrc=size=640x360:rate=25:duration=8" \
-  -f lavfi -i "sine=frequency=440:duration=8" \
-  -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest "$SAMPLE" \
-  || die "生成样片失败"
+# 演示片段：用仓库自带的剧集封面做「推拉 + 剧名/集号字幕」的 12 秒竖屏短片。
+# 为什么不用真实剧集：开源仓库不能放有版权的片源；封面是自制/AI 生成的，可安全分发。
+CLIP_SECS="${YC_SEED_CLIP_SECS:-15}"
+
+FONT=""
+for cand in \
+  "/System/Library/Fonts/Supplemental/Songti.ttc" \
+  "/System/Library/Fonts/PingFang.ttc" \
+  "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc" \
+  "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc" \
+  "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"; do
+  [[ -f "$cand" ]] && { FONT="$cand"; break; }
+done
+
+# 兜底：没有封面或没有字体时退回色条，保证链路还能跑通
+make_bars() { # make_bars <输出文件>
+  ffmpeg -hide_banner -loglevel error -y \
+    -f lavfi -i "testsrc=size=720x1280:rate=30:duration=8" \
+    -f lavfi -i "sine=frequency=440:duration=8" \
+    -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest "$1" \
+    || die "生成样片失败"
+}
+
+make_clip() { # make_clip <剧id> <集号> <剧名> <输出文件>
+  local id="$1" ep="$2" title="$3" out="$4"
+  local cover="$ROOT/web-h5/public/covers/$id.jpg"
+  if [[ ! -f "$cover" ]]; then
+    make_bars "$out"
+    return
+  fi
+  local safe
+  safe="$(printf '%s' "$title" | tr -d "'\\")"
+  local zoom xex yex
+  case $(( (id + ep) % 3 )) in
+    0) zoom="min(1+0.0009*on,1.16)"; xex="iw/2-(iw/zoom/2)"; yex="ih/2-(ih/zoom/2)" ;;        # 缓慢推近
+    1) zoom="max(1.16-0.0011*on,1.0)"; xex="iw/2-(iw/zoom/2)"; yex="(ih-ih/zoom)*0.35" ;;        # 缓慢拉远
+    *) zoom="1.10"; xex="(iw-iw/zoom)*(0.25+0.5*on/($CLIP_SECS*30))"; yex="ih/2-(ih/zoom/2)" ;;  # 横向平移
+  esac
+  local f="[0:v]fps=30,scale=1440:2560:force_original_aspect_ratio=increase:out_range=tv,crop=1440:2560"
+  f="$f,zoompan=z='$zoom':x='$xex':y='$yex':d=1:s=720x1280:fps=30"
+  if [[ -n "$FONT" ]]; then
+    f="$f,drawtext=fontfile=$FONT:text='$safe':fontsize=44:fontcolor=white:x=(w-text_w)/2:y=h-330:box=1:boxcolor=black@0.35:boxborderw=18"
+    f="$f,drawtext=fontfile=$FONT:text='第 $ep 集':fontsize=28:fontcolor=white@0.85:x=(w-text_w)/2:y=h-262"
+  fi
+  f="$f,fade=t=in:st=0:d=0.7,fade=t=out:st=$((CLIP_SECS - 1)):d=1,format=yuv420p[v]"
+  ffmpeg -hide_banner -loglevel error -y \
+    -loop 1 -t "$CLIP_SECS" -i "$cover" \
+    -f lavfi -t "$CLIP_SECS" -i anullsrc=r=44100:cl=stereo \
+    -filter_complex "$f" -map "[v]" -map 1:a \
+    -c:v libx264 -preset veryfast -crf 26 -pix_fmt yuv420p -c:a aac -b:a 64k -shortest "$out" \
+    || make_bars "$out"
+}
 
 TOKEN="$(curl -s -X POST "$BASE/api/v1/admin/auth/login" \
   -H 'Content-Type: application/json' \
@@ -53,7 +98,6 @@ probe="$(curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/v1/admin/dramas/93
 
 echo "== 生成样片并登记转码 =="
 IFS=',' read -r -a DRAMAS <<< "$DRAMA_IDS"
-IFS=',' read -r -a EPS <<< "$EPISODE_NOS"
 QUEUED=""
 
 for d in "${DRAMAS[@]}"; do
@@ -62,12 +106,20 @@ for d in "${DRAMAS[@]}"; do
   if [[ "$code" != "0" ]]; then
     red "  剧 $d 读不到，跳过"; FAIL=$((FAIL + 1)); continue
   fi
-  for e in "${EPS[@]}"; do
+  if [[ "$EPISODE_NOS" == "all" ]]; then
+    eps_this="$(python3 -c 'import sys,json;d=json.loads(sys.argv[1]);print(" ".join(str(x["no"]) for x in d["data"]["episodes"]))' "$detail")"
+  else
+    eps_this="$(printf '%s' "$EPISODE_NOS" | tr ',' ' ')"
+  fi
+  for e in $eps_this; do
     epId="$(json_get "$detail" "next((x['id'] for x in d['data']['episodes'] if x['no']==$e), 0)")"
     if [[ "$epId" == "0" || -z "$epId" ]]; then
       printf "  · %s 第 %s 集不存在，跳过\n" "$d" "$e"
       continue
     fi
+    title="$(json_get "$detail" 'd["data"].get("title","")')"
+    CLIP="$TMP/${d}-${e}.mp4"
+    make_clip "$d" "$e" "$title" "$CLIP"
     ticket="$(curl -s -X POST "$BASE/api/v1/admin/episodes/$epId/upload-ticket" \
       -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
       -d '{"contentType":"video/mp4","ext":"mp4"}')"
@@ -77,7 +129,7 @@ for d in "${DRAMAS[@]}"; do
       red "  ✗ ${d} 第 ${e} 集取上传票据失败"; FAIL=$((FAIL + 1)); continue
     fi
     putCode="$(curl -s -o /dev/null -w '%{http_code}' -X PUT \
-      -H 'Content-Type: video/mp4' --data-binary "@$SAMPLE" "$url")"
+      -H 'Content-Type: video/mp4' --data-binary "@$CLIP" "$url")"
     if [[ "$putCode" != "200" ]]; then
       red "  ✗ ${d} 第 ${e} 集上传失败（HTTP ${putCode}）"; FAIL=$((FAIL + 1)); continue
     fi
