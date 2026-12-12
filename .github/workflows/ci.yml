@@ -6,6 +6,14 @@ on:
   pull_request:
 
 jobs:
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 设计稿索引与内链
+        run: python3 scripts/check_docs.py
+
   server:
     name: server
     runs-on: ubuntu-latest

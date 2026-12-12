@@ -14,11 +14,13 @@
 ## 一键回归
 
 ```
-./scripts/check.sh          # 后端默认全量 + H5/后台的类型检查、单测、生产构建
+./scripts/check.sh          # 文档自检 + 后端默认全量 + H5/后台的类型检查、单测、生产构建
 ./scripts/check.sh --full   # 再加七组门控，跑完自动灌回演示数据并重生成数据字典
 ```
 
 提交前跑默认档；动过数据库、媒体、登录相关代码再跑 `--full`。集成测试会清空 `category`/`drama`/`episode`，`--full` 已把重灌与数据字典更新串进去，不用再手动记。
+
+第一步的 `python3 scripts/check_docs.py` 查三件事：`docs/design/` 下每份设计稿是否都登记在索引页、索引与 README/CHANGELOG/TESTING 的相对链接是否还指向真实文件、设计稿有没有缺状态行。纯文档改动也跑它，10 毫秒，CI 里同样是独立一步。
 
 ## 接口冒烟
 

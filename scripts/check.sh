@@ -29,6 +29,9 @@ run_backend() {
   rm -f "$log"
 }
 
+echo "== 文档：设计稿索引与内链 =="
+python3 "$ROOT/scripts/check_docs.py"
+
 run_backend "默认全量"
 
 if [[ $FULL -eq 1 ]]; then
