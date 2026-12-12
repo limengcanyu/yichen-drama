@@ -39,6 +39,7 @@ async function logout() {
         <el-menu-item index="/dramas">剧集管理</el-menu-item>
         <el-menu-item index="/orders">订单与流水</el-menu-item>
         <el-menu-item index="/dashboard">数据看板</el-menu-item>
+        <el-menu-item index="/play-logs">播放明细</el-menu-item>
         <el-menu-item v-if="canManageAccounts(auth.user?.role)" index="/audit-logs">操作日志</el-menu-item>
         <el-menu-item v-if="canManageAccounts(auth.user?.role)" index="/admins">账号管理</el-menu-item>
       </el-menu>

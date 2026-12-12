@@ -2,14 +2,21 @@ package com.yichen.drama.insight.admin.api;
 
 import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.api.Result;
+import com.yichen.drama.insight.admin.api.AdminPlayLogResp;
 import com.yichen.drama.insight.admin.service.AdminDashboardService;
 import com.yichen.drama.insight.admin.service.AdminInsightService;
+import com.yichen.drama.insight.admin.service.AdminPlayLogQueryService;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -20,10 +27,13 @@ public class AdminInsightController {
 
     private final AdminInsightService insightService;
     private final AdminDashboardService dashboardService;
+    private final AdminPlayLogQueryService playLogQueryService;
 
-    public AdminInsightController(AdminInsightService insightService, AdminDashboardService dashboardService) {
+    public AdminInsightController(AdminInsightService insightService, AdminDashboardService dashboardService,
+                                  AdminPlayLogQueryService playLogQueryService) {
         this.insightService = insightService;
         this.dashboardService = dashboardService;
+        this.playLogQueryService = playLogQueryService;
     }
 
     @GetMapping("/dashboard")
@@ -67,5 +77,32 @@ public class AdminInsightController {
     @GetMapping("/reconcile/runs")
     public Result<List<AdminRunResp>> runs(@RequestParam(required = false) Integer limit) {
         return Result.ok(insightService.recentRuns(limit));
+    }
+
+    @GetMapping("/play-logs")
+    public Result<PageResult<AdminPlayLogResp>> playLogs(
+            @RequestParam(required = false) Long dramaId,
+            @RequestParam(required = false) Long uid,
+            @RequestParam(required = false) Integer finished,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return Result.ok(playLogQueryService.list(dramaId, uid, finished, dateFrom, dateTo, page, size));
+    }
+
+    /** CSV 导出：同步生成，最多 1 万行，超限直接 400，不给半份文件。 */
+    @GetMapping("/play-logs/export")
+    public ResponseEntity<byte[]> exportPlayLogs(
+            @RequestParam(required = false) Long dramaId,
+            @RequestParam(required = false) Long uid,
+            @RequestParam(required = false) Integer finished,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo) {
+        AdminPlayLogQueryService.ExportFile file = playLogQueryService.export(dramaId, uid, finished, dateFrom, dateTo);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
+        headers.setContentDisposition(ContentDisposition.attachment().filename(file.filename()).build());
+        return ResponseEntity.ok().headers(headers).body(file.body());
     }
 }

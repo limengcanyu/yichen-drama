@@ -21,6 +21,7 @@ const router = createRouter({
         { path: 'dramas/:id', name: 'drama-edit', component: () => import('../pages/DramaEditView.vue') },
         { path: 'orders', name: 'orders', component: () => import('../pages/OrdersView.vue') },
         { path: 'dashboard', name: 'dashboard', component: () => import('../pages/DashboardView.vue') },
+        { path: 'play-logs', name: 'play-logs', component: () => import('../pages/PlayLogsView.vue') },
         {
           path: 'audit-logs',
           name: 'audit-logs',

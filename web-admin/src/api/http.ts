@@ -58,3 +58,43 @@ export function rawPut(url: string, file: Blob, contentType: string, onProgress?
     },
   })
 }
+
+const fileClient = axios.create({ timeout: 60000 })
+
+fileClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY)
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+/** 错误响应是 Blob（responseType=blob）时，把它读成后端的中文 message。 */
+async function readBlobError(data: unknown): Promise<string> {
+  if (!(data instanceof Blob)) return ''
+  try {
+    const text = await data.text()
+    const parsed = JSON.parse(text) as { message?: string }
+    return parsed.message || ''
+  } catch {
+    return ''
+  }
+}
+
+/** 下载文件（CSV 导出）：手动取文件名，业务错误也能读到后端文案。 */
+export async function downloadFile(
+  url: string,
+  params?: Record<string, unknown>,
+): Promise<{ blob: Blob; filename: string }> {
+  try {
+    const response = await fileClient.get(url, { params, responseType: 'blob' })
+    const disposition = String(response.headers['content-disposition'] || '')
+    const matched = /filename="?([^";]+)"?/.exec(disposition)
+    return { blob: response.data as Blob, filename: matched?.[1] || 'download.csv' }
+  } catch (error) {
+    const axiosError = error as AxiosError
+    const message = (await readBlobError(axiosError.response?.data)) || axiosError.message || '导出失败'
+    ElMessage.error(message)
+    throw new Error(message)
+  }
+}

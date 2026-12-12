@@ -256,3 +256,27 @@ export interface AuditQuery {
   page: number
   size: number
 }
+
+export interface AdminPlayLog {
+  id: number
+  uid: number
+  phone?: string
+  dramaId: number
+  dramaTitle: string
+  episodeNo: number
+  startedAt: number
+  lastAt: number
+  maxPositionSec: number
+  durationSec: number
+  finished: boolean
+}
+
+export interface PlayLogQuery {
+  dramaId?: number
+  uid?: number
+  finished?: number
+  dateFrom?: string
+  dateTo?: string
+  page?: number
+  size?: number
+}

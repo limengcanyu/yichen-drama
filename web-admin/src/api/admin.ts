@@ -1,4 +1,4 @@
-import { request } from './http'
+import { downloadFile, request } from './http'
 import type {
   AdminAccount,
   AdminAuditLog,
@@ -21,6 +21,8 @@ import type {
   LoginResult,
   OrderQuery,
   PageResult,
+  AdminPlayLog,
+  PlayLogQuery,
   UploadTicket,
 } from './types'
 
@@ -181,4 +183,14 @@ export function listAuditLogs(query: AuditQuery) {
   return request<PageResult<AdminAuditLog>>({
     url: `/api/v1/admin/audit-logs?${params.toString()}`,
   })
+}
+
+export function listPlayLogs(params: PlayLogQuery) {
+  return request<PageResult<AdminPlayLog>>({ url: '/api/v1/admin/play-logs', params })
+}
+
+/** 导出 CSV：后端最多 1 万行，超限返回 400 与中文提示。 */
+export function exportPlayLogs(params: PlayLogQuery) {
+  const { page: _page, size: _size, ...rest } = params
+  return downloadFile('/api/v1/admin/play-logs/export', rest)
 }

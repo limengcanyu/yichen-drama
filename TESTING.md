@@ -167,6 +167,10 @@
 | `lockAfterMaxFail` / `lockExpires` | 集成（需 MySQL + Redis） | 前 4 次 401、第 5 次 429 `61006`（文案含 15 分钟）；随后正确密码仍 429；删锁键后可登录 | `AdminLoginLockIntegrationTest` |
 | `successResetsCounter` / `unknownUserAlsoLocked` | 集成 | 成功后失败键清零、可再承受 4 次错；不存在的用户名同样 5 次锁定，不泄露存在性 | `AdminLoginLockIntegrationTest` |
 | `resetPasswordClearsLock` / `bannedNotCounted` | 集成 | 超管重置密码后锁键消失、新密码立即可登；停用账号 6 次 403 不计数 | `AdminLoginLockIntegrationTest` |
+| 播放明细口径 | 单元 | 日期必填/颠倒/92 天边界、单日区间、导出 1 万行边界 | `PlayLogQueryRulesTest` |
+| `filtersByDramaAndDate` / `filtersByUidAndFinished` | 集成（需 MySQL） | 剧 + 日期左闭右开、倒序；uid + 完播同时生效，手机号脱敏 | `AdminPlayLogQueryIntegrationTest` |
+| `deletedUserStillListed` / `rejectsBadRanges` | 集成 | 已注销用户明细在、手机号空；缺日期/颠倒/93 天都 400 `10001` | `AdminPlayLogQueryIntegrationTest` |
+| `exportCsv` / `exportRequiresRange` | 集成 | `text/csv` + 文件名 + BOM + 表头 + 行数、逗号剧名加引号；导出同样要求日期 | `AdminPlayLogQueryIntegrationTest` |
 
 后台（`web-admin`，`npm test`）：
 
@@ -177,6 +181,7 @@
 | 上传三步 | 校验不过不发请求、取凭证→PUT→确认、PUT 失败不确认、只重试确认 | `useUploader.test.ts` |
 | 登录态 | 未登录判定、登录写 token 并补 me、me 失败整体回滚、退出清内存与本地 | `adminAuth.test.ts` |
 | 账号权限 | 只认超管、角色文案、自己不可停用、停用提示、用户名与密码预校验 | `adminRules.test.ts` |
+| 播放明细筛日期 | 本地日期补零、近 7 天含今天、跨月、未来日期夹取、校验文案、参数拼装去空值、`mm:ss` | `playLogQuery.test.ts` |
 
 前端（`web-h5`，`npm test`）：
 
@@ -197,7 +202,7 @@
 ## 执行结果
 
 ```
-默认：    Tests run: 295, Failures: 0, Errors: 0, Skipped: 178
+默认：    Tests run: 304, Failures: 0, Errors: 0, Skipped: 184
 对象存储：Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.storage=true）
 转码链路：Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.transcode=true）
 任务抢占：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true）
@@ -214,11 +219,12 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 三方对账：Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=ReconcileIntegrationTest）
 注销账号：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dyc.it.redis=true -Dtest=UserDeletionIntegrationTest）
 登录锁定：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dyc.it.redis=true -Dtest=AdminLoginLockIntegrationTest）
+播放明细：Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=AdminPlayLogQueryIntegrationTest）
 运营查询：Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.db=true -Dtest=AdminInsightIntegrationTest）
-七组同跑：Tests run: 295, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
+七组同跑：Tests run: 304, Failures: 0, Errors: 0, Skipped: 0   （storage+transcode+db+worker+play+redis+auth 门控齐开）
 前端单测：Tests 87 passed (87)                              （cd web-h5 && npm test）
 前端构建：vue-tsc --noEmit 通过，vite build 通过
-后台单测：Tests 66 passed (66)                              （cd web-admin && npm test）
+后台单测：Tests 73 passed (73)                              （cd web-admin && npm test）
 后台构建：vue-tsc --noEmit 通过，vite build 通过
 接口冒烟：34 项全过                                         （./scripts/smoke.sh）
 ```
@@ -671,4 +677,30 @@ docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 
 | 后端七组门控齐开 | 295 跑 / 0 跳过 |
 | H5（vitest） | 87 |
 | 后台（vitest） | 66 |
+| 接口冒烟 | 34 |
+
+## 手工验收记录（P6-04 播放明细查询与导出，2026-12-12）
+
+浏览器实测（后台 5174 `/play-logs`，超管登录）：
+
+| 项 | 结果 |
+| --- | --- |
+| 菜单与路由 | 侧栏「数据看板」下新增「播放明细」，点开 `/play-logs`；超管与运营都可见 |
+| 默认查询 | 日期自动填近 7 天（2026-12-06 ~ 2026-12-12），表格 13 条倒序，底部「共 13 条」 |
+| 行内容 | 剧名 + 「第 N 集」、`139****7777（9812084）`、`00:02 / 00:04`、完播行绿色「完播」标签；已注销用户显示 `#9812043（已注销）` |
+| 按用户过滤 | 用户 ID 填 `9812043` → 查询 → 「共 2 条」，只剩该用户的两条会话 |
+| 导出 CSV | 点「导出 CSV」→ toast「已导出 play-logs-2026-12-06_2026-12-12.csv」；`~/Downloads` 下文件首行为表头，含 BOM，13 行数据，手机号脱敏、完播为「是/否」 |
+
+接口实测（后端 8080）：缺日期 400 `10001`「请选择日期范围」；`dateFrom=2026-09-01` 跨度超限 400 且文案含「92」；导出响应头 `Content-Type: text/csv;charset=UTF-8`、`Content-Disposition: attachment; filename="play-logs-...csv"`。
+
+回归：`./scripts/check.sh --full` 全绿（后端 304 跑 / 184 跳过，门控 304 跑 / 0 跳过，H5 87，后台 73），`./scripts/smoke.sh` 34 项通过。
+
+## 用例统计（P6-04 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 304 跑 / 184 跳过 |
+| 后端七组门控齐开 | 304 跑 / 0 跳过 |
+| H5（vitest） | 87 |
+| 后台（vitest） | 73 |
 | 接口冒烟 | 34 |
