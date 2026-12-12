@@ -111,6 +111,22 @@ yichen:
       enabled: ${YC_RECONCILE_ENABLED:true}
       cron: ${YC_RECONCILE_CRON:0 10 3 * * *}
       admin-key: ${YC_RECONCILE_ADMIN_KEY:}
+    observe:
+      # 监控与告警（P8-02）：请求计数走内存滑动窗口，转码/对账指标查库
+      enabled: ${YC_OBSERVE_ENABLED:true}
+      # 指标接口 /api/v1/system/metrics 的共享密钥；留空即关闭该接口
+      admin-key: ${YC_METRICS_ADMIN_KEY:}
+      http-window-minutes: ${YC_OBSERVE_HTTP_WINDOW:10}
+      http-min-sample: ${YC_OBSERVE_HTTP_MIN_SAMPLE:50}
+      http-error-rate-threshold: ${YC_OBSERVE_HTTP_ERROR_RATE:0.01}
+      slow-millis: ${YC_OBSERVE_SLOW_MS:1000}
+      transcode-window-minutes: ${YC_OBSERVE_TRANSCODE_WINDOW:60}
+      transcode-min-sample: ${YC_OBSERVE_TRANSCODE_MIN_SAMPLE:20}
+      transcode-failure-rate-threshold: ${YC_OBSERVE_TRANSCODE_FAILURE_RATE:0.05}
+      alert-cooldown: ${YC_OBSERVE_ALERT_COOLDOWN:30m}
+      # 告警推送地址（POST JSON）；留空只写日志
+      alert-webhook: ${YC_ALERT_WEBHOOK:}
+      alert-cron: ${YC_ALERT_CRON:0 */5 * * * *}
     admin:
       # 表为空时用这组账号建首个超管；生产必须注入 YC_ADMIN_PASSWORD
       bootstrap-username: ${YC_ADMIN_USERNAME:admin}

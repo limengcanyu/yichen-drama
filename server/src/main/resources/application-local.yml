@@ -31,6 +31,11 @@ yichen:
     security:
       # 本地库里可能还有加密改造前写入的明文手机号，启动时就地回填
       backfill-enabled: true
+    observe:
+      # 本地默认开放指标接口，方便 curl 与集成测试
+      admin-key: ${YC_METRICS_ADMIN_KEY:dev-metrics-key}
+      # 本地请求量小，如果按生产阈值会永远不触发；冒烟时把小样本门槛调到 1
+      http-min-sample: 1
     rate-limit:
       # 本地与集成测试全部从 127.0.0.1 来，共享一个 IP，阈值必须放大；
       # 限流本身的正确性由 RateLimitIntegrationTest 覆盖成小阈值单独验证

@@ -1036,3 +1036,28 @@ lint 与 CI：
 | 接口冒烟 | 34 |
 | 前端 lint | H5 与后台均 0 error |
 | 文档自检 | 设计稿 46 份，索引完整、内链有效 |
+
+## 手工验收记录（P8-02 监控与告警）
+
+| 场景 | 结果 |
+| --- | --- |
+| 无密钥访问 `/api/v1/system/metrics` | 403（`20007 指标接口未开启`口径：密钥未带） |
+| 错密钥 | 403，日志 `code=20007 msg=指标接口密钥错误` |
+| 正确密钥 | 200 返回快照：`httpTotal/httpErrors/httpSlow`、转码两项、`reconcileDiffs/reconcileBizDate`、`at`、`alerts` |
+| 造一条对账差异（`reconcile_run.diffs=2`） | 接口 `alerts` 立刻出现 `RECONCILE_DIFF / CRITICAL / 发现 2 条差异` |
+| 等 14:20 的定时任务 | 日志 `ERROR [no-trace] [scheduling-1] c.y.d.common.observe.AlertNotifier - [alert][RECONCILE_DIFF] 最近一次对账（2026-12-11）发现 2 条差异，需人工核对` |
+| 还原 `diffs=0` | 接口 `alerts=[]`，下个周期不再推送 |
+
+新增 20 条用例（单测 17 + 集成 3），后端默认 367 → 387 跑 / 205 跳过。
+
+## 用例统计（P8-02 后）
+
+| 套件 | 数量 |
+| --- | --- |
+| 后端默认 | 387 跑 / 205 跳过 |
+| 后端七组门控齐开 | 387 跑 / 0 跳过 / 0 失败 |
+| H5（vitest） | 125（18 文件） |
+| 后台（vitest） | 73 |
+| 接口冒烟 | 34 |
+| 前端 lint | H5 与后台均 0 error |
+| 文档自检 | 设计稿 47 份，索引完整、内链有效 |

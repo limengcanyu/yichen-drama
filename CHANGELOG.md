@@ -81,6 +81,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 **P8 上线准备**
 
 - P8-01 短信通道
+- P8-02 监控与告警
 
 **D 文档与工具链**
 
@@ -331,3 +332,13 @@ docs/09 一直写着「每个工程放 Dockerfile、`compose pull && up`」，�
 ### P8-01 短信通道
 
 登录只有短信验证码一条路，而发码从 P2 起就是占位：非 Mock 直接抛「短信通道未配置」。D-04 把它列为硬阻塞，但服务商账号还没下来——所以先把通道做成配置驱动。抽 `SmsSender` 接口，`MockSmsSender` 只写日志，`HttpSmsSender` 用 JDK HttpClient 发模板化 JSON（`YC_SMS_BODY` 占位 `{phone}`/`{content}`），失败重试 2 次后抛新码 `20008`（502，区别于 500 的「系统故障」）。正文插入前做 JSON 转义，否则中文标点与引号会破坏请求体。发送失败时释放 60 秒频控、退回日计数、删掉已写入的验证码——用户没收到短信不该被惩罚。启动校验三条：非 local 不许 Mock、Mock 关必须配地址、正文必须含 `{code}`。测试 +11（HttpSmsSenderTest 6 条打 JDK HttpServer 桩、AuthConfigTest +4、频控回滚 +1），后端 356 → 367 跑 / 202 跳过 / 0 失败。
+
+### P8-02 监控与告警
+
+上线清单 R-07 要求三条告警真的能发出来，此前只能靠人翻日志：服务还在跑、只是悄悄坏了，这种故障最贵。没上 Prometheus + Grafana——单实例装一套抓取、规则、面板，运维成本高于收益；改成服务内置。
+
+请求计数用内存按分钟分桶做滑动窗口：只要回答「最近 10 分钟是不是坏了」，不需要时序库。没有直接用 Micrometer 的 `Timer`，因为它是累计值，窗口比率得靠 Prometheus 查询语句算，没有 Prometheus 时它答不了这个问题。转码失败率与对账差异直接查库聚合。三条规则抽成纯函数 `AlertRules.evaluate()`，不碰 IO，好测。小样本保护是重点：HTTP 少于 50 个请求、转码少于 20 个任务时不判定比率——刚上线一小时 3 个请求 1 个失败就是 33%，这种告警只会让人关掉告警。阈值判定用严格大于，正好 1% 说明还在预算内。
+
+告警出口两档：日志必定写（CRITICAL→ERROR、WARN→WARN），配了 `YC_ALERT_WEBHOOK` 再 POST 一段 JSON。同一 code 冷却 30 分钟只发一次，否则持续故障每 5 分钟一条、一天 288 条，人会自动忽略。指标接口 `/api/v1/system/metrics` 复用对账补跑验证过的 `X-Yc-Admin-Key` 模式，未配置即 403 关闭；采集各段独立 try，查库失败只降级为 0，指标接口自己挂掉比指标不准更糟。
+
+测试 +20（`AlertRulesTest` 8、`RequestStatsTest` 5、`AlertJobTest` 4、`SystemMetricsApiTest` 3 条需 DB），后端 367 → 387 跑 / 205 跳过 / 0 失败，七组门控齐开 387 / 0 / 0。实测：无密钥与错密钥 403；造一条对账差异后接口 `alerts` 立刻出现 `RECONCILE_DIFF`，14:20 的定时任务打出 `ERROR [alert][RECONCILE_DIFF] ... 发现 2 条差异`，还原后下个周期不再推送。
