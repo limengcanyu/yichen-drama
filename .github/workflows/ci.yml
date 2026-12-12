@@ -47,7 +47,16 @@ jobs:
           exit 1
 
       - name: 起后端并灌演示数据
+        id: boot
         run: ./scripts/dev.sh --no-web
+
+      # 失败原因不落在日志里就等于没有：把最后一屏错误变成 annotation，
+      # 这样在 GitHub 之外也能通过 check-runs API 读到，不用靠猜。
+      - name: 失败时把关键错误贴成 annotation
+        if: failure() && steps.boot.outcome == 'failure'
+        run: |
+          msg="$(tail -30 .logs/server.log 2>/dev/null | tr '\n' ' ' | cut -c1-3500)"
+          echo "::error title=dev.sh 起后端失败::${msg}"
 
       # 集成测试会清空 drama/episode 等表，和后端实例并发跑会互相干扰，先停后端只留容器。
       - name: 停后端（保留容器）

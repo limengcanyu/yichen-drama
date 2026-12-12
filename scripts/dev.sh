@@ -119,11 +119,13 @@ if wait_http "http://localhost:8080/api/v1/admin/audit-logs" "401 200" 2; then
 else
   ( cd "$ROOT/server" && nohup ./mvnw -q spring-boot:run -Dspring-boot.run.profiles=local \
       >"$LOGS/server.log" 2>&1 & echo "$! server" >>"$PIDS" )
-  info "  首次启动要下载依赖并跑 Flyway 迁移，等最多 180 秒…"
-  if wait_http "http://localhost:8080/api/v1/admin/audit-logs" "401 200" 180; then
+  info "  首次启动要下载依赖并跑 Flyway 迁移，等最多 300 秒…"
+  if wait_http "http://localhost:8080/api/v1/admin/audit-logs" "401 200" 300; then
     ok "后端已就绪"
   else
-    die "后端没起来，看日志：tail -50 .logs/server.log"
+    echo "---- server.log 末 40 行 ----" >&2
+    tail -40 "$LOGS/server.log" >&2
+    die "后端没起来（等满 300 秒），日志见上"
   fi
 fi
 
