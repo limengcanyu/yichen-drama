@@ -75,6 +75,19 @@ jobs:
           echo "===== server.log ====="; tail -120 .logs/server.log 2>/dev/null || true
           echo "===== seed.log ====="; tail -60 .logs/seed.log 2>/dev/null || true
 
+      # 测试失败时，把失败的用例名与断言差异贴成 annotation：日志页要登录才能看，
+      # annotation 通过 check-runs API 就能读到，定位不用来回猜。
+      - name: 失败时贴出失败用例
+        if: failure()
+        run: |
+          for f in server/target/surefire-reports/*.txt; do
+            [ -f "$f" ] || continue
+            grep -q "FAILURE!" "$f" || continue
+            title="$(basename "$f" .txt)"
+            body="$(grep -A4 "FAILURE!" "$f" | tr '\n' ' ' | cut -c1-3000)"
+            echo "::error title=${title}::${body}"
+          done
+
       - name: 收尾停容器
         if: always()
         run: cd deploy && docker compose down -v
