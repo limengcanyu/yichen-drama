@@ -108,6 +108,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 
 - P11-01 演示数据一键恢复
 - P11-02 接口文档导出 OpenAPI
+- P11-03 文档站接口页
 
 **D 文档与工具链**
 
@@ -824,3 +825,15 @@ P9-03 让首页能直接续播，P9-04 让选集标出了看到哪儿，但详�
 - **CI 与测试双保险**。docs job 跑 `gen-openapi.sh --check`（解析失败、接口数异常、有接口没分组就红）；`OpenApiSpecTest` 6 条静态断言（版本、规模、核心端点在、分组已声明、`operationId` 唯一、无 actuator），不启 Spring 上下文，0.6 秒跑完。
 
 验收：`/v3/api-docs` 200、`/swagger-ui.html` 302 → 页面 200、`operationId` 零重复、无 actuator 泄漏；`@*Mapping` 71 处与 spec 的 71 个操作一致。顺手删掉了 05 文档里那条已经过期的 `content/search`。
+
+### P11-03 文档站接口页
+
+P11-02 把 spec 落进了仓库，但看它只有两条路：硬读 JSON，或本地跑起后端开 `/swagger-ui.html`。文档站上没有任何接口入口——克隆者想知道「有没有解锁接口、返回什么字段」，还是得先把整套环境跑起来，5 分钟就花在这儿。
+
+新增 `docs/api.html`：一个独立的静态 Swagger UI 页面，侧边栏用 `:ignore` 链接跳进去，不走 docsify 路由。资源沿用文档站「全部本地化、不依赖 CDN」的约定，从 `swagger-ui-dist@5.30.2` 取三个必需文件（bundle 1.4MB + preset 250KB + css 152KB）放进 `docs/assets/swagger-ui/`，连 LICENSE 与 NOTICE 一起，`.map` 与 OAuth 回调页不放。
+
+只浏览、不试调用（`supportedSubmitMethods: []`）：静态页没有后端，点了 Execute 只会得到跨域错误，比不给按钮更误导；要看真实响应，本地起后端开 `/swagger-ui.html`。Swagger 自带的黑色 topbar 被换成本站的黑金导航。
+
+实测：18 个中文分组全部渲染、文档标题与版本正确、侧边栏跳转正常、`openapi.json` 与 bundle 均 200。
+
+顺带修了文档站的数字漂移：封面与首页还写着「49 份组件设计稿」「403 条后端测试」「17 张表」，实际是 64 份 / 443 条 / 18 张——这些数字写死在 `_coverpage.md`、`_sidebar.md`、`README.md` 三处，最容易忘。

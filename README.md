@@ -145,7 +145,7 @@ flowchart LR
 | 前端测试 | H5 186 条（25 文件）、后台 104 条（14 文件），组件按「设计 → 开发 → 测试 → 验收」推进 |
 | 接口冒烟 | `scripts/smoke.sh` 34 项，覆盖登录、播放鉴权、令牌隔离、对账鉴权 |
 | 静态检查 | ESLint + `vue-tsc` 零错误，两前端构建通过 |
-| 接口文档 | OpenAPI 3.1 自动导出到 [docs/openapi.json](docs/openapi.json)（65 条路径 / 71 个操作），本地开 Swagger UI 可试调用 |
+| 接口文档 | OpenAPI 3.1 自动导出到 [docs/openapi.json](docs/openapi.json)（65 条路径 / 71 个操作），[文档站可直接浏览](https://limengcanyu.github.io/yichen-drama/api.html)，本地开 Swagger UI 可试调用 |
 | 文档 | 15 份编号文档 + 每个组件一份设计稿，索引与内链由 `scripts/check_docs.py` 校验（CI 里跑） |
 | 代码复查 | 上线前两轮复查共修 14 项，逐条记录在 [docs/audit/](docs/audit/) |
 
@@ -166,7 +166,7 @@ yichen-drama/
 
 ## 文档
 
-文档可以按网页读：**[limengcanyu.github.io/yichen-drama](https://limengcanyu.github.io/yichen-drama/)**（左侧导航 + 搜索，源码仍在本仓库 `docs/` 下，直接改 Markdown 即可）。
+文档可以按网页读：**[limengcanyu.github.io/yichen-drama](https://limengcanyu.github.io/yichen-drama/)**（左侧导航 + 搜索，源码仍在本仓库 `docs/` 下，直接改 Markdown 即可）；接口全貌另有 **[接口文档页](https://limengcanyu.github.io/yichen-drama/api.html)**，按观众端/后台分组，不用起后端。
 
 ![文档站](docs/images/docs-site.jpg)
 

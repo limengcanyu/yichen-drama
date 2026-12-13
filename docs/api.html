@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>易宸短剧 · 接口文档</title>
+  <meta name="description" content="易宸短剧 API 的 OpenAPI 文档：观众端与运营后台共 71 个接口，按 18 个业务分组浏览。">
+  <link rel="stylesheet" href="assets/swagger-ui/swagger-ui.css">
+  <style>
+    :root { --brand: #c99a4b; }
+    body { margin: 0; }
+    /* 顶部一条极简导航，替代 Swagger 默认的黑色 topbar，和文档站黑金风格一致 */
+    .yc-bar {
+      display: flex; align-items: center; gap: 16px;
+      padding: 12px 22px; background: #0e0e11; color: #ececef;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+    .yc-bar a { color: #e6c992; text-decoration: none; }
+    .yc-bar a:hover { text-decoration: underline; }
+    .yc-bar .title { font-weight: 700; letter-spacing: .5px; }
+    .yc-bar .spacer { flex: 1; }
+    .yc-bar .hint { color: #9a9aa4; font-size: 12.5px; }
+    .yc-bar .hint code { background: #1d1d22; color: #d9c9a6; padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+    .swagger-ui .topbar { display: none; }
+    .swagger-ui .info { margin: 26px 0 12px; }
+    .swagger-ui .info .title { font-weight: 700; }
+    .swagger-ui .opblock-tag { font-size: 19px; }
+  </style>
+</head>
+<body>
+  <div class="yc-bar">
+    <span class="title">易宸短剧 · 接口文档</span>
+    <a href="index.html#/">← 返回设计文档</a>
+    <a href="index.html#/05-接口规范">05 接口规范</a>
+    <span class="spacer"></span>
+    <span class="hint">静态浏览用；要真实试调用，本地跑起后端后开 <code>/swagger-ui.html</code></span>
+  </div>
+  <div id="swagger-ui"></div>
+
+  <script src="assets/swagger-ui/swagger-ui-bundle.js"></script>
+  <script src="assets/swagger-ui/swagger-ui-standalone-preset.js"></script>
+  <script>
+    window.ui = SwaggerUIBundle({
+      // 相对路径：GitHub Pages 部署在 /yichen-drama/ 子路径下也能取到
+      url: 'openapi.json',
+      dom_id: '#swagger-ui',
+      presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+      layout: 'BaseLayout',
+      deepLinking: true,
+      // 没有后端时点 Execute 只会得到跨域或 404，不如关掉，避免误导
+      supportedSubmitMethods: [],
+      validatorUrl: null,
+      docExpansion: 'none',
+      defaultModelsExpandDepth: 1,
+      tryItOutEnabled: false,
+      persistAuthorization: false
+    });
+  </script>
+</body>
+</html>
