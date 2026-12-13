@@ -250,7 +250,7 @@ onMounted(load)
           <h3>分集明细</h3>
           <span class="muted">完播率与平均进度按本集播放会话计算</span>
         </div>
-        <el-table :data="episodes" border stripe>
+        <el-table :data="episodes">
           <el-table-column prop="no" label="集" width="70" />
           <el-table-column label="类型" width="100">
             <template #default="{ row }">

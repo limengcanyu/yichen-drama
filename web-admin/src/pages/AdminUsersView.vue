@@ -210,14 +210,14 @@ onMounted(load)
         <el-button @click="reset">重置</el-button>
       </div>
 
-        <el-table v-loading="loading" :data="rows">
-        <el-table-column label="用户名" min-width="140">
+      <el-table v-loading="loading" :data="rows">
+        <el-table-column label="用户名" min-width="130">
           <template #default="{ row }">
             <span>{{ row.username }}</span>
             <el-tag v-if="isSelf(row, actorId)" size="small" type="info" class="self-tag">我</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="显示名" min-width="120">
+        <el-table-column label="显示名" min-width="110">
           <template #default="{ row }">{{ row.displayName || '—' }}</template>
         </el-table-column>
         <el-table-column label="角色" width="150">
@@ -242,10 +242,7 @@ onMounted(load)
         <el-table-column label="最近登录" width="160">
           <template #default="{ row }">{{ formatTime(row.lastLoginAt) }}</template>
         </el-table-column>
-        <el-table-column label="创建时间" width="160">
-          <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
+        <el-table-column label="操作" width="165" fixed="right">
           <template #default="{ row }">
             <el-tooltip :disabled="!disableHint(row, actorId)" :content="disableHint(row, actorId)">
               <span>

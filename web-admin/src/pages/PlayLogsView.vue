@@ -224,7 +224,7 @@ onMounted(() => {
           placeholder="全部剧集"
           clearable
           filterable
-          style="width: 220px"
+          style="width: 180px"
         >
           <el-option v-for="item in dramas" :key="item.id" :label="item.title" :value="item.id" />
         </el-select>
@@ -232,10 +232,10 @@ onMounted(() => {
           v-model.number="filters.uid"
           placeholder="用户 ID"
           clearable
-          style="width: 140px"
+          style="width: 120px"
           @keyup.enter="search"
         />
-        <el-select v-model="filters.finished" placeholder="全部完播状态" clearable style="width: 150px">
+        <el-select v-model="filters.finished" placeholder="全部完播状态" clearable style="width: 132px">
           <el-option label="已完播" :value="1" />
           <el-option label="未完成" :value="0" />
         </el-select>
@@ -247,14 +247,14 @@ onMounted(() => {
           :clearable="false"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
-          style="width: 260px"
+          style="width: 230px"
         />
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
-        <el-button :loading="exporting" @click="download">导出 CSV</el-button>
+        <el-button class="export-btn" :loading="exporting" @click="download">导出 CSV</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border stripe empty-text="该范围内没有播放记录">
+      <el-table v-loading="loading" :data="rows" empty-text="该范围内没有播放记录">
         <el-table-column label="开始时间" width="170">
           <template #default="{ row }">{{ formatTime(row.startedAt) }}</template>
         </el-table-column>
@@ -320,9 +320,28 @@ onMounted(() => {
 }
 
 .partition-ok {
-  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--yc-border);
+  border-radius: var(--yc-radius-sm);
+  background: var(--yc-surface);
   color: var(--yc-ink-3);
   font-size: 12px;
+}
+
+.partition-ok::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--yc-success);
+}
+
+.export-btn {
+  margin-left: auto;
 }
 
 .partition-bad {

@@ -131,8 +131,6 @@ onMounted(() => {
       <el-table
         v-loading="loading"
         :data="rows"
-        border
-        stripe
         row-class-name="clickable"
         @row-click="openDetail"
       >
@@ -148,8 +146,10 @@ onMounted(() => {
         <el-table-column label="对象" width="120">
           <template #default="{ row }">{{ targetText(row) }}</template>
         </el-table-column>
-        <el-table-column label="说明" min-width="260" show-overflow-tooltip>
-          <template #default="{ row }">{{ detailText(row) }}</template>
+        <el-table-column label="说明" min-width="300">
+          <template #default="{ row }">
+            <span class="note" :title="detailText(row)">{{ detailText(row) }}</span>
+          </template>
         </el-table-column>
         <el-table-column prop="ip" label="来源 IP" width="140" />
         <template #empty>
@@ -198,6 +198,17 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* 审计说明常带路径，两行截断比一行省略号能多看出半条信息 */
+.note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--yc-ink-2);
+}
+
 .clickable :deep(td) {
   cursor: pointer;
 }

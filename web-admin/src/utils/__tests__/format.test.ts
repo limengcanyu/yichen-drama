@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest'
-import { checkVideoFile, extOf, formatDuration, formatTime, MAX_UPLOAD_BYTES } from '../format'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  checkVideoFile,
+  extOf,
+  formatDuration,
+  formatTime,
+  MAX_UPLOAD_BYTES,
+  relativeTime,
+} from '../format'
 
 describe('formatTime', () => {
   it('毫秒转本地时间', () => {
@@ -48,5 +55,40 @@ describe('extOf/formatDuration', () => {
     expect(formatDuration(0)).toBe('-')
     expect(formatDuration(9)).toBe('0:09')
     expect(formatDuration(125)).toBe('2:05')
+  })
+})
+
+describe('relativeTime', () => {
+  const now = new Date(2026, 4, 1, 12, 0).getTime()
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(now)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('一分钟内算刚刚', () => {
+    expect(relativeTime(now - 30_000)).toBe('刚刚')
+    expect(relativeTime(now + 5_000)).toBe('刚刚')
+  })
+
+  it('小时与天', () => {
+    expect(relativeTime(now - 12 * 60_000)).toBe('12 分钟前')
+    expect(relativeTime(now - 5 * 3600_000)).toBe('5 小时前')
+    expect(relativeTime(now - 3 * 86400_000)).toBe('3 天前')
+  })
+
+  it('超过一个月退回日期', () => {
+    const old = new Date(2025, 0, 20, 8, 30).getTime()
+    expect(relativeTime(old)).toBe('2025-01-20')
+  })
+
+  it('空值和非法值仍然是 -', () => {
+    expect(relativeTime(undefined)).toBe('-')
+    expect(relativeTime(null)).toBe('-')
+    expect(relativeTime(0)).toBe('-')
   })
 })

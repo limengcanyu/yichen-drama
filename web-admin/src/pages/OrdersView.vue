@@ -212,32 +212,34 @@ onMounted(() => {
             <el-button @click="resetOrders">重置</el-button>
           </div>
 
-          <el-table v-loading="orderLoading" :data="orderRows" border stripe>
-            <el-table-column prop="orderNo" label="订单号" min-width="170" />
-            <el-table-column label="用户" min-width="170">
+          <el-table v-loading="orderLoading" :data="orderRows">
+            <el-table-column prop="orderNo" label="订单号" min-width="150" show-overflow-tooltip />
+            <el-table-column label="用户" width="172">
               <template #default="{ row }">{{ userCell(row.uid, row.phone) }}</template>
             </el-table-column>
-            <el-table-column label="金币" width="100" align="right">
-              <template #default="{ row }">{{ row.coins }}</template>
+            <el-table-column label="金额" width="112" align="right">
+              <template #default="{ row }">
+                <div class="money-cell">
+                  <span>{{ money(row.amountCents) }}</span>
+                  <span class="money-sub">{{ row.coins }} 金币</span>
+                </div>
+              </template>
             </el-table-column>
-            <el-table-column label="金额" width="110" align="right">
-              <template #default="{ row }">{{ money(row.amountCents) }}</template>
-            </el-table-column>
-            <el-table-column prop="channel" label="渠道" width="100" />
-            <el-table-column label="状态" width="100">
+            <el-table-column prop="channel" label="渠道" width="78" />
+            <el-table-column label="状态" width="92">
               <template #default="{ row }">
                 <el-tag :type="orderStatus(row.status).type" disable-transitions>
                   {{ orderStatus(row.status).label }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="下单时间" width="160">
+            <el-table-column label="下单时间" width="150">
               <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
             </el-table-column>
-            <el-table-column label="支付时间" width="160">
+            <el-table-column label="支付时间" width="150">
               <template #default="{ row }">{{ formatTime(row.paidAt) }}</template>
             </el-table-column>
-            <el-table-column prop="channelNo" label="渠道流水号" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="channelNo" label="渠道流水号" min-width="120" show-overflow-tooltip />
             <template #empty>
               <el-empty description="没有符合条件的订单" />
             </template>
@@ -281,17 +283,17 @@ onMounted(() => {
             <el-button @click="resetFlows">重置</el-button>
           </div>
 
-          <el-table v-loading="flowLoading" :data="flowRows" border stripe>
+          <el-table v-loading="flowLoading" :data="flowRows">
             <el-table-column label="时间" width="160">
               <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
             </el-table-column>
-            <el-table-column label="用户" min-width="170">
+            <el-table-column label="用户" min-width="155">
               <template #default="{ row }">{{ userCell(row.uid, row.phone) }}</template>
             </el-table-column>
-            <el-table-column label="类型" width="120">
+            <el-table-column label="类型" width="115">
               <template #default="{ row }">{{ bizTypeLabel(row.bizType) }}</template>
             </el-table-column>
-            <el-table-column label="业务引用" min-width="180" show-overflow-tooltip>
+            <el-table-column label="业务引用" min-width="165" show-overflow-tooltip>
               <template #default="{ row }">{{ row.bizId || '—' }}</template>
             </el-table-column>
             <el-table-column label="变动" width="110" align="right">
@@ -304,7 +306,7 @@ onMounted(() => {
             <el-table-column label="变动后余额" width="120" align="right">
               <template #default="{ row }">{{ row.balanceAfter }}</template>
             </el-table-column>
-            <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip />
+            <el-table-column prop="remark" label="备注" min-width="160" show-overflow-tooltip />
             <template #empty>
               <el-empty description="没有符合条件的流水" />
             </template>
@@ -363,33 +365,30 @@ onMounted(() => {
             <el-button @click="resetDiffs">重置</el-button>
           </div>
 
-          <el-table v-loading="diffLoading" :data="diffRows" border stripe>
-            <el-table-column prop="bizDate" label="业务日" width="110" />
-            <el-table-column label="类型" min-width="210">
+          <el-table v-loading="diffLoading" :data="diffRows">
+            <el-table-column prop="bizDate" label="业务日" width="100" />
+            <el-table-column label="类型" min-width="190">
               <template #default="{ row }">{{ diffTypeLabel(row.diffType, row.typeLabel) }}</template>
             </el-table-column>
-            <el-table-column prop="refKey" label="引用" min-width="160" show-overflow-tooltip />
-            <el-table-column label="用户" min-width="160">
+            <el-table-column prop="refKey" label="引用" min-width="130" show-overflow-tooltip />
+            <el-table-column label="用户" min-width="150">
               <template #default="{ row }">{{ userCell(row.uid, row.phone) }}</template>
             </el-table-column>
-            <el-table-column label="应有值" width="100" align="right">
+            <el-table-column label="应有值" width="84" align="right">
               <template #default="{ row }">{{ row.expected ?? '—' }}</template>
             </el-table-column>
-            <el-table-column label="实际值" width="100" align="right">
+            <el-table-column label="实际值" width="84" align="right">
               <template #default="{ row }">
                 <span :class="row.expected !== row.actual ? 'minus' : ''">{{ row.actual ?? '—' }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="detail" label="说明" min-width="220" show-overflow-tooltip />
-            <el-table-column label="状态" width="100">
+            <el-table-column prop="detail" label="说明" min-width="180" show-overflow-tooltip />
+            <el-table-column label="状态" width="92">
               <template #default="{ row }">
                 <el-tag :type="diffStatus(row.status).type" disable-transitions>
                   {{ diffStatus(row.status).label }}
                 </el-tag>
               </template>
-            </el-table-column>
-            <el-table-column label="更新时间" width="160">
-              <template #default="{ row }">{{ formatTime(row.updatedAt) }}</template>
             </el-table-column>
             <template #empty>
               <el-empty description="这一天没有对账差异" />
@@ -415,6 +414,20 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.money-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  line-height: 1.35;
+}
+
+.money-sub {
+  font-size: 11px;
+  color: var(--yc-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
 .tabs-panel {
   padding-top: 6px;
 }

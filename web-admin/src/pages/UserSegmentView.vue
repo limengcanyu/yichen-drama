@@ -8,6 +8,7 @@ import { useAdminAuthStore } from '../stores/adminAuth'
 import { percent } from '../utils/dashboard'
 import { formatTime } from '../utils/format'
 import { formatUnlocks, formatYuan, segmentLabel, windowLabel } from '../utils/segments'
+import AppIcon from '../components/AppIcon.vue'
 
 /** 可选时间口径：0 表示全站累计（P12-01） */
 const WINDOWS = [7, 30, 90, 0]
@@ -167,41 +168,57 @@ onMounted(load)
     />
 
     <template v-else-if="summary">
-      <div class="cards">
-        <div class="card">
-          <span class="card-label">{{ isWindow ? '窗口内用户' : '注册用户' }}</span>
-          <strong class="card-value">{{ summary.users }}</strong>
-          <span class="card-sub">
-            {{ isWindow ? '有注册、播放、解锁或支付' : '含从未行动的用户' }}
-          </span>
+      <div class="cards" :class="{ 'cards-five': !isWindow }">
+        <div class="card stat">
+          <span class="stat-icon"><AppIcon name="users" :size="17" /></span>
+          <div class="stat-body">
+            <span class="stat-label">{{ isWindow ? '窗口内用户' : '注册用户' }}</span>
+            <strong class="stat-value">{{ summary.users }}</strong>
+            <span class="stat-sub">{{ isWindow ? '有注册、播放、解锁或支付' : '含从未行动的用户' }}</span>
+          </div>
         </div>
-        <div class="card">
-          <span class="card-label">付费用户</span>
-          <strong class="card-value">{{ summary.payers }}</strong>
-          <span class="card-sub">
-            付费率 {{ percent(summary.payRate) }}
-            <template v-if="isWindow"> · 首充 {{ summary.firstPayers }} 人（{{ percent(summary.firstPayRate) }}）</template>
-          </span>
+        <div class="card stat">
+          <span class="stat-icon tone-warning"><AppIcon name="wallet" :size="17" /></span>
+          <div class="stat-body">
+            <span class="stat-label">付费用户</span>
+            <strong class="stat-value">{{ summary.payers }}</strong>
+            <span class="stat-sub">
+              付费率 {{ percent(summary.payRate) }}
+              <template v-if="isWindow"> · 首充 {{ summary.firstPayers }} 人（{{ percent(summary.firstPayRate) }}）</template>
+            </span>
+          </div>
         </div>
-        <div class="card">
-          <span class="card-label">ARPPU</span>
-          <strong class="card-value">{{ formatYuan(summary.arppuCents) }}</strong>
-          <span class="card-sub">已付总额 {{ formatYuan(summary.totalCents) }}</span>
+        <div class="card stat">
+          <span class="stat-icon"><AppIcon name="chart" :size="17" /></span>
+          <div class="stat-body">
+            <span class="stat-label">ARPPU</span>
+            <strong class="stat-value">{{ formatYuan(summary.arppuCents) }}</strong>
+            <span class="stat-sub">已付总额 {{ formatYuan(summary.totalCents) }}</span>
+          </div>
         </div>
-        <div class="card">
-          <span class="card-label">ARPU</span>
-          <strong class="card-value">{{ formatYuan(summary.arpuCents) }}</strong>
-          <span class="card-sub">分母是{{ isWindow ? '窗口内用户' : '全部注册用户' }}</span>
+        <div class="card stat">
+          <span class="stat-icon"><AppIcon name="chart" :size="17" /></span>
+          <div class="stat-body">
+            <span class="stat-label">ARPU</span>
+            <strong class="stat-value">{{ formatYuan(summary.arpuCents) }}</strong>
+            <span class="stat-sub">分母是{{ isWindow ? '窗口内用户' : '全部注册用户' }}</span>
+          </div>
         </div>
-        <div class="card">
-          <span class="card-label">人均解锁</span>
-          <strong class="card-value">{{ formatUnlocks(summary.avgUnlocks) }}</strong>
-          <span class="card-sub">集 / 人，含 0 解锁</span>
+        <div class="card stat">
+          <span class="stat-icon tone-success"><AppIcon name="unlock" :size="17" /></span>
+          <div class="stat-body">
+            <span class="stat-label">人均解锁</span>
+            <strong class="stat-value">{{ formatUnlocks(summary.avgUnlocks) }}</strong>
+            <span class="stat-sub">集 / 人，含 0 解锁</span>
+          </div>
         </div>
-        <div v-if="isWindow" class="card">
-          <span class="card-label">新增注册</span>
-          <strong class="card-value">{{ summary.newUsers }}</strong>
-          <span class="card-sub">只算这段时间注册的</span>
+        <div v-if="isWindow" class="card stat">
+          <span class="stat-icon tone-success"><AppIcon name="user-plus" :size="17" /></span>
+          <div class="stat-body">
+            <span class="stat-label">新增注册</span>
+            <strong class="stat-value">{{ summary.newUsers }}</strong>
+            <span class="stat-sub">只算这段时间注册的</span>
+          </div>
         </div>
       </div>
 
@@ -216,7 +233,7 @@ onMounted(load)
             }}
           </span>
         </div>
-        <el-table :data="tiers" border stripe>
+        <el-table :data="tiers" class="seg-table">
           <el-table-column prop="label" label="档位" min-width="130" />
           <el-table-column prop="users" label="人数" width="100" align="right" />
           <el-table-column label="人数占比" width="110" align="right">
@@ -283,7 +300,7 @@ onMounted(load)
         <el-button @click="loadMembers(membersPage)">重试</el-button>
       </el-empty>
       <template v-else>
-        <el-table v-loading="membersLoading" :data="members" border stripe size="small">
+        <el-table v-loading="membersLoading" :data="members" size="small">
           <el-table-column label="用户" min-width="130">
             <template #default="{ row }">
               <div class="member-name">{{ row.nickname || '未命名' }}</div>
@@ -353,6 +370,17 @@ onMounted(load)
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* 全站口径只有五张卡，五列排一行，避免第二行空一格 */
+.cards.cards-five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 1200px) {
+  .cards.cards-five {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -363,7 +391,14 @@ onMounted(load)
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 0;
+  padding: 8px 8px;
+  margin: 0 -8px;
+  border-radius: var(--yc-radius-sm);
+  transition: background 0.15s;
+}
+
+.seg-row:hover {
+  background: var(--yc-surface-2);
 }
 
 .seg-row + .seg-row {
@@ -379,22 +414,22 @@ onMounted(load)
 
 .seg-bar {
   flex: 1;
-  height: 12px;
+  height: 8px;
   background: var(--yc-surface-2);
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
 }
 
 .seg-bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #7f9bff, var(--yc-primary));
-  border-radius: 6px;
+  background: var(--yc-primary);
+  border-radius: 4px;
   transition: width 0.25s ease;
 }
 
 .seg-row.warn .seg-bar i {
-  background: linear-gradient(90deg, #f5b658, var(--yc-warning));
+  background: var(--yc-warning);
 }
 
 .seg-users {

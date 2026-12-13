@@ -21,7 +21,9 @@ export default tseslint.config(
       sourceType: 'module',
       globals: {
         ...globals.browser,
-        ...globals.es2021
+        ...globals.es2021,
+        // vite define 注入的构建版本号（来源 package.json）
+        __APP_VERSION__: 'readonly'
       },
       parserOptions: {
         parser: tseslint.parser

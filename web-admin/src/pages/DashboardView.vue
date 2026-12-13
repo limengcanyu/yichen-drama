@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { fetchDashboard } from '../api/admin'
 import type { DailyPoint, DashboardData } from '../api/types'
-import { axisLabels, kpiMoney, linePoints, niceMax, percent } from '../utils/dashboard'
+import { axisLabels, chartPoints, kpiMoney, niceMax, percent, smoothPath } from '../utils/dashboard'
+import AppIcon from '../components/AppIcon.vue'
 
 const days = ref(7)
 const loading = ref(false)
@@ -20,14 +21,44 @@ const isEmpty = computed(() =>
 
 const revenueValues = computed(() => series.value.map((p) => p.revenueCents))
 const playValues = computed(() => series.value.map((p) => p.plays))
+const revenueTotal = computed(() => series.value.reduce((sum, p) => sum + p.revenueCents, 0))
 const revenueMax = computed(() => niceMax(revenueValues.value))
 const playMax = computed(() => niceMax(playValues.value))
 
-const revenueLine = computed(() => linePoints(revenueValues.value, CHART_WIDTH, CHART_HEIGHT))
-const playLine = computed(() => linePoints(playValues.value, CHART_WIDTH, CHART_HEIGHT))
+const revenuePath = computed(() => smoothPath(revenueValues.value, CHART_WIDTH, CHART_HEIGHT))
+const playPath = computed(() => smoothPath(playValues.value, CHART_WIDTH, CHART_HEIGHT))
 const revenueArea = computed(() =>
-  revenueLine.value ? `0,${CHART_HEIGHT} ${revenueLine.value} ${CHART_WIDTH},${CHART_HEIGHT}` : '',
+  revenuePath.value
+    ? `${revenuePath.value} L ${CHART_WIDTH} ${CHART_HEIGHT} L 0 ${CHART_HEIGHT} Z`
+    : '',
 )
+
+const hoverIndex = ref<number | null>(null)
+
+/** 悬停读数：竖线位置、两条线的落点、当天四项数字，一次算好给模板用。 */
+const hover = computed(() => {
+  const index = hoverIndex.value
+  const point = index == null ? undefined : series.value[index]
+  if (!point || index == null) return null
+  const count = series.value.length
+  const revenue = chartPoints(revenueValues.value, CHART_WIDTH, CHART_HEIGHT)[index]
+  const plays = chartPoints(playValues.value, CHART_WIDTH, CHART_HEIGHT)[index]
+  return {
+    point,
+    left: count <= 1 ? 50 : (index / (count - 1)) * 100,
+    revenueTop: revenue ? (revenue.y / CHART_HEIGHT) * 100 : 0,
+    playTop: plays ? (plays.y / CHART_HEIGHT) * 100 : 0,
+  }
+})
+
+function onMove(event: MouseEvent) {
+  const count = series.value.length
+  if (!count) return
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  if (!rect.width) return
+  const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+  hoverIndex.value = Math.round(ratio * (count - 1))
+}
 
 async function load() {
   loading.value = true
@@ -55,97 +86,148 @@ onMounted(load)
       </el-radio-group>
     </div>
 
-    <div class="cards">
-      <div class="card">
-        <span class="card-label">今日充值</span>
-        <strong class="card-value">{{ kpiMoney(summary?.revenueCents) }}</strong>
-        <span class="card-sub">{{ summary?.paidOrders ?? 0 }} 笔已支付</span>
+    <div class="cards stats">
+      <div class="card stat">
+        <span class="stat-icon"><AppIcon name="wallet" :size="17" /></span>
+        <div class="stat-body">
+          <span class="stat-label">今日充值</span>
+          <strong class="stat-value">{{ kpiMoney(summary?.revenueCents) }}</strong>
+          <span class="stat-sub">{{ summary?.paidOrders ?? 0 }} 笔已支付</span>
+        </div>
       </div>
-      <div class="card">
-        <span class="card-label">今日解锁</span>
-        <strong class="card-value">{{ summary?.unlocks ?? 0 }}</strong>
-        <span class="card-sub">集</span>
+      <div class="card stat">
+        <span class="stat-icon tone-warning"><AppIcon name="unlock" :size="17" /></span>
+        <div class="stat-body">
+          <span class="stat-label">今日解锁</span>
+          <strong class="stat-value">{{ summary?.unlocks ?? 0 }}<small>集</small></strong>
+          <span class="stat-sub">付费解锁的分集</span>
+        </div>
       </div>
-      <div class="card">
-        <span class="card-label">今日新增用户</span>
-        <strong class="card-value">{{ summary?.newUsers ?? 0 }}</strong>
-        <span class="card-sub">人</span>
+      <div class="card stat">
+        <span class="stat-icon tone-success"><AppIcon name="user-plus" :size="17" /></span>
+        <div class="stat-body">
+          <span class="stat-label">今日新增用户</span>
+          <strong class="stat-value">{{ summary?.newUsers ?? 0 }}<small>人</small></strong>
+          <span class="stat-sub">注册即计入</span>
+        </div>
       </div>
-      <div class="card">
-        <span class="card-label">今日播放集数</span>
-        <strong class="card-value">{{ summary?.episodes ?? 0 }}</strong>
-        <span class="card-sub">{{ summary?.plays ?? 0 }} 次播放 · 完播 {{ summary?.finishes ?? 0 }} 次</span>
+      <div class="card stat">
+        <span class="stat-icon"><AppIcon name="play" :size="17" /></span>
+        <div class="stat-body">
+          <span class="stat-label">今日播放集数</span>
+          <strong class="stat-value">{{ summary?.episodes ?? 0 }}<small>集</small></strong>
+          <span class="stat-sub">{{ summary?.plays ?? 0 }} 次播放 · 完播 {{ summary?.finishes ?? 0 }} 次</span>
+        </div>
       </div>
-      <div class="card">
-        <span class="card-label">今日完播率</span>
-        <strong class="card-value">{{ percent(summary?.finishRate) }}</strong>
-        <span class="card-sub">{{ summary?.finishes ?? 0 }} / {{ summary?.plays ?? 0 }}</span>
+      <div class="card stat">
+        <span class="stat-icon tone-success"><AppIcon name="gauge" :size="17" /></span>
+        <div class="stat-body">
+          <span class="stat-label">今日完播率</span>
+          <strong class="stat-value">{{ percent(summary?.finishRate) }}</strong>
+          <span class="stat-sub">{{ summary?.finishes ?? 0 }} / {{ summary?.plays ?? 0 }} 次播放</span>
+        </div>
       </div>
-      <div class="card">
-        <span class="card-label">近 {{ days }} 天充值</span>
-        <strong class="card-value">
-          {{ kpiMoney(series.reduce((sum, p) => sum + p.revenueCents, 0)) }}
-        </strong>
-        <span class="card-sub">区间合计</span>
+      <div class="card stat">
+        <span class="stat-icon"><AppIcon name="chart" :size="17" /></span>
+        <div class="stat-body">
+          <span class="stat-label">近 {{ days }} 天充值</span>
+          <strong class="stat-value">{{ kpiMoney(revenueTotal) }}</strong>
+          <span class="stat-sub">区间合计</span>
+        </div>
       </div>
     </div>
 
     <div class="panel">
       <div class="panel-head">
-        <h3>趋势</h3>
+        <div>
+          <h3>趋势</h3>
+          <p class="muted">充值金额看左轴，播放次数看右轴</p>
+        </div>
         <div class="legend">
-          <span class="dot revenue" />充值金额
-          <span class="dot plays" />播放次数
+          <span class="swatch revenue" />充值金额
+          <span class="swatch plays" />播放次数
         </div>
       </div>
+
       <div v-if="isEmpty && !loading" class="empty-chart">区间内还没有数据</div>
-      <div v-else class="chart-wrap">
-        <div class="y-axis">
-          <span>{{ revenueMax > 0 ? kpiMoney(revenueMax) : '' }}</span>
-          <span>¥0</span>
+      <template v-else>
+        <div class="plot-wrap">
+          <div class="axis">
+            <span style="top: 0">{{ kpiMoney(revenueMax) }}</span>
+            <span style="top: 50%">{{ kpiMoney(Math.round(revenueMax / 2)) }}</span>
+            <span style="top: 100%">¥0</span>
+          </div>
+
+          <div class="plot" @mousemove="onMove" @mouseleave="hoverIndex = null">
+            <svg
+              class="chart"
+              :viewBox="`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label="充值金额与播放次数趋势"
+            >
+              <defs>
+                <linearGradient id="ycRevFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3f5fe0" stop-opacity="0.2" />
+                  <stop offset="100%" stop-color="#3f5fe0" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <line v-for="i in 4" :key="i" x1="0" :y1="((i - 1) * CHART_HEIGHT) / 3" :x2="CHART_WIDTH" :y2="((i - 1) * CHART_HEIGHT) / 3" class="grid" />
+              <path v-if="revenueArea" :d="revenueArea" fill="url(#ycRevFill)" />
+              <path :d="revenuePath" class="line revenue" />
+              <path :d="playPath" class="line plays" />
+            </svg>
+
+            <template v-if="hover">
+              <span class="hover-line" :style="{ left: `${hover.left}%` }" />
+              <span class="hover-dot revenue" :style="{ left: `${hover.left}%`, top: `${hover.revenueTop}%` }" />
+              <span class="hover-dot plays" :style="{ left: `${hover.left}%`, top: `${hover.playTop}%` }" />
+              <div class="tip" :class="{ flip: hover.left > 68 }" :style="{ left: `${hover.left}%` }">
+                <span class="tip-date">{{ hover.point.date }}</span>
+                <span class="tip-row"><i class="swatch revenue" />充值 {{ kpiMoney(hover.point.revenueCents) }}</span>
+                <span class="tip-row"><i class="swatch plays" />播放 {{ hover.point.plays }} 次</span>
+                <span class="tip-row"><i class="swatch unlock" />解锁 {{ hover.point.unlocks }} 集</span>
+              </div>
+            </template>
+          </div>
+
+          <div class="axis axis-right">
+            <span style="top: 0">{{ playMax }}</span>
+            <span style="top: 50%">{{ Math.round(playMax / 2) }}</span>
+            <span style="top: 100%">0</span>
+          </div>
         </div>
-        <svg
-          class="chart"
-          :viewBox="`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`"
-          preserveAspectRatio="none"
-          role="img"
-          aria-label="充值金额与播放次数趋势"
-        >
-          <line :x1="0" :y1="CHART_HEIGHT" :x2="CHART_WIDTH" :y2="CHART_HEIGHT" class="axis" />
-          <line :x1="0" :y1="0" :x2="CHART_WIDTH" :y2="0" class="grid" />
-          <line :x1="0" :y1="CHART_HEIGHT / 2" :x2="CHART_WIDTH" :y2="CHART_HEIGHT / 2" class="grid" />
-          <polygon v-if="revenueArea" :points="revenueArea" class="area" />
-          <polyline :points="revenueLine" class="line revenue" />
-          <polyline :points="playLine" class="line plays" />
-        </svg>
-      </div>
-      <div class="x-axis">
-        <span v-for="(label, index) in labels" :key="index">{{ label }}</span>
-      </div>
-      <div class="chart-foot">
-        <span>金额峰值 {{ kpiMoney(revenueMax) }}</span>
-        <span>播放峰值 {{ playMax }} 次</span>
-      </div>
+
+        <div class="x-axis">
+          <span v-for="(label, index) in labels" :key="index">{{ label }}</span>
+        </div>
+      </template>
     </div>
 
     <div class="panel">
       <div class="panel-head">
-        <h3>热剧榜 · 近 {{ days }} 天</h3>
-        <span class="muted">按播放次数排序</span>
+        <div>
+          <h3>热剧榜</h3>
+          <p class="muted">近 {{ days }} 天按播放次数排序</p>
+        </div>
       </div>
-      <el-table v-if="data?.topDramas.length" :data="data.topDramas" border stripe>
-        <el-table-column type="index" label="#" width="60" />
-        <el-table-column prop="title" label="剧名" min-width="150" show-overflow-tooltip />
-        <el-table-column label="播放次数" width="96" align="right">
+      <el-table v-if="data?.topDramas.length" :data="data.topDramas" class="rank-table">
+        <el-table-column label="#" width="56">
+          <template #default="{ $index }">
+            <span class="rank" :class="{ top: $index < 3 }">{{ $index + 1 }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="title" label="剧名" min-width="160" show-overflow-tooltip />
+        <el-table-column label="播放次数" width="100" align="right">
           <template #default="{ row }">{{ row.plays }}</template>
         </el-table-column>
-        <el-table-column label="播放集数" width="96" align="right">
+        <el-table-column label="播放集数" width="100" align="right">
           <template #default="{ row }">{{ row.episodes }}</template>
         </el-table-column>
-        <el-table-column label="完播次数" width="96" align="right">
+        <el-table-column label="完播次数" width="100" align="right">
           <template #default="{ row }">{{ row.finishes }}</template>
         </el-table-column>
-        <el-table-column label="解锁集数" width="96" align="right">
+        <el-table-column label="解锁集数" width="100" align="right">
           <template #default="{ row }">{{ row.unlocks }}</template>
         </el-table-column>
       </el-table>
@@ -161,15 +243,16 @@ onMounted(load)
 }
 
 /* 六张统计卡按三列排，两行对齐 */
-.cards {
+.stats {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 @media (max-width: 900px) {
-  .cards {
+  .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
 
 .legend {
   display: flex;
@@ -179,59 +262,84 @@ onMounted(load)
   font-size: 12px;
 }
 
-.dot {
+.swatch {
   display: inline-block;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  flex: none;
+  border-radius: 2px;
 }
 
-.dot.revenue {
+.swatch.revenue {
   background: var(--yc-primary);
 }
 
-.dot.plays {
+.swatch.plays {
   margin-left: 8px;
   background: var(--yc-success);
 }
 
-.chart-wrap {
-  display: flex;
-  gap: 8px;
+.swatch.unlock {
+  background: var(--yc-warning);
 }
 
-.y-axis {
+.plot-wrap {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 72px;
-  height: 160px;
-  color: var(--yc-ink-3);
-  font-size: 11px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.chart {
-  flex: 1;
-  height: 160px;
+  gap: 10px;
+  padding-top: 6px;
 }
 
 .axis {
-  stroke: var(--yc-border-strong);
-  stroke-width: 1;
+  position: relative;
+  width: 72px;
+  height: 160px;
+  flex: none;
+  color: var(--yc-ink-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.axis-right {
+  width: 40px;
+}
+
+.axis-right span {
+  left: 0;
+  right: auto;
+}
+
+.plot {
+  position: relative;
+  flex: 1;
+  height: 160px;
+  cursor: crosshair;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .grid {
   stroke: var(--yc-border);
   stroke-width: 1;
-  stroke-dasharray: 4 4;
+  stroke-dasharray: 3 5;
+  vector-effect: non-scaling-stroke;
 }
 
 .line {
   fill: none;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
@@ -243,24 +351,94 @@ onMounted(load)
   stroke: var(--yc-success);
 }
 
-.area {
-  fill: rgba(63, 95, 224, 0.08);
+.hover-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--yc-border-strong);
+  transform: translateX(-0.5px);
+  pointer-events: none;
+}
+
+.hover-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+}
+
+.hover-dot.revenue {
+  background: var(--yc-primary);
+}
+
+.hover-dot.plays {
+  background: var(--yc-success);
+}
+
+.tip {
+  position: absolute;
+  top: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 132px;
+  padding: 8px 10px;
+  border: 1px solid var(--yc-border);
+  border-radius: 8px;
+  background: var(--yc-surface);
+  box-shadow: var(--yc-shadow);
+  transform: translateX(10px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.tip.flip {
+  transform: translateX(calc(-100% - 10px));
+}
+
+.tip-date {
+  font-size: 11px;
+  color: var(--yc-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--yc-ink-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tip-row .swatch.plays {
+  margin-left: 0;
 }
 
 .x-axis {
   display: flex;
-  justify-content: space-between;
-  margin: 6px 0 0 80px;
+  margin: 8px 40px 0 82px;
   color: var(--yc-ink-3);
   font-size: 11px;
 }
 
-.chart-foot {
-  display: flex;
-  gap: 18px;
-  margin: 6px 0 0 80px;
-  color: var(--yc-ink-3);
-  font-size: 11px;
+.x-axis span {
+  flex: 1;
+  text-align: center;
+}
+
+.x-axis span:first-child {
+  text-align: left;
+}
+
+.x-axis span:last-child {
+  text-align: right;
 }
 
 .empty-chart {
@@ -272,5 +450,28 @@ onMounted(load)
   font-size: 13px;
   background: repeating-linear-gradient(0deg, var(--yc-surface), var(--yc-surface) 39px, var(--yc-surface-2) 40px);
   border-radius: var(--yc-radius-sm);
+}
+
+.rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--yc-ink-3);
+  background: var(--yc-surface-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rank.top {
+  color: var(--yc-primary);
+  background: var(--yc-primary-weak);
+}
+
+.rank-table :deep(.el-table__cell) {
+  padding: 10px 0;
 }
 </style>

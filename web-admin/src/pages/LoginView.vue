@@ -8,6 +8,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAdminAuthStore()
 
+const appVersion = __APP_VERSION__
 const form = reactive({ username: 'admin', password: '' })
 const loading = ref(false)
 
@@ -52,6 +53,7 @@ async function submit() {
         </el-form-item>
         <el-button type="primary" class="submit" :loading="loading" @click="submit">登录</el-button>
       </el-form>
+      <p class="foot">v{{ appVersion }} · 仅内网访问</p>
     </div>
   </div>
 </template>
@@ -102,6 +104,15 @@ h1 {
 
 .submit {
   width: 100%;
+  height: 38px;
   margin-top: 6px;
+}
+
+.foot {
+  margin: 20px 0 0;
+  font-size: 11px;
+  color: var(--yc-ink-3);
+  text-align: center;
+  letter-spacing: 0.02em;
 }
 </style>

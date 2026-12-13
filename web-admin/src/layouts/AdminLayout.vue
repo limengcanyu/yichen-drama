@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
+import AppIcon from '../components/AppIcon.vue'
 import { useAdminAuthStore } from '../stores/adminAuth'
 import { canManageAccounts } from '../utils/adminRules'
 
@@ -15,6 +16,17 @@ const active = computed(() => {
   if (route.path.startsWith('/audit-logs')) return '/audit-logs'
   return route.path
 })
+
+const appVersion = __APP_VERSION__
+
+const pageTitle = computed(() => {
+  const title = route.meta.title
+  return typeof title === 'string' ? title : '运营后台'
+})
+
+const displayName = computed(() => auth.user?.displayName || auth.user?.username || '管理员')
+const initial = computed(() => displayName.value.slice(0, 1))
+const roleLabel = computed(() => (auth.user?.role === 'SUPER_ADMIN' ? '超级管理员' : '运营'))
 
 // 令牌可能是「上一个库时代」留下的：进后台先回查身份，失效就干净地回登录页
 onMounted(() => {
@@ -33,7 +45,7 @@ async function logout() {
 
 <template>
   <el-container class="layout">
-    <el-aside width="200px" class="aside">
+    <el-aside width="216px" class="aside">
       <div class="brand">
         <span class="brand-mark">易</span>
         <span class="brand-text">
@@ -41,23 +53,76 @@ async function logout() {
           <span class="brand-sub">运营后台</span>
         </span>
       </div>
-      <el-menu :default-active="active" router class="menu">
-        <el-menu-item index="/dramas">剧集管理</el-menu-item>
-        <el-menu-item index="/orders">订单与流水</el-menu-item>
-        <el-menu-item index="/dashboard">数据看板</el-menu-item>
-        <el-menu-item index="/users/segments">用户分群</el-menu-item>
-        <el-menu-item index="/play-logs">播放明细</el-menu-item>
-        <el-menu-item v-if="canManageAccounts(auth.user?.role)" index="/audit-logs">操作日志</el-menu-item>
-        <el-menu-item v-if="canManageAccounts(auth.user?.role)" index="/admins">账号管理</el-menu-item>
-      </el-menu>
+
+      <el-scrollbar class="nav">
+        <el-menu :default-active="active" router class="menu">
+          <el-menu-item-group title="内容">
+            <el-menu-item index="/dramas">
+              <AppIcon name="film" :size="17" />
+              <span>剧集管理</span>
+            </el-menu-item>
+          </el-menu-item-group>
+
+          <el-menu-item-group title="交易">
+            <el-menu-item index="/orders">
+              <AppIcon name="orders" :size="17" />
+              <span>订单与流水</span>
+            </el-menu-item>
+          </el-menu-item-group>
+
+          <el-menu-item-group title="数据">
+            <el-menu-item index="/dashboard">
+              <AppIcon name="chart" :size="17" />
+              <span>数据看板</span>
+            </el-menu-item>
+            <el-menu-item index="/users/segments">
+              <AppIcon name="users" :size="17" />
+              <span>用户分群</span>
+            </el-menu-item>
+            <el-menu-item index="/play-logs">
+              <AppIcon name="play" :size="17" />
+              <span>播放明细</span>
+            </el-menu-item>
+          </el-menu-item-group>
+
+          <el-menu-item-group v-if="canManageAccounts(auth.user?.role)" title="系统">
+            <el-menu-item index="/audit-logs">
+              <AppIcon name="list" :size="17" />
+              <span>操作日志</span>
+            </el-menu-item>
+            <el-menu-item index="/admins">
+              <AppIcon name="shield" :size="17" />
+              <span>账号管理</span>
+            </el-menu-item>
+          </el-menu-item-group>
+        </el-menu>
+      </el-scrollbar>
+
+      <div class="aside-foot">
+        <span class="env"><span class="env-dot" />本地环境</span>
+        <span class="build">v{{ appVersion }}</span>
+      </div>
     </el-aside>
+
     <el-container>
       <el-header height="56px" class="header">
-        <span />
+        <div class="crumb">
+          <span class="crumb-root">运营后台</span>
+          <span class="crumb-sep">/</span>
+          <strong class="crumb-now">{{ pageTitle }}</strong>
+        </div>
         <div class="account">
-          <span class="name">{{ auth.user?.displayName || auth.user?.username || '管理员' }}</span>
-          <el-tag size="small" type="info">{{ auth.user?.role === 'SUPER_ADMIN' ? '超管' : '运营' }}</el-tag>
-          <el-button link type="primary" @click="logout">退出</el-button>
+          <span class="avatar">{{ initial }}</span>
+          <span class="who">
+            <span class="name">{{ displayName }}</span>
+            <span class="role">{{ roleLabel }}</span>
+          </span>
+          <span class="divider" />
+          <el-tooltip content="退出登录" placement="bottom">
+            <button class="icon-btn" type="button" aria-label="退出登录" @click="logout">
+              <AppIcon name="logout" :size="17" />
+            </button>
+          </el-tooltip>
         </div>
       </el-header>
       <el-main class="main">
@@ -74,15 +139,18 @@ async function logout() {
 }
 
 .aside {
+  display: flex;
+  flex-direction: column;
   background: var(--yc-side);
-  border-right: 1px solid transparent;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 18px 18px 16px;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .brand-mark {
@@ -117,27 +185,55 @@ async function logout() {
   color: var(--yc-side-ink-3);
 }
 
+.nav {
+  flex: 1;
+  min-height: 0;
+}
+
 .menu {
   --el-menu-bg-color: var(--yc-side);
   --el-menu-text-color: var(--yc-side-ink);
   --el-menu-active-color: #fff;
   --el-menu-hover-bg-color: var(--yc-side-active);
   border-right: none;
-  padding: 6px 0;
+  padding: 6px 0 10px;
+}
+
+.menu :deep(.el-menu-item-group__title) {
+  padding: 14px 20px 6px;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: #5d6778;
 }
 
 .menu :deep(.el-menu-item) {
   position: relative;
-  height: 42px;
-  line-height: 42px;
+  height: 40px;
+  line-height: 40px;
   margin: 2px 10px;
+  padding-left: 12px !important;
+  gap: 10px;
   border-radius: var(--yc-radius-sm);
   font-size: 13px;
+}
+
+.menu :deep(.el-menu-item .app-icon) {
+  color: var(--yc-side-ink-3);
+  transition: color 0.15s;
+}
+
+.menu :deep(.el-menu-item:hover .app-icon) {
+  color: var(--yc-side-ink);
 }
 
 .menu :deep(.el-menu-item.is-active) {
   background: var(--yc-side-active);
   font-weight: 600;
+}
+
+.menu :deep(.el-menu-item.is-active .app-icon) {
+  color: #fff;
 }
 
 .menu :deep(.el-menu-item.is-active)::before {
@@ -151,12 +247,60 @@ async function logout() {
   background: var(--yc-primary);
 }
 
+.aside-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  color: var(--yc-side-ink-3);
+}
+
+.env {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.env-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #37b26c;
+  box-shadow: 0 0 0 3px rgba(55, 178, 108, 0.16);
+}
+
+.build {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   background: var(--yc-surface);
   border-bottom: 1px solid var(--yc-border);
+  padding: 0 24px;
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--yc-ink-3);
+}
+
+.crumb-sep {
+  color: var(--yc-border-strong);
+}
+
+.crumb-now {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--yc-ink);
 }
 
 .account {
@@ -165,9 +309,63 @@ async function logout() {
   gap: 10px;
 }
 
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5b78ff, var(--yc-primary));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.25;
+}
+
 .name {
   font-size: 13px;
   font-weight: 500;
+  color: var(--yc-ink);
+}
+
+.role {
+  font-size: 11px;
+  color: var(--yc-ink-3);
+}
+
+.divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--yc-border);
+}
+
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: var(--yc-radius-sm);
+  background: transparent;
+  color: var(--yc-ink-3);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.icon-btn:hover {
+  background: var(--yc-surface-2);
   color: var(--yc-ink);
 }
 

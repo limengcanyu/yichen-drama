@@ -17,37 +17,45 @@ const router = createRouter({
       component: AdminLayout,
       redirect: '/dramas',
       children: [
-        { path: 'dramas', name: 'dramas', component: () => import('../pages/DramaListView.vue') },
-        { path: 'dramas/:id', name: 'drama-edit', component: () => import('../pages/DramaEditView.vue') },
+        { path: 'dramas', name: 'dramas', component: () => import('../pages/DramaListView.vue'), meta: { title: '剧集管理' } },
+        { path: 'dramas/:id', name: 'drama-edit', component: () => import('../pages/DramaEditView.vue'), meta: { title: '剧集编辑' } },
         {
           path: 'dramas/:id/insight',
           name: 'drama-insight',
           component: () => import('../pages/DramaInsightView.vue'),
+          meta: { title: '剧集数据' },
         },
-        { path: 'orders', name: 'orders', component: () => import('../pages/OrdersView.vue') },
-        { path: 'dashboard', name: 'dashboard', component: () => import('../pages/DashboardView.vue') },
+        { path: 'orders', name: 'orders', component: () => import('../pages/OrdersView.vue'), meta: { title: '订单与流水' } },
+        { path: 'dashboard', name: 'dashboard', component: () => import('../pages/DashboardView.vue'), meta: { title: '数据看板' } },
         {
           path: 'users/segments',
           name: 'user-segments',
           component: () => import('../pages/UserSegmentView.vue'),
+          meta: { title: '用户分群' },
         },
-        { path: 'play-logs', name: 'play-logs', component: () => import('../pages/PlayLogsView.vue') },
+        { path: 'play-logs', name: 'play-logs', component: () => import('../pages/PlayLogsView.vue'), meta: { title: '播放明细' } },
         {
           path: 'audit-logs',
           name: 'audit-logs',
           component: () => import('../pages/AuditLogsView.vue'),
-          meta: { superOnly: true },
+          meta: { superOnly: true, title: '操作日志' },
         },
         {
           path: 'admins',
           name: 'admins',
           component: () => import('../pages/AdminUsersView.vue'),
-          meta: { superOnly: true },
+          meta: { superOnly: true, title: '账号管理' },
         },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/dramas' },
   ],
+})
+
+// 标签页标题跟着页面走，开着多个后台标签时能分清
+router.afterEach((to) => {
+  const title = typeof to.meta.title === 'string' ? to.meta.title : ''
+  document.title = title ? `${title} · 易宸短剧后台` : '易宸短剧管理后台'
 })
 
 router.beforeEach((to) => {

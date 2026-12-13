@@ -8,6 +8,25 @@ export function formatTime(ms?: number | null): string {
   return `${d.getFullYear()}-${PAD(d.getMonth() + 1)}-${PAD(d.getDate())} ${PAD(d.getHours())}:${PAD(d.getMinutes())}`
 }
 
+/**
+ * 相对时间，给列表用：判断「最近动过没有」比精确到分钟更有用。
+ * 一个月以上退回日期，避免出现「437 天前」这种没人会读的数字。
+ */
+export function relativeTime(ms?: number | null): string {
+  if (!ms) return '-'
+  const diff = Date.now() - ms
+  if (!Number.isFinite(diff)) return '-'
+  if (diff < 0) return '刚刚'
+  const minute = 60_000
+  const hour = 60 * minute
+  const day = 24 * hour
+  if (diff < minute) return '刚刚'
+  if (diff < hour) return `${Math.floor(diff / minute)} 分钟前`
+  if (diff < day) return `${Math.floor(diff / hour)} 小时前`
+  if (diff < 30 * day) return `${Math.floor(diff / day)} 天前`
+  return formatTime(ms).slice(0, 10)
+}
+
 export const MAX_UPLOAD_BYTES = 500 * 1024 * 1024
 
 export interface FileCheck {

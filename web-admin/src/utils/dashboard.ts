@@ -54,6 +54,53 @@ export function linePoints(values: number[], width: number, height: number): str
     .join(' ')
 }
 
+export interface ChartPoint {
+  x: number
+  y: number
+}
+
+/**
+ * 折线各点坐标，给悬停定位用。与 linePoints 同一套缩放规则：
+ * 单点居中、全 0 贴底，坐标永远落在 [0,width]×[0,height] 内。
+ */
+export function chartPoints(values: number[], width: number, height: number): ChartPoint[] {
+  if (!values.length || width <= 0 || height <= 0) return []
+  const max = Math.max(...values, 0)
+  const yOf = (value: number) => (max === 0 ? height : height - (Math.max(value, 0) / max) * height)
+  if (values.length === 1) return [{ x: width / 2, y: yOf(values[0]) }]
+  const step = width / (values.length - 1)
+  return values.map((value, index) => ({ x: step * index, y: yOf(value) }))
+}
+
+const clampY = (y: number, height: number) => Math.min(height, Math.max(0, y))
+
+/**
+ * 平滑折线路径（Catmull-Rom 转三次贝塞尔）。
+ * 控制点系数 0.18 比默认 1/6 更收，避免相邻点忽高忽低时曲线甩出画布；
+ * 控制点的 y 再夹到 [0,height]，宁可略平也不越界。
+ */
+export function smoothPath(values: number[], width: number, height: number): string {
+  const pts = chartPoints(values, width, height)
+  if (!pts.length) return ''
+  if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`
+  const flat = values.every((v) => v <= 0)
+  if (flat) return `M 0 ${height.toFixed(1)} L ${width.toFixed(1)} ${height.toFixed(1)}`
+  const t = 0.18
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i]
+    const p1 = pts[i]
+    const p2 = pts[i + 1]
+    const p3 = pts[i + 2] ?? p2
+    const c1x = p1.x + (p2.x - p0.x) * t
+    const c1y = clampY(p1.y + (p2.y - p0.y) * t, height)
+    const c2x = p2.x - (p3.x - p1.x) * t
+    const c2y = clampY(p2.y - (p3.y - p1.y) * t, height)
+    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`
+  }
+  return d
+}
+
 /** 轴刻度上限：给一个「好看」的整数，避免刻度出现 37 这种数。 */
 export function niceMax(values: number[]): number {
   const max = Math.max(...values, 0)
