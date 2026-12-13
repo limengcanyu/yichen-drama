@@ -115,7 +115,11 @@ function goLogin() {
 }
 
 .tab {
-  flex: 0 0 96px;
+  /* 固定 96px 在 320px 宽的小屏上放不下四个（4×96+gap > 320），会被裁掉两侧；
+     改成自适应宽度、宽屏封顶 96px */
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 96px;
   height: 56px;
   display: flex;
   flex-direction: column;
