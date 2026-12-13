@@ -377,6 +377,22 @@ function onTimeUpdate() {
   reporter.tick(makePayload(el.currentTime, el.duration))
 }
 
+/** 下一集是哪一集：倒计时文案要用它的付费信息 */
+const nextEpisode = computed(() => {
+  const n = nextNo.value
+  if (n === null) return null
+  return drama.value?.episodes.find((e) => e.no === n) ?? null
+})
+
+/**
+ * 下一集要花金币才能看。未登录时 locked 只代表「先登录」，
+ * 不能跟付费混为一谈，所以这里必须已登录才成立。
+ */
+const nextNeedsUnlock = computed(() => {
+  const ep = nextEpisode.value
+  return !!ep && auth.loggedIn && !ep.free && ep.locked
+})
+
 function onEnded() {
   const el = video.value
   playing.value = false
@@ -716,11 +732,21 @@ onBeforeUnmount(() => {
       <p v-if="fav.hint.value" class="rate-hint hint-top">{{ fav.hint.value }}</p>
 
       <div v-if="countdown.active.value" class="next-count">
-        <p class="next-title">即将播放第 {{ nextNo }} 集</p>
-        <p class="next-sub">{{ countdown.remaining.value }} 秒后自动播放</p>
+        <p class="next-title">
+          {{
+            nextNeedsUnlock
+              ? `第 ${nextNo} 集需 ${nextEpisode?.coinPrice} 金币解锁`
+              : `即将播放第 ${nextNo} 集`
+          }}
+        </p>
+        <p class="next-sub">
+          {{ countdown.remaining.value }} 秒后{{ nextNeedsUnlock ? '进入解锁' : '自动播放' }}
+        </p>
         <div class="next-actions">
           <button class="btn btn-ghost" @click="countdown.cancel()">取消</button>
-          <button class="btn btn-primary" @click="playNextNow">立即播放</button>
+          <button class="btn btn-primary" @click="playNextNow">
+            {{ nextNeedsUnlock ? '去解锁' : '立即播放' }}
+          </button>
         </div>
       </div>
 

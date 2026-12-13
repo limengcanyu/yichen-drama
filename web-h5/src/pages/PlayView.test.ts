@@ -206,3 +206,72 @@ describe('PlayView 锁集转化卡片', () => {
     expect(wrapper.find('.glass-balance').text()).toContain('余额 100 金币')
   })
 })
+
+describe('PlayView 连播付费预告', () => {
+  const detailLocked: DramaDetail = {
+    ...detail,
+    episodes: [
+      { id: 1, no: 1, title: '契约', durationSec: 30, free: true, coinPrice: 0, locked: false },
+      { id: 2, no: 2, title: '反转', durationSec: 30, free: false, coinPrice: 30, locked: true },
+      { id: 3, no: 3, title: '终章', durationSec: 30, free: false, coinPrice: 30, locked: true }
+    ]
+  }
+
+  const detailFreeNext: DramaDetail = {
+    ...detail,
+    episodes: [
+      { id: 1, no: 1, title: '契约', durationSec: 30, free: true, coinPrice: 0, locked: false },
+      { id: 2, no: 2, title: '反转', durationSec: 30, free: true, coinPrice: 0, locked: false }
+    ]
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    vi.mocked(contentApi.getRelatedDramas).mockResolvedValue(relatedSample)
+    vi.mocked(playApi.fetchPlayInfo).mockResolvedValue({
+      masterUrl: 'http://localhost/master.m3u8',
+      profiles: ['720p'],
+      locked: false,
+      coinPrice: 0,
+      resumeAt: 0
+    } as never)
+    vi.mocked(walletApi.fetchAccount).mockResolvedValue({ balance: 100, totalEarned: 100, totalSpent: 0 })
+  })
+
+  it('下一集要解锁：浮层先说清价格，按钮是「去解锁」', async () => {
+    vi.mocked(contentApi.getDrama).mockResolvedValue(detailLocked)
+    const { wrapper } = await mountPlayer('1', true)
+    await wrapper.find('video').trigger('ended')
+    await flush()
+
+    const box = wrapper.find('.next-count')
+    expect(box.exists()).toBe(true)
+    expect(box.text()).toContain('第 2 集需 30 金币解锁')
+    expect(box.text()).toContain('进入解锁')
+    expect(box.text()).toContain('去解锁')
+  })
+
+  it('下一集免费：还是「即将播放」「立即播放」', async () => {
+    vi.mocked(contentApi.getDrama).mockResolvedValue(detailFreeNext)
+    const { wrapper } = await mountPlayer('1', true)
+    await wrapper.find('video').trigger('ended')
+    await flush()
+
+    const box = wrapper.find('.next-count')
+    expect(box.text()).toContain('即将播放第 2 集')
+    expect(box.text()).toContain('自动播放')
+    expect(box.text()).toContain('立即播放')
+    expect(box.text()).not.toContain('金币解锁')
+  })
+
+  it('未登录时下一集付费：不当成付费预告（那一步是先登录）', async () => {
+    vi.mocked(contentApi.getDrama).mockResolvedValue(detailLocked)
+    const { wrapper } = await mountPlayer('1')
+    await wrapper.find('video').trigger('ended')
+    await flush()
+
+    const box = wrapper.find('.next-count')
+    expect(box.text()).toContain('即将播放第 2 集')
+    expect(box.text()).not.toContain('金币解锁')
+  })
+})
