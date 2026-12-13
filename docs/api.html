@@ -41,21 +41,46 @@
   <script src="assets/swagger-ui/swagger-ui-bundle.js"></script>
   <script src="assets/swagger-ui/swagger-ui-standalone-preset.js"></script>
   <script>
-    window.ui = SwaggerUIBundle({
-      // 相对路径：GitHub Pages 部署在 /yichen-drama/ 子路径下也能取到
-      url: 'openapi.json',
-      dom_id: '#swagger-ui',
-      presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
-      layout: 'BaseLayout',
-      deepLinking: true,
-      // 没有后端时点 Execute 只会得到跨域或 404，不如关掉，避免误导
-      supportedSubmitMethods: [],
-      validatorUrl: null,
-      docExpansion: 'none',
-      defaultModelsExpandDepth: 1,
-      tryItOutEnabled: false,
-      persistAuthorization: false
-    });
+    (function () {
+      function fallback(reason) {
+        var el = document.getElementById('swagger-ui');
+        if (!el) return;
+        el.innerHTML =
+          '<div style="max-width:720px;margin:48px auto;padding:0 22px;font-family:-apple-system,BlinkMacSystemFont,\'PingFang SC\',\'Microsoft YaHei\',sans-serif;line-height:1.8;color:#2b2b31">' +
+          '<h2 style="margin:0 0 12px">接口文档没能渲染</h2>' +
+          '<p style="color:#6b6b76;margin:0 0 18px">Swagger UI 的脚本没有加载成功' + (reason ? '（' + reason + '）' : '') + '，可能是网络或浏览器拦截了脚本。接口内容本身不受影响，可以直接看：</p>' +
+          '<ul style="margin:0 0 18px;padding-left:20px">' +
+          '<li><a href="openapi.json">openapi.json</a> —— 机器可读的完整规格（65 条路径 / 71 个操作）</li>' +
+          '<li><a href="index.html#/05-接口规范">05 接口规范</a> —— 人读的约定、错误码与关键接口清单</li>' +
+          '</ul>' +
+          '<p style="color:#6b6b76">本地要看可交互版本：后端以 local profile 跑起来后打开 <code>/swagger-ui.html</code>。</p>' +
+          '</div>';
+      }
+
+      if (typeof SwaggerUIBundle === 'undefined' || typeof SwaggerUIStandalonePreset === 'undefined') {
+        fallback('');
+        return;
+      }
+      try {
+        window.ui = SwaggerUIBundle({
+          // 相对路径：GitHub Pages 部署在 /yichen-drama/ 子路径下也能取到
+          url: 'openapi.json',
+          dom_id: '#swagger-ui',
+          presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+          layout: 'BaseLayout',
+          deepLinking: true,
+          // 没有后端时点 Execute 只会得到跨域或 404，不如关掉，避免误导
+          supportedSubmitMethods: [],
+          validatorUrl: null,
+          docExpansion: 'none',
+          defaultModelsExpandDepth: 1,
+          tryItOutEnabled: false,
+          persistAuthorization: false
+        });
+      } catch (e) {
+        fallback(e && e.message ? e.message : '初始化失败');
+      }
+    })();
   </script>
 </body>
 </html>
