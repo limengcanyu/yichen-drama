@@ -92,6 +92,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 - D-03 详情页付费集跳转修复
 - D-04 上线检查清单
 - D-05 文档站与开源门面
+- D-06 部署排障手册
 - 开源工程化：一键启动与演示片段（dev.sh、seed_media 封面片段、README/LICENSE/截图）
 - 开源工程化：CI 跑全量集成测试（含时区漂移、测试相互污染两次修复）
 - 开源工程化：CI 不灌演示数据；演示片段 15 秒 → 30 秒
@@ -547,3 +548,11 @@ README 补了「演示素材说明」：6 部剧的剧名、简介、封面与�
 Pages 首次设置时容易漏：Source 选「Deploy from a branch」之后还要在 Branch 里选 `main` + `/docs` 再点 Save，只选 Source 站点不会启用。
 
 门面也一起补齐：README 顶部加了 release 徽章、文档章节直接给在线地址；仓库 About 的描述与 topics 填上（`short-drama`、`spring-boot`、`hls` 之类），否则 GitHub 搜「短剧」「spring boot 视频」根本搜不到；v1.0.0 的 Release 正文与 tag 对齐，顺手改正了三处过期数字——演示内容是 6 部剧 12 集可播（不是 10 集）、CI 是四个 job（不是三个）、编号文档是 15 份（不是 14）。
+
+### D-06 部署排障手册
+
+`docs/09` 写了怎么把环境起起来，但没写「起不来怎么办」——`dev.sh` 对 Docker、JDK、Node 会直接 die，对 FFmpeg 只 warn，于是最典型的失败场景是脚本一路绿、打开 5173 却每部剧都写着「待转码」，或者后端在 Flyway 校验上静静卡满 300 秒然后只留一句"没起来"。对第一次 clone 的人，这些都不是"看日志就会"的事。
+
+于是给 `docs/09` 补了一节「常见问题」，按现象 → 原因 → 处理组织，十二条全部来自实际踩过的：端口被占（改 `deploy/.env` 的 `MYSQL_PORT` 等，注意同步后端配置）、Flyway checksum mismatch（改过已执行的迁移文件，本地 `down -v` 重来而不是手改 `flyway_schema_history`）、缺 FFmpeg 导致待转码、`STORAGE_ENDPOINT` 写成容器名导致预签名 403、后端登录失败 5 次锁 15 分钟（给出删 Redis 锁键的命令）、`--stop` 为什么必须按固定端口收尾（`npm run dev` 与 `mvnw` 是包装进程，kill 父进程会留孤儿子进程）、以及"本地全绿 CI 红"多半是 JDK 版本差异。
+
+README 的「30 秒跑起来」只加了一行指路，不把排障细节堆到首页。没有新增编号文档，`_sidebar.md` 与文档索引不变，`check_docs.py` 仍然通过。
