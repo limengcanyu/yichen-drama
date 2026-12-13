@@ -99,6 +99,14 @@ export interface HistoryItem {
   watchedAt: number
 }
 
+export interface DramaProgress {
+  dramaId: number
+  episodeNo: number
+  positionSec: number
+  percent: number
+  finished: boolean
+}
+
 export interface FavoriteItem {
   dramaId: number
   title: string

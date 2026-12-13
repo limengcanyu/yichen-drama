@@ -11,6 +11,7 @@ import com.yichen.drama.content.entity.EpisodeEntity;
 import com.yichen.drama.content.mapper.DramaMapper;
 import com.yichen.drama.content.mapper.EpisodeMapper;
 import com.yichen.drama.infra.storage.ObjectStorage;
+import com.yichen.drama.media.playback.api.DramaProgressResp;
 import com.yichen.drama.media.playback.api.HistoryItemResp;
 import com.yichen.drama.media.playback.domain.ProgressRules;
 import com.yichen.drama.media.playback.entity.PlayRecordEntity;
@@ -23,6 +24,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -127,6 +129,31 @@ public class PlaybackService {
         }
         return ProgressRules.resumeAt(nz(record.getPositionSec()), nz(record.getDurationSec()),
                 Integer.valueOf(1).equals(record.getFinished()));
+    }
+
+    /**
+     * 某部剧最近一次观看：详情页选集用它标「上次看到第 N 集」。
+     * 没有记录返回 empty，控制器给 data:null——不是错误。
+     */
+    public Optional<DramaProgressResp> latest(long uid, long dramaId) {
+        PlayRecordEntity record = recordMapper.selectOne(new LambdaQueryWrapper<PlayRecordEntity>()
+                .eq(PlayRecordEntity::getUid, uid)
+                .eq(PlayRecordEntity::getDramaId, dramaId)
+                .orderByDesc(PlayRecordEntity::getUpdatedAt)
+                .orderByDesc(PlayRecordEntity::getId)
+                .last("limit 1"));
+        if (record == null) {
+            return Optional.empty();
+        }
+        int position = nz(record.getPositionSec());
+        int duration = nz(record.getDurationSec());
+        int percent = duration > 0 ? Math.min(100, (int) Math.round(position * 100.0 / duration)) : 0;
+        return Optional.of(new DramaProgressResp(
+                dramaId,
+                nz(record.getEpisodeNo()),
+                position,
+                percent,
+                Integer.valueOf(1).equals(record.getFinished())));
     }
 
     public PageResult<HistoryItemResp> history(long uid, PageParams params) {

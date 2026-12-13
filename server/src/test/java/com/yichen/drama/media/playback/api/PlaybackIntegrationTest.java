@@ -143,6 +143,38 @@ class PlaybackIntegrationTest {
     }
 
     @Test
+    @DisplayName("按剧取最近一次进度：同剧多集取 updated_at 最新的那条")
+    void latestProgressForDrama() throws Exception {
+        report(1, 42, 120, HttpStatus.OK);
+        // 付费集走接口上报会被拒，这里直接补一条更晚的记录，只验查询取最新
+        Long ep2 = jdbc.queryForObject("SELECT id FROM episode WHERE drama_id = ? AND no = 2", Long.class, DRAMA_ID);
+        jdbc.update("""
+                INSERT INTO play_record (uid, drama_id, episode_id, episode_no, position_sec, duration_sec, finished, created_at, updated_at)
+                VALUES (?, ?, ?, 2, 30, 120, 0, NOW(3), DATE_ADD(NOW(3), INTERVAL 1 MINUTE))
+                """, UID, DRAMA_ID, ep2);
+
+        JsonNode data = get("/api/v1/user/progress/" + DRAMA_ID, token, HttpStatus.OK).path("data");
+
+        assertThat(data.path("dramaId").asLong()).isEqualTo(DRAMA_ID);
+        assertThat(data.path("episodeNo").asInt()).isEqualTo(2);
+        assertThat(data.path("positionSec").asInt()).isEqualTo(30);
+        assertThat(data.path("percent").asInt()).isEqualTo(25);
+        assertThat(data.path("finished").asBoolean()).isFalse();
+    }
+
+    @Test
+    @DisplayName("没看过的剧不带 data 字段（全局 non_null），未登录 401")
+    void latestProgressEmpty() {
+        JsonNode body = get("/api/v1/user/progress/" + DRAMA_ID, token, HttpStatus.OK);
+
+        assertThat(body.path("code").asInt()).isZero();
+        // 全局 default-property-inclusion: non_null，null 的 data 直接不出现
+        assertThat(body.has("data")).isFalse();
+        assertThat(get("/api/v1/user/progress/" + DRAMA_ID, null, HttpStatus.UNAUTHORIZED)
+                .path("code").asInt()).isEqualTo(20001);
+    }
+
+    @Test
     @DisplayName("未登录上报与查历史都返回 401")
     void anonymousRejected() {
         assertThat(post("/api/v1/playback/progress", null, Map.of(

@@ -1,5 +1,5 @@
 import { request } from './http'
-import type { HistoryItem, PageResult } from './types'
+import type { DramaProgress, HistoryItem, PageResult } from './types'
 
 /** 观看历史（需要登录）。 */
 export function fetchHistory(token: string | null, page = 1, size = 20): Promise<PageResult<HistoryItem>> {
@@ -16,4 +16,13 @@ export function reportProgress(
     body: payload,
     token
   })
+}
+
+/** 某部剧最近一次观看（需要登录）。没看过时后端不返回 data，这里归一成 null。 */
+export async function fetchDramaProgress(
+  token: string | null,
+  dramaId: number
+): Promise<DramaProgress | null> {
+  const data = await request<DramaProgress | undefined>(`/api/v1/user/progress/${dramaId}`, { token })
+  return data ?? null
 }

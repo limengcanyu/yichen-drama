@@ -2,9 +2,10 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getDrama, getRelatedDramas } from '../api/content'
+import { fetchDramaProgress } from '../api/playback'
 import { toggleFavorite } from '../api/favorite'
 import { ApiError } from '../api/http'
-import type { DramaBrief, DramaDetail, Episode } from '../api/types'
+import type { DramaBrief, DramaDetail, DramaProgress, Episode } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import { useFavoriteToggle } from '../composables/useFavoriteToggle'
 import PosterCover from '../components/PosterCover.vue'
@@ -16,12 +17,25 @@ const auth = useAuthStore()
 
 const drama = ref<DramaDetail | null>(null)
 const related = ref<DramaBrief[]>([])
+const progress = ref<DramaProgress | null>(null)
 const loading = ref(true)
 const error = ref('')
 
 const dramaId = computed(() => Number(props.dramaId))
 const firstEpisode = computed(() => drama.value?.episodes[0] ?? null)
 const freeCount = computed(() => drama.value?.episodes.filter((e) => e.free).length ?? 0)
+/** 只有未看完才有「续播」语义，看完了就不标 */
+const resumeNo = computed(() =>
+  progress.value && !progress.value.finished ? progress.value.episodeNo : null
+)
+const resumeHint = computed(() => {
+  if (resumeNo.value) return `上次看到第 ${resumeNo.value} 集`
+  return auth.loggedIn ? '看过的进度会自动保存' : '登录后可保留观看进度'
+})
+
+function isResume(e: Episode) {
+  return resumeNo.value === e.no
+}
 
 const {
   favorited,
@@ -91,9 +105,22 @@ function back() {
   else void router.push('/')
 }
 
+async function loadProgress() {
+  if (!auth.loggedIn) {
+    progress.value = null
+    return
+  }
+  try {
+    progress.value = await auth.withAuth((token) => fetchDramaProgress(token, dramaId.value))
+  } catch {
+    progress.value = null
+  }
+}
+
 onMounted(() => {
   void load()
   void loadRelated()
+  void loadProgress()
 })
 
 // 从「猜你喜欢」进另一部剧时路由变了但组件被复用，必须重拉，否则停在上一部的内容上
@@ -101,8 +128,10 @@ watch(
   () => props.dramaId,
   () => {
     related.value = []
+    progress.value = null
     void load()
     void loadRelated()
+    void loadProgress()
   }
 )
 </script>
@@ -141,7 +170,7 @@ watch(
 
         <div class="section-head">
           <h2>选集</h2>
-          <span class="tip">{{ auth.loggedIn ? '看过的进度会自动保存' : '登录后可保留观看进度' }}</span>
+          <span class="tip">{{ resumeHint }}</span>
         </div>
 
         <div v-if="drama.episodes.length" class="eps">
@@ -149,7 +178,7 @@ watch(
             v-for="e in drama.episodes"
             :key="e.id"
             class="ep"
-            :class="{ locked: e.locked && !e.free }"
+            :class="{ locked: e.locked && !e.free, resume: isResume(e) }"
             @click="play(e)"
           >
             <span class="no">{{ e.no }}</span>
@@ -160,6 +189,9 @@ watch(
                 <rect x="4.5" y="10" width="15" height="10" rx="2.5" fill="currentColor" />
               </svg>
               {{ e.coinPrice }}
+            </span>
+            <span v-if="isResume(e)" class="ep-progress">
+              <span :style="{ width: `${Math.max(8, progress?.percent ?? 0)}%` }"></span>
             </span>
           </button>
         </div>
@@ -380,18 +412,38 @@ watch(
   color: #4ade80;
 }
 
+/* 上次看到的那一集：金色描边 + 底部进度条，不占格子内容的空间。
+   金色在本页只表示「看到哪儿」，付费集不再用金色，避免两种含义抢色。 */
+.ep.resume {
+  border-color: rgba(255, 192, 70, 0.72);
+  background: rgba(255, 192, 70, 0.1);
+  box-shadow: 0 6px 18px -12px rgba(255, 192, 70, 0.9);
+}
+
+.ep.resume .no {
+  color: var(--gold);
+}
+
+.ep-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-s) var(--radius-s);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ep-progress span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+
 .ep .tag svg {
   width: 10px;
   height: 10px;
-}
-
-.ep.locked {
-  background: linear-gradient(160deg, rgba(255, 192, 70, 0.14), var(--surface));
-  border-color: rgba(255, 192, 70, 0.24);
-}
-
-.ep.locked .tag {
-  color: var(--gold);
 }
 
 

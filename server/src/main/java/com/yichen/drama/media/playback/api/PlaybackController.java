@@ -9,6 +9,7 @@ import com.yichen.drama.media.playback.domain.ProgressRules;
 import com.yichen.drama.media.playback.service.PlaybackService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,5 +43,12 @@ public class PlaybackController {
             @RequestParam(required = false) Integer size) {
         return Result.ok(playbackService.history(UserContext.requireUid(),
                 PageParams.of(page, size, null)));
+    }
+
+    /** 详情页选集标记：这部剧最近看到哪一集。没看过就是 data:null，不是错误。 */
+    @RequireLogin
+    @GetMapping("/user/progress/{dramaId}")
+    public Result<DramaProgressResp> progress(@PathVariable long dramaId) {
+        return Result.ok(playbackService.latest(UserContext.requireUid(), dramaId).orElse(null));
     }
 }

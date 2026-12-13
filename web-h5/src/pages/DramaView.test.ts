@@ -14,7 +14,12 @@ vi.mock('../api/favorite', () => ({
   toggleFavorite: vi.fn()
 }))
 
+vi.mock('../api/playback', () => ({
+  fetchDramaProgress: vi.fn()
+}))
+
 const contentApi = await import('../api/content')
+const playbackApi = await import('../api/playback')
 const { useAuthStore } = await import('../stores/auth')
 
 const Blank = { template: '<div />' }
@@ -65,6 +70,7 @@ describe('DramaView 选集跳转', () => {
   beforeEach(() => {
     vi.mocked(contentApi.getDrama).mockResolvedValue(detail)
     vi.mocked(contentApi.getRelatedDramas).mockResolvedValue([])
+    vi.mocked(playbackApi.fetchDramaProgress).mockResolvedValue(null)
   })
 
   it('已登录点付费集，直接进播放页（解锁在播放页里做）', async () => {
@@ -96,6 +102,52 @@ describe('DramaView 选集跳转', () => {
   })
 })
 
+describe('DramaView 选集进度标记', () => {
+  beforeEach(() => {
+    vi.mocked(contentApi.getDrama).mockResolvedValue(detail)
+    vi.mocked(contentApi.getRelatedDramas).mockResolvedValue([])
+  })
+
+  it('登录且有未看完记录：那一集标金色，标题旁写「上次看到第 2 集」', async () => {
+    vi.mocked(playbackApi.fetchDramaProgress).mockResolvedValue({
+      dramaId: 9301,
+      episodeNo: 2,
+      positionSec: 12,
+      percent: 40,
+      finished: false
+    })
+    const { wrapper } = await mountDetail(true)
+    await flush()
+
+    const eps = wrapper.findAll('.ep')
+    expect(eps[1]!.classes()).toContain('resume')
+    expect(eps[0]!.classes()).not.toContain('resume')
+    expect(wrapper.text()).toContain('上次看到第 2 集')
+  })
+
+  it('记录已看完就不标，回到原文案', async () => {
+    vi.mocked(playbackApi.fetchDramaProgress).mockResolvedValue({
+      dramaId: 9301,
+      episodeNo: 2,
+      positionSec: 30,
+      percent: 100,
+      finished: true
+    })
+    const { wrapper } = await mountDetail(true)
+    await flush()
+
+    expect(wrapper.findAll('.ep').every((e) => !e.classes().includes('resume'))).toBe(true)
+    expect(wrapper.text()).toContain('看过的进度会自动保存')
+  })
+
+  it('未登录不请求进度接口', async () => {
+    await mountDetail(false)
+    await flush()
+
+    expect(playbackApi.fetchDramaProgress).not.toHaveBeenCalled()
+  })
+})
+
 describe('DramaView 猜你喜欢', () => {
   const relatedSample = [
     { id: 9304, title: '闪婚老公是首富', slug: 'demo-9304', subtitle: '一纸婚约藏了三年', totalEpisodes: 2, heat: 1500 }
@@ -103,6 +155,7 @@ describe('DramaView 猜你喜欢', () => {
 
   beforeEach(() => {
     vi.mocked(contentApi.getDrama).mockResolvedValue(detail)
+    vi.mocked(playbackApi.fetchDramaProgress).mockResolvedValue(null)
   })
 
   it('拉到推荐就渲染区块，点卡片进那一部的详情', async () => {
