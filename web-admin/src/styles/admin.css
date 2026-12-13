@@ -31,12 +31,18 @@
   --yc-side-ink: #c4ccda;
   --yc-side-ink-3: #7d8798;
 
-  --yc-radius: 10px;
-  --yc-radius-sm: 6px;
-  --yc-radius-xs: 4px;
+  --yc-radius: 14px;
+  --yc-radius-sm: 8px;
+  --yc-radius-xs: 6px;
 
   --yc-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
   --yc-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+  /* 玻璃质感：只给壳层与卡片，表格内部不用（见 P13-03 G-07） */
+  --yc-shadow-float: 0 1px 2px rgba(15, 23, 42, 0.04), 0 16px 40px -28px rgba(15, 23, 42, 0.5);
+  --yc-glass-bg: rgba(255, 255, 255, 0.56);
+  --yc-glass-strong: rgba(255, 255, 255, 0.74);
+  --yc-glass-border: rgba(255, 255, 255, 0.85);
+  --yc-glass-blur: blur(18px) saturate(150%);
 
   --yc-gap: 14px;
   --yc-page-pad: 24px;
@@ -81,7 +87,13 @@ body {
   font-size: 13px;
   line-height: 1.6;
   color: var(--yc-ink);
-  background: var(--yc-bg);
+  background-color: var(--yc-bg);
+  background-image: radial-gradient(1400px 980px at -4% -18%, #c6d4ff 0%, transparent 66%),
+    radial-gradient(1200px 900px at 104% 4%, #c6e7fb 0%, transparent 62%),
+    radial-gradient(1100px 820px at 92% 108%, #ffd4e5 0%, transparent 58%),
+    radial-gradient(1100px 760px at 38% 58%, #e9e6ff 0%, transparent 62%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -130,10 +142,14 @@ body {
   flex-direction: column;
   gap: 4px;
   padding: 16px 18px;
-  background: var(--yc-surface);
-  border: 1px solid var(--yc-border);
+  background: var(--yc-glass-bg);
+  border: 1px solid var(--yc-glass-border);
   border-radius: var(--yc-radius);
-  box-shadow: var(--yc-shadow-sm);
+  box-shadow: var(--yc-shadow-float), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: var(--yc-glass-blur);
+  -webkit-backdrop-filter: var(--yc-glass-blur);
+  /* 没有这行，软件渲染下带 blur 的元素会整块不绘制（内置浏览器实测） */
+  transform: translateZ(0);
 }
 
 .card-label {
@@ -221,10 +237,12 @@ body {
 .panel {
   padding: 18px;
   margin-bottom: 16px;
-  background: var(--yc-surface);
-  border: 1px solid var(--yc-border);
+  /* 面板只做「半透明白」，不做 blur：el-table 的 fixed 列依赖 transform 基准，
+     祖先一旦有 transform / backdrop-filter，固定列就会和其它列叠在一起 */
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--yc-glass-border);
   border-radius: var(--yc-radius);
-  box-shadow: var(--yc-shadow-sm);
+  box-shadow: var(--yc-shadow-float), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .panel-head {
@@ -265,14 +283,17 @@ body {
 
 .el-table {
   --el-table-border-color: var(--yc-border);
-  --el-table-header-bg-color: var(--yc-surface-2);
-  --el-table-row-hover-bg-color: var(--yc-surface-2);
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgba(248, 250, 252, 0.72);
+  --el-table-row-hover-bg-color: rgba(63, 95, 224, 0.045);
   --el-table-header-text-color: var(--yc-ink-3);
   --el-table-text-color: var(--yc-ink-2);
+  background: transparent;
 }
 
 .el-table th.el-table__cell {
-  background: var(--yc-surface-2);
+  background: rgba(248, 250, 252, 0.72);
   font-weight: 600;
   font-size: 12px;
 }
@@ -444,4 +465,15 @@ body {
 
 .cover-tone-e {
   background: linear-gradient(150deg, #2c3933, #4c6a58);
+}
+
+/* 不支持背景模糊时退回近实底，保证文字可读 */
+@supports not (backdrop-filter: blur(1px)) {
+  .card {
+    background: rgba(255, 255, 255, 0.96);
+  }
+
+  .panel {
+    background: rgba(255, 255, 255, 0.97);
+  }
 }

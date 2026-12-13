@@ -44,6 +44,23 @@ describe('后台视觉系统', () => {
     expect(css).toContain('--el-font-size-base: 13px')
   })
 
+  it('玻璃质感的 token 与降级都在（P13-03）', () => {
+    for (const token of ['--yc-glass-bg', '--yc-glass-strong', '--yc-glass-border', '--yc-glass-blur']) {
+      expect(css).toContain(`${token}:`)
+    }
+    expect(css).toContain('backdrop-filter: var(--yc-glass-blur)')
+    expect(css).toContain('@supports not (backdrop-filter: blur(1px))')
+    // 没有合成层时，带 blur 的卡片在软件渲染下会整块不绘制
+    expect(css).toContain('transform: translateZ(0)')
+  })
+
+  it('表格内部不做玻璃（模糊会让滚动中的数字发虚）', () => {
+    const start = css.indexOf('.el-table {')
+    const tableBlock = css.slice(start, css.indexOf('}', start))
+    expect(tableBlock).not.toContain('backdrop-filter')
+    expect(css).toContain('--el-table-bg-color: transparent')
+  })
+
   it('旧的硬编码色值没有回流', () => {
     for (const legacy of ['#ebeef5', '#8a8f99', '#a8adb8', '#1f2329']) {
       expect(css).not.toContain(legacy)

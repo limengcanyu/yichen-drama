@@ -135,13 +135,15 @@ async function logout() {
 <style scoped>
 .layout {
   min-height: 100vh;
-  background: var(--yc-bg);
+  background: transparent;
 }
 
 .aside {
   display: flex;
   flex-direction: column;
-  background: var(--yc-side);
+  /* 侧栏用近实深色：深色玻璃透出浅色背景只会发灰，且与 el-main 同级 blur 会触发绘制问题 */
+  background: rgba(14, 20, 32, 0.94);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .brand {
@@ -191,10 +193,10 @@ async function logout() {
 }
 
 .menu {
-  --el-menu-bg-color: var(--yc-side);
+  --el-menu-bg-color: transparent;
   --el-menu-text-color: var(--yc-side-ink);
   --el-menu-active-color: #fff;
-  --el-menu-hover-bg-color: var(--yc-side-active);
+  --el-menu-hover-bg-color: rgba(255, 255, 255, 0.06);
   border-right: none;
   padding: 6px 0 10px;
 }
@@ -228,7 +230,8 @@ async function logout() {
 }
 
 .menu :deep(.el-menu-item.is-active) {
-  background: var(--yc-side-active);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   font-weight: 600;
 }
 
@@ -280,8 +283,8 @@ async function logout() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--yc-surface);
-  border-bottom: 1px solid var(--yc-border);
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
   padding: 0 24px;
 }
 

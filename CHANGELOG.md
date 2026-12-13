@@ -119,6 +119,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 
 - P13-01 后台视觉系统
 - P13-02 后台质感细化
+- P13-03 玻璃质感
 
 **D 文档与工具链**
 
@@ -939,3 +940,32 @@ P13-01 统一了 token，但页面还是「散」的：顶栏只有账号、没�
 测试：`chartPoints` / `smoothPath` 4 条（空序列、首尾贴边与全 0 贴底、单点、段数与无 NaN）、`relativeTime` 4 条（刚刚 / 分钟 / 小时 / 天 / 超 30 天回落日期 / 空值），后台 127 条全绿；`vue-tsc` 与 `eslint` 无报错，`npm run build` 通过。
 
 补记（剧集数据页）：六张统计卡换成与看板同款 `card stat`；趋势图改平滑曲线 + 渐变面积 + 悬停读数；`coverTone` 抽到 `utils/cover.ts` 与全局 `.cover-tone-*`，列表和数据页头卡同色；分集条与漏斗条统一 8/10px；清掉该页 13 处硬编码色值（新增 `--yc-track` token）；日期切换去掉 `:disabled="loading"`（选中态会一直灰）；编辑页表单限宽 720px。补 `coverTone` 3 条，后台 130 条。
+
+### P13-03 玻璃质感
+
+平铺白底 + 细边框用久了像后台模板：背景是一整块灰，卡片只有一层阴影；登录页是一张白卡压在深色渐变上。这次给后台加「材质感」——浅色工作区铺彩色光斑，卡片做成半透明白 + 背景模糊；登录页反过来做深色玻璃，一屏就能看出是产品而不是脚手架。
+
+**工作区**
+
+- `body` 铺四团固定光斑（蓝 / 青 / 粉 / 淡紫，半径 1100–1400px，`background-attachment: fixed`），卡片后面才有可被折射的颜色
+- 新增 `--yc-glass-bg` (56% 白) / `--yc-glass-strong` / `--yc-glass-border` / `--yc-glass-blur` (18px + saturate 150%) / `--yc-shadow-float`；圆角 10 → 14，控件 6 → 8
+- `.card` 改玻璃：半透明白 + `backdrop-filter` + 顶部 `inset` 高光 + 双层阴影（贴地 1px + 扩散 40px）
+- `.panel` 只做半透明白 88%，不上 blur：`el-table` 的 `fixed="right"` 列靠 transform 定位，祖先有 transform / backdrop-filter 时固定列会和普通列叠在一起（实测列表页「状态」与「操作」两列重叠）
+- 侧栏改 `rgba(14,20,32,.94)` 近实深色 + 右侧 1px 亮边；菜单选中项从实色块换成半透明胶囊 + 内高光
+- 顶栏改 94% 白，底边线降到 6% 黑
+- 表格底透明（`--el-table-bg-color: transparent`），表头 72% 白，行 hover 主色 4.5%，让 panel 的底色透上来
+
+**登录页**
+
+- 重做：深色渐变 + 三团光斑（右上紫、左下蓝、右下青）+ 56px 细网格（`mask-image` 只在中心可见），左上品牌条
+- 左侧品牌文案：`Operations Console` 小标 + 两行大标题 + 一句话 + 三条能力点；<820px 隐藏
+- 右侧玻璃卡：`rgba(255,255,255,.075)` + `blur(26px)` + 1px 16% 白边 + 顶部 1px 渐变高光线；输入框改深色玻璃，聚焦时主色内描边 + 3px 光环；主按钮主色→靛渐变带光晕
+- 底部一行版本 / 内网 / 版权
+
+**踩到并修掉的坑**
+
+- 内置浏览器（软件渲染）下，带 `backdrop-filter` 又没有独立合成层的元素整块不绘制：DOM 在、`innerText` 有、截图全空。所有 blur 元素补 `transform: translateZ(0)` 后恢复，已写进样式守卫
+- 面板的 blur 会破坏 `el-table` 固定列定位，面板因此退回实底
+- `@supports not (backdrop-filter: blur(1px))` 降级：卡片 96% 白、面板 97% 白
+
+测试：追加 2 条样式守卫（玻璃 token 与降级齐全且 blur 元素带合成层、表格内部不出现 `backdrop-filter`），后台 132 条全绿；`vue-tsc` / `eslint` / `npm run build` 通过。
