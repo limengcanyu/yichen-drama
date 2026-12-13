@@ -2,7 +2,7 @@
 # 一键回归：提交前跑这个，别靠记性。
 #   ./scripts/check.sh         后端默认全量 + 前端类型检查/单测/构建
 #   ./scripts/check.sh --full  再加七组门控（真库/Redis/RustFS/转码/Worker/播放/登录），
-#                              跑完自动灌回演示数据并重生成数据字典
+#                              跑完自动灌回演示数据（含播放/埋点/分群）并重生成数据字典
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -40,9 +40,9 @@ if [[ $FULL -eq 1 ]]; then
     -Dyc.it.worker=true -Dyc.it.play=true -Dyc.it.redis=true -Dyc.it.auth=true
 
   echo "== 灌回演示数据（集成测试会清空内容表）=="
-  docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 yichen_drama \
-    <"$ROOT/scripts/seed_demo.sql" 2>/dev/null
-  echo "  元数据已灌；剧集是可播还是「待转码」取决于对象存储里有没有视频，补媒体跑 ./scripts/seed_media.sh"
+  # 内容表被清空后，后台的播放明细 / 漏斗 / 分群都会变成空图，一次灌回更省事
+  "$ROOT/scripts/seed_demo_data.sh" | sed 's/^/  /'
+  echo "  剧集是可播还是「待转码」取决于对象存储里有没有视频，补媒体跑 ./scripts/seed_media.sh"
   python3 "$ROOT/scripts/gen_data_dictionary.py" | tail -1
 
   echo "== 备份与恢复演练（P8-03）=="

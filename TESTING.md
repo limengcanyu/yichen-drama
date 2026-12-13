@@ -582,7 +582,7 @@ Worker：  Tests run: 1,  Failures: 0, Errors: 0, Skipped: 0   （-Dyc.it.worker
 | 列表排序 | `GET /api/v1/content/dramas?sort=hot` 首位仍是 9301，`heat=1205`（当时批次尚未刷第二次） |
 | 前端 | 零改动，排序本来就走 `hot_score` |
 
-实测用 `13900008888` 播放 9301 ep1 并解锁 ep2，给 9301 实际加了 10 分；`./scripts/check.sh --full` 会重灌 `seed_demo.sql` 把 `heat` 重置回 1200，两条路径都不影响演示。
+实测用 `13900008888` 播放 9301 ep1 并解锁 ep2，给 9301 实际加了 10 分；`./scripts/check.sh --full` 会重灌演示数据把 `heat` 重置回 1200，两条路径都不影响演示。
 
 ## 用例统计（P3-08 后）
 
@@ -1099,7 +1099,7 @@ lint 与 CI：
 | 再跑一次 | 「没有演示数据，不需要清理」，exit=0（幂等） |
 | `preflight.sh` 用仓库占位 `.env` | 10 项 ✗、3 项 ✓、1 项 –，exit=1 |
 | `preflight.sh` 用随机密钥 + 已清场库 | 14 项全过，exit=0 |
-| 清场后重灌 `seed_demo.sql` | 6 部剧 / 10 集恢复，前端可正常访问 |
+| 清场后重灌 `seed_demo_data.sh` | 6 部剧 / 13 集与演示行为数据恢复，前端可正常访问 |
 
 ## 用例统计（CI 接集成测试后）
 

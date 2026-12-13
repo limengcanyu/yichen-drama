@@ -22,9 +22,10 @@ daily AS (
     WHERE dr.status = 1
 ),
 ep AS (
+    -- 不按 e.status 过滤：这里是「历史播放记录」，集当前是待转码（status = 0）
+    -- 也照样播过；按状态过滤会让刚灌完元数据的空库造不出任何数据。
     SELECT e.id AS episode_id, e.drama_id, e.no, GREATEST(e.duration_sec, 30) AS duration
     FROM episode e
-    WHERE e.status = 1
 )
 SELECT
     9001 + ((b.day_off * 37 + k.k * 11) % 600) AS uid,
@@ -68,7 +69,7 @@ raw AS (
         TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL b.day_off DAY),
                   MAKETIME(9 + (k.k % 12), (k.k * 7) % 60, 0)) AS started_at
     FROM daily b
-    JOIN episode e ON e.drama_id = b.drama_id AND e.free = 0 AND e.status = 1
+    JOIN episode e ON e.drama_id = b.drama_id AND e.free = 0
     JOIN slot k ON k.k < CEIL(b.users * 0.35)
 )
 SELECT uid, drama_id, episode_id, episode_no, coin_price, MIN(started_at)
