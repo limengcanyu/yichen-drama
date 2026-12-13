@@ -3,7 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { listCategories, listDramas } from '../api/content'
 import { ApiError } from '../api/http'
-import type { Category, DramaBrief } from '../api/types'
+import { fetchHistory } from '../api/playback'
+import type { Category, DramaBrief, HistoryItem } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import PosterCover from '../components/PosterCover.vue'
 import { heatLabel } from '../utils/heat'
@@ -21,8 +22,39 @@ const categoryId = ref<number | undefined>(undefined)
 const sort = ref<'hot' | 'new'>('hot')
 const loading = ref(false)
 const error = ref('')
+const resume = ref<HistoryItem | null>(null)
 
 const hasMore = computed(() => dramas.value.length < total.value)
+
+/**
+ * 继续观看只占一条：最近一次没看完的；最近几部都看完了就退化成「已看完 · 重看」。
+ * 首页是发现页，铺一列历史会把推荐流挤下去（P9-03 D-01/D-03/D-04）。
+ */
+async function loadResume() {
+  if (!auth.loggedIn) {
+    resume.value = null
+    return
+  }
+  try {
+    const page = await auth.withAuth((token) => fetchHistory(token, 1, 5))
+    const items = page.list ?? []
+    resume.value = items.find((i) => !i.finished) ?? items[0] ?? null
+  } catch {
+    // 附属卡片失败就整块不出现，不在首页正文里报错
+    resume.value = null
+  }
+}
+
+function resumeHint(item: HistoryItem) {
+  if (item.finished) return '已看完 · 重看'
+  return `看到第 ${item.episodeNo} 集 · 已看 ${Math.min(99, Math.max(1, item.percent))}%`
+}
+
+function openResume() {
+  const item = resume.value
+  if (!item) return
+  void router.push(`/play/${item.dramaId}/${item.episodeNo}`)
+}
 
 async function loadCategories() {
   try {
@@ -85,6 +117,7 @@ onMounted(async () => {
   if (Number.isFinite(fromQuery) && fromQuery > 0) categoryId.value = fromQuery
   await loadCategories()
   await loadDramas(true)
+  void loadResume()
 })
 </script>
 
@@ -106,6 +139,21 @@ onMounted(async () => {
         <path d="M16 16l4.5 4.5" />
       </svg>
       <span>搜剧名 / 关键词</span>
+    </button>
+
+    <button v-if="resume" class="resume" @click="openResume">
+      <div class="resume-cover">
+        <PosterCover :drama-id="resume.dramaId" :title="resume.title" :cover-url="resume.coverUrl" ratio="3:4" />
+      </div>
+      <div class="resume-body">
+        <p class="resume-label">继续观看</p>
+        <h2>{{ resume.title }}</h2>
+        <p class="resume-hint">{{ resumeHint(resume) }}</p>
+        <div class="resume-bar"><span :style="{ width: `${resume.finished ? 100 : Math.min(99, Math.max(1, resume.percent))}%` }"></span></div>
+      </div>
+      <span class="resume-play" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M9 5.5v13l10-6.5z" fill="currentColor" /></svg>
+      </span>
     </button>
 
     <div class="cats">
@@ -266,6 +314,90 @@ onMounted(async () => {
   overflow-x: auto;
   padding: 2px 0 12px;
   scrollbar-width: none;
+}
+
+/* 继续观看：搜索框与分类之间的一条宽卡，不跟下面的推荐网格抢注意力 */
+.resume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: linear-gradient(120deg, rgba(255, 45, 85, 0.16), rgba(255, 192, 70, 0.08) 60%, var(--surface));
+  text-align: left;
+  transition: transform 0.15s ease;
+}
+
+.resume:active {
+  transform: scale(0.985);
+}
+
+.resume-cover {
+  flex: 0 0 56px;
+  width: 56px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.resume-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.resume-label {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+
+.resume-body h2 {
+  margin: 2px 0 3px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resume-hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.resume-bar {
+  margin-top: 6px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.resume-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.resume-play {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--accent);
+}
+
+.resume-play svg {
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
 }
 
 .chip {
