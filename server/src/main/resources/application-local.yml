@@ -52,3 +52,14 @@ yichen:
       cors:
         # 放行 H5 与后台开发服务器；生产留空，由网关与 CDN 负责
         allowed-origins: http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+  # 只收录业务接口，actuator 与错误端点不进文档
+  paths-to-match: /api/v1/**
+  packages-to-scan: com.yichen.drama

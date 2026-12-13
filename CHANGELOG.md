@@ -107,6 +107,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 **P11 工程体验**
 
 - P11-01 演示数据一键恢复
+- P11-02 接口文档导出 OpenAPI
 
 **D 文档与工具链**
 
@@ -810,3 +811,16 @@ P9-03 让首页能直接续播，P9-04 让选集标出了看到哪儿，但详�
 顺手修了一个真 bug：`demo-play-log.sql` 造数时按 `episode.status = 1` 过滤，而刚灌完元数据时所有集都是「待转码」（`status = 0`），于是播放记录一条都造不出来——页面看起来像脚本坏了。播放记录是「过去 30 天发生过的事」，不该受今天的转码状态约束，过滤条件已去掉。
 
 验收：清空内容表后执行一次，`play_log` 1,893 行、`unlock_record` 655 行、`app_event` 3,178 行、演示账号 60 个，三个后台页面立刻有数据。媒体仍不自动补（13 集真实转码约 5 分钟，不该塞进回归），脚本结束时提示跑 `seed_media.sh`。
+
+### P11-02 接口文档导出 OpenAPI
+
+接口知识过去只活在两处：`05-接口规范.md` 的手写表格与 Java 注解。前者靠人同步，已经出现过陈旧条目（`/content/search` 标着「未实现」，其实早并进了 `/content/dramas/search`）；后者要读代码才看得懂。外部读者想调一次接口，得自己拼 URL、猜字段、翻错误码。
+
+接入 `springdoc-openapi-starter-webmvc-ui:2.8.17`，把 spec 交给代码生成：
+
+- **默认关闭，只有 local 打开**。`application.yml` 里 `api-docs.enabled: false`、`swagger-ui.enabled: false`，`application-local.yml` 才打开。安全项的默认值必须是安全的那一侧，不靠「上线记得关」。
+- **仓库落一份 `docs/openapi.json`**（65 条路径 / 71 个操作 / 18 个分组），由 `./scripts/gen-openapi.sh` 导出，`sort_keys` 保证 diff 稳定。不装 JDK 也能读，接口增减在 PR 里显形。
+- **分组改中文**。springdoc 默认拿控制器类名当 tag（`admin-drama-controller`），Swagger UI 里没法看。`OpenApiGroupingConfig` 用一张 18 行映射表换成「观众端 · 播放与解锁」「后台 · 数据洞察」这类名字，表外的控制器原样保留，不会丢接口。
+- **CI 与测试双保险**。docs job 跑 `gen-openapi.sh --check`（解析失败、接口数异常、有接口没分组就红）；`OpenApiSpecTest` 6 条静态断言（版本、规模、核心端点在、分组已声明、`operationId` 唯一、无 actuator），不启 Spring 上下文，0.6 秒跑完。
+
+验收：`/v3/api-docs` 200、`/swagger-ui.html` 302 → 页面 200、`operationId` 零重复、无 actuator 泄漏；`@*Mapping` 71 处与 spec 的 71 个操作一致。顺手删掉了 05 文档里那条已经过期的 `content/search`。

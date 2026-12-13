@@ -20,6 +20,10 @@ jobs:
       - name: 设计稿索引与内链
         run: python3 scripts/check_docs.py
 
+      # openapi.json 是接口全貌在仓库里的唯一副本，结构坏了要在合并前拦住
+      - name: 校验 openapi.json
+        run: ./scripts/gen-openapi.sh --check
+
   server:
     name: server
     runs-on: ubuntu-latest

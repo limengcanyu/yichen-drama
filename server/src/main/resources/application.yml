@@ -176,3 +176,11 @@ yichen:
         content: ${YC_SMS_CONTENT:}
         timeout: ${YC_SMS_TIMEOUT:3s}
         retries: ${YC_SMS_RETRIES:2}
+
+# 接口文档默认关闭：生产不暴露 /v3/api-docs 与 Swagger UI，
+# 只有 local profile 打开（application-local.yml），见 docs/05-接口规范.md
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

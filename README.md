@@ -145,6 +145,7 @@ flowchart LR
 | 前端测试 | H5 186 条（25 文件）、后台 104 条（14 文件），组件按「设计 → 开发 → 测试 → 验收」推进 |
 | 接口冒烟 | `scripts/smoke.sh` 34 项，覆盖登录、播放鉴权、令牌隔离、对账鉴权 |
 | 静态检查 | ESLint + `vue-tsc` 零错误，两前端构建通过 |
+| 接口文档 | OpenAPI 3.1 自动导出到 [docs/openapi.json](docs/openapi.json)（65 条路径 / 71 个操作），本地开 Swagger UI 可试调用 |
 | 文档 | 15 份编号文档 + 每个组件一份设计稿，索引与内链由 `scripts/check_docs.py` 校验（CI 里跑） |
 | 代码复查 | 上线前两轮复查共修 14 项，逐条记录在 [docs/audit/](docs/audit/) |
 
@@ -159,7 +160,7 @@ yichen-drama/
 ├── web-admin/       运营后台
 ├── deploy/          docker-compose、Dockerfile、环境变量样例
 ├── scripts/         dev.sh 一键启动、演示数据、检查脚本
-├── docs/            编号文档、组件设计稿、ADR、审核报告、截图；index.html 是文档站入口
+├── docs/            编号文档、组件设计稿、ADR、审核报告、截图；openapi.json 是接口全貌；index.html 是文档站入口
 └── TESTING.md       测试范式与用例清单
 ```
 

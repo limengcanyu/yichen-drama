@@ -1,0 +1,5855 @@
+{
+  "components": {
+    "schemas": {
+      "AccountResp": {
+        "properties": {
+          "balance": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalEarned": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalSpent": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminAccountResp": {
+        "properties": {
+          "createdAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastLoginAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminAuditLogResp": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actionLabel": {
+            "type": "string"
+          },
+          "adminId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "adminName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "targetLabel": {
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminDiffResp": {
+        "properties": {
+          "actual": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bizDate": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "diffType": {
+            "type": "string"
+          },
+          "expected": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "refKey": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "typeLabel": {
+            "type": "string"
+          },
+          "uid": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminDramaBriefResp": {
+        "properties": {
+          "categoryId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "publishedAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "readyEpisodes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalEpisodes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminDramaDetailResp": {
+        "properties": {
+          "categoryId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "coverKey": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/AdminEpisodeResp"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "publishedAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalEpisodes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminEpisodeResp": {
+        "properties": {
+          "coinPrice": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "durationSec": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "hasSource": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "no": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "transcodeError": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminFlowResp": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "balanceAfter": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bizId": {
+            "type": "string"
+          },
+          "bizType": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "remark": {
+            "type": "string"
+          },
+          "uid": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminLoginReq": {
+        "properties": {
+          "password": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "username"
+        ],
+        "type": "object"
+      },
+      "AdminLoginResp": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "role": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminMeResp": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastLoginAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "role": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminOrderResp": {
+        "properties": {
+          "amountCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "channelNo": {
+            "type": "string"
+          },
+          "coins": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "packageId": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "paidAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "uid": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminPartitionResp": {
+        "properties": {
+          "aheadMonths": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "checkedAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "existing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "healthy": {
+            "type": "boolean"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pmaxHasData": {
+            "type": "boolean"
+          },
+          "pmaxPresent": {
+            "type": "boolean"
+          },
+          "retentionMonths": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "table": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminPlayLogResp": {
+        "properties": {
+          "dramaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "dramaTitle": {
+            "type": "string"
+          },
+          "durationSec": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "episodeNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maxPositionSec": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "uid": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminRunResp": {
+        "properties": {
+          "accountsChecked": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "bizDate": {
+            "type": "string"
+          },
+          "diffs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "finishedAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "flowsChecked": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ordersChecked": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "startedAt": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AlertResp": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CategoryResp": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateAdminReq": {
+        "properties": {
+          "displayName": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "role": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "role",
+          "username"
+        ],
+        "type": "object"
+      },
+      "CreateDramaReq": {
+        "properties": {
+          "categoryId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "description": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "subtitle": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "CreateEpisodeReq": {
+        "properties": {
+          "coinPrice": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "no": {
+            "format": "int32",
+            "maximum": 9999,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "no"
+        ],
+        "type": "object"
+      },
+      "CreateOrderReq": {
+        "properties": {
+          "packageId": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "packageId"
+        ],
+        "type": "object"
+      },
+      "DailyPoint": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "episodes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finishes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newUsers": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "paidOrders": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "plays": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "revenueCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unlocks": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DashboardResp": {
+        "properties": {
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/DailyPoint"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/DashboardSummary"
+          },
+          "topDramas": {
+            "items": {
+              "$ref": "#/components/schemas/TopDrama"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "DashboardSummary": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "episodes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finishRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "finishes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newUsers": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "paidOrders": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "plays": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "revenueCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unlocks": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DeleteAccountReq": {
+        "properties": {
+          "code": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "confirm": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "DramaBriefResp": {
+        "properties": {
+          "coverUrl": {
+            "type": "string"
+          },
+          "heat": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalEpisodes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DramaCard": {
+        "properties": {
+          "coverUrl": {
+            "type": "string"
+          },
+          "freeEpisodes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalEpisodes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DramaDailyPoint": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "episodes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finishes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "plays": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unlocks": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "users": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DramaDetailResp": {
+        "properties": {
+          "coverUrl": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/EpisodeResp"
+            },
+            "type": "array"
+          },
+          "favorited": {
+            "type": "boolean"
+          },
+          "heat": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalEpisodes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DramaInsightResp": {
+        "properties": {
+          "drama": {
+            "$ref": "#/components/schemas/DramaCard"
+          },
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/EpisodeInsight"
+            },
+            "type": "array"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/DramaDailyPoint"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/DramaInsightSummary"
+          }
+        },
+        "type": "object"
+      },
+      "DramaInsightSummary": {
+        "properties": {
+          "avgProgress": {
+            "format": "double",
+            "type": "number"
+          },
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "episodes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finishRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "finishes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "plays": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unlocks": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "users": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DramaProgressResp": {
+        "properties": {
+          "dramaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "episodeNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "percent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "positionSec": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "EpisodeInsight": {
+        "properties": {
+          "avgProgress": {
+            "format": "double",
+            "type": "number"
+          },
+          "coinPrice": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "episodeId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finishRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "finishes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "no": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "plays": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reachRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "unlocks": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "users": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "EpisodeResp": {
+        "properties": {
+          "coinPrice": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "durationSec": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "no": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "EventReq": {
+        "properties": {
+          "dramaId": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "episodeNo": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
+          },
+          "page": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "EventResp": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "FavoriteItemResp": {
+        "properties": {
+          "coverUrl": {
+            "type": "string"
+          },
+          "dramaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "favoritedAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "heat": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalEpisodes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "FavoriteToggleReq": {
+        "properties": {
+          "dramaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "favorite": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dramaId"
+        ],
+        "type": "object"
+      },
+      "FavoriteToggleResp": {
+        "properties": {
+          "favorited": {
+            "type": "boolean"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "FlowItemResp": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "balanceAfter": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bizType": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "remark": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FunnelResp": {
+        "properties": {
+          "approximate": {
+            "type": "boolean"
+          },
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStep"
+            },
+            "type": "array"
+          },
+          "users": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "FunnelStep": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lost": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rate": {
+            "format": "double",
+            "type": "number"
+          },
+          "users": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "HistoryItemResp": {
+        "properties": {
+          "coverUrl": {
+            "type": "string"
+          },
+          "dramaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "durationSec": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "episodeNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "percent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "positionSec": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "watchedAt": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "LoginReq": {
+        "properties": {
+          "code": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "phone": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "phone"
+        ],
+        "type": "object"
+      },
+      "LoginResp": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserResp"
+          }
+        },
+        "type": "object"
+      },
+      "MetricsResp": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertResp"
+            },
+            "type": "array"
+          },
+          "at": {
+            "type": "string"
+          },
+          "httpErrorRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "httpErrors": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "httpSlow": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "httpTotal": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "httpWindowMinutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reconcileBizDate": {
+            "type": "string"
+          },
+          "reconcileDiffs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "transcodeFailed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "transcodeFailureRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "transcodeTotal": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "transcodeWindowMinutes": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "OrderResp": {
+        "properties": {
+          "amountCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "coins": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "expireAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mockPay": {
+            "type": "boolean"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "packageId": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "paidAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PackageResp": {
+        "properties": {
+          "amountCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "coins": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultAdminAccountResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAccountResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultAdminAuditLogResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAuditLogResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultAdminDiffResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDiffResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultAdminDramaBriefResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDramaBriefResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultAdminFlowResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/AdminFlowResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultAdminOrderResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultAdminPlayLogResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPlayLogResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultDramaBriefResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/DramaBriefResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultFavoriteItemResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/FavoriteItemResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultFlowItemResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/FlowItemResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PageResultHistoryItemResp": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryItemResp"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PayCallbackReq": {
+        "properties": {
+          "amountCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "channelNo": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "orderNo": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountCents",
+          "channelNo",
+          "orderNo"
+        ],
+        "type": "object"
+      },
+      "PlayInfoResp": {
+        "properties": {
+          "coinPrice": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "dramaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "episodeNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "expiresAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "masterUrl": {
+            "type": "string"
+          },
+          "profiles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "resumeAt": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProgressReq": {
+        "properties": {
+          "dramaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "durationSec": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "episodeNo": {
+            "format": "int32",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "positionSec": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dramaId",
+          "episodeNo",
+          "positionSec"
+        ],
+        "type": "object"
+      },
+      "ProgressResp": {
+        "properties": {
+          "finished": {
+            "type": "boolean"
+          },
+          "positionSec": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RankingItemResp": {
+        "properties": {
+          "drama": {
+            "$ref": "#/components/schemas/DramaBriefResp"
+          },
+          "rank": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RankingsResp": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RankingItemResp"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReconcileSummaryResp": {
+        "properties": {
+          "accounts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "bizDate": {
+            "type": "string"
+          },
+          "diffs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "flows": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "orders": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RefreshReq": {
+        "properties": {
+          "refreshToken": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ],
+        "type": "object"
+      },
+      "ResetAdminPasswordReq": {
+        "properties": {
+          "password": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "type": "object"
+      },
+      "ResultAccountResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccountResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultAdminDramaDetailResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminDramaDetailResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultAdminLoginResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminLoginResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultAdminMeResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminMeResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultAdminPartitionResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminPartitionResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultDashboardResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DashboardResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultDramaDetailResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DramaDetailResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultDramaInsightResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DramaInsightResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultDramaProgressResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DramaProgressResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultEventResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/EventResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultFavoriteToggleResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/FavoriteToggleResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultFunnelResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/FunnelResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultListAdminRunResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AdminRunResp"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultListCategoryResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryResp"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultListDramaBriefResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DramaBriefResp"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultListPackageResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PackageResp"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultLoginResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LoginResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultMapStringLong": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultMetricsResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MetricsResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultOrderResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OrderResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultAdminAccountResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultAdminAccountResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultAdminAuditLogResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultAdminAuditLogResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultAdminDiffResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultAdminDiffResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultAdminDramaBriefResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultAdminDramaBriefResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultAdminFlowResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultAdminFlowResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultAdminOrderResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultAdminOrderResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultAdminPlayLogResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultAdminPlayLogResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultDramaBriefResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultDramaBriefResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultFavoriteItemResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultFavoriteItemResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultFlowItemResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultFlowItemResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPageResultHistoryItemResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultHistoryItemResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultPlayInfoResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PlayInfoResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultProgressResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ProgressResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultRankingsResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RankingsResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultReconcileSummaryResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ReconcileSummaryResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultSegmentsResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SegmentsResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultSmsCodeResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SmsCodeResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultSystemInfoResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SystemInfoResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultTheaterResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TheaterResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultUnlockResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UnlockResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultUploadTicketResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UploadTicketResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultUserResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UserResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResultVoid": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {},
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SegmentBehavior": {
+        "properties": {
+          "avgUnlocks": {
+            "format": "double",
+            "type": "number"
+          },
+          "cents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "share": {
+            "format": "double",
+            "type": "number"
+          },
+          "users": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SegmentSummary": {
+        "properties": {
+          "arppuCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "arpuCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "avgUnlocks": {
+            "format": "double",
+            "type": "number"
+          },
+          "payRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "payers": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "users": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SegmentTier": {
+        "properties": {
+          "avgUnlocks": {
+            "format": "double",
+            "type": "number"
+          },
+          "cents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "revenueShare": {
+            "format": "double",
+            "type": "number"
+          },
+          "share": {
+            "format": "double",
+            "type": "number"
+          },
+          "users": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SegmentsResp": {
+        "properties": {
+          "behaviors": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentBehavior"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SegmentSummary"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentTier"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SmsCodeReq": {
+        "properties": {
+          "phone": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "type": "object"
+      },
+      "SmsCodeResp": {
+        "properties": {
+          "debugCode": {
+            "type": "string"
+          },
+          "expireIn": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "StreamingResponseBody": {},
+      "SystemInfoResp": {
+        "properties": {
+          "application": {
+            "type": "string"
+          },
+          "javaVersion": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "serverTime": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TheaterResp": {
+        "properties": {
+          "perCategory": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/TheaterSectionResp"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "TheaterSectionResp": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/CategoryResp"
+          },
+          "dramas": {
+            "items": {
+              "$ref": "#/components/schemas/DramaBriefResp"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TopDrama": {
+        "properties": {
+          "dramaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "episodes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finishes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "plays": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "unlocks": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "UnlockReq": {
+        "properties": {
+          "dramaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "episodeNo": {
+            "format": "int32",
+            "maximum": 9999,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dramaId",
+          "episodeNo"
+        ],
+        "type": "object"
+      },
+      "UnlockResp": {
+        "properties": {
+          "alreadyUnlocked": {
+            "type": "boolean"
+          },
+          "balance": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "cost": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "dramaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "episodeId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "episodeNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unlocked": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateAdminRoleReq": {
+        "properties": {
+          "role": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "type": "object"
+      },
+      "UpdateAdminStatusReq": {
+        "properties": {
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateDramaReq": {
+        "properties": {
+          "categoryId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "description": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "subtitle": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "UpdateEpisodeReq": {
+        "properties": {
+          "coinPrice": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "title": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UploadTicketReq": {
+        "properties": {
+          "contentType": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "ext": {
+            "minLength": 1,
+            "pattern": "[a-zA-Z0-9]{1,5}",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contentType",
+          "ext"
+        ],
+        "type": "object"
+      },
+      "UploadTicketResp": {
+        "properties": {
+          "expiresInSec": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UploadedReq": {
+        "properties": {
+          "key": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "UserResp": {
+        "properties": {
+          "avatarUrl": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "bearerFormat": "JWT",
+        "description": "观众端与后台各有一套 token，互不通用",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "contact": {
+      "name": "yichen-drama",
+      "url": "https://github.com/limengcanyu/yichen-drama"
+    },
+    "description": "竖屏短剧应用的后端接口。\n\n观众端接口以 `/api/v1/content`、`/api/v1/play`、`/api/v1/wallet` 为主；\n运营后台接口统一在 `/api/v1/admin` 下，用后台登录拿到的 token（独立于观众端）。\n\n统一响应体：`{ \"code\": 0, \"message\": \"ok\", \"data\": ..., \"traceId\": \"...\" }`，\n业务失败时 `code` 为非 0（见 docs/05-接口规范.md 的错误码表）。",
+    "license": {
+      "name": "MIT",
+      "url": "https://github.com/limengcanyu/yichen-drama/blob/main/LICENSE"
+    },
+    "title": "易宸短剧 API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/admin/admins": {
+      "get": {
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultAdminAccountResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 账号与角色"
+        ]
+      },
+      "post": {
+        "operationId": "create_2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdminReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringLong"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 账号与角色"
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{id}/password": {
+      "put": {
+        "operationId": "resetPassword",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetAdminPasswordReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 账号与角色"
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{id}/role": {
+      "put": {
+        "operationId": "updateRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminRoleReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 账号与角色"
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{id}/status": {
+      "put": {
+        "operationId": "updateStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminStatusReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 账号与角色"
+        ]
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "adminId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "targetType",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateFrom",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateTo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultAdminAuditLogResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 操作日志"
+        ]
+      }
+    },
+    "/api/v1/admin/auth/login": {
+      "post": {
+        "operationId": "login_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultAdminLoginResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 登录"
+        ]
+      }
+    },
+    "/api/v1/admin/auth/me": {
+      "get": {
+        "operationId": "me_1",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultAdminMeResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 登录"
+        ]
+      }
+    },
+    "/api/v1/admin/coin-flows": {
+      "get": {
+        "operationId": "flows_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "uid",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bizType",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateFrom",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateTo",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultAdminFlowResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "operationId": "dashboard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultDashboardResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/dramas": {
+      "get": {
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultAdminDramaBriefResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 剧集管理"
+        ]
+      },
+      "post": {
+        "operationId": "create_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDramaReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringLong"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 剧集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/dramas/{id}": {
+      "delete": {
+        "operationId": "delete_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 剧集管理"
+        ]
+      },
+      "get": {
+        "operationId": "detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultAdminDramaDetailResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 剧集管理"
+        ]
+      },
+      "put": {
+        "operationId": "update_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDramaReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 剧集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/dramas/{id}/cover-ticket": {
+      "post": {
+        "operationId": "coverTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadTicketReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultUploadTicketResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 剧集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/dramas/{id}/cover-uploaded": {
+      "post": {
+        "operationId": "coverUploaded",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadedReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 剧集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/dramas/{id}/episodes": {
+      "post": {
+        "operationId": "createEpisode",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEpisodeReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringLong"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 剧集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/dramas/{id}/funnel": {
+      "get": {
+        "operationId": "funnel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultFunnelResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/dramas/{id}/insight": {
+      "get": {
+        "operationId": "dramaInsight",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultDramaInsightResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/dramas/{id}/offline": {
+      "post": {
+        "operationId": "offline_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 剧集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/dramas/{id}/publish": {
+      "post": {
+        "operationId": "publish",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 剧集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/episodes/{id}": {
+      "delete": {
+        "operationId": "delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 单集管理"
+        ]
+      },
+      "put": {
+        "operationId": "update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEpisodeReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 单集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/episodes/{id}/offline": {
+      "post": {
+        "operationId": "offline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 单集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/episodes/{id}/online": {
+      "post": {
+        "operationId": "online",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 单集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/episodes/{id}/upload-ticket": {
+      "post": {
+        "operationId": "uploadTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadTicketReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultUploadTicketResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 单集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/episodes/{id}/uploaded": {
+      "post": {
+        "operationId": "uploaded",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadedReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringLong"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 单集管理"
+        ]
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "operationId": "orders",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateFrom",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateTo",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultAdminOrderResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/play-log/partitions": {
+      "get": {
+        "operationId": "partitionStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultAdminPartitionResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/play-log/partitions/repair": {
+      "post": {
+        "operationId": "repairPartitions",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultAdminPartitionResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/play-logs": {
+      "get": {
+        "operationId": "playLogs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dramaId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "uid",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "finished",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateFrom",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateTo",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultAdminPlayLogResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/play-logs/export": {
+      "get": {
+        "operationId": "exportPlayLogs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dramaId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "uid",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "finished",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateFrom",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateTo",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/reconcile/diffs": {
+      "get": {
+        "operationId": "diffs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "bizDate",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultAdminDiffResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/reconcile/runs": {
+      "get": {
+        "operationId": "runs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListAdminRunResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/users/segments": {
+      "get": {
+        "operationId": "segments",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultSegmentsResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultLoginResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 登录"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 登录"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "refresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultLoginResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 登录"
+        ]
+      }
+    },
+    "/api/v1/auth/sms-code": {
+      "post": {
+        "operationId": "smsCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsCodeReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultSmsCodeResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 登录"
+        ]
+      }
+    },
+    "/api/v1/content/categories": {
+      "get": {
+        "operationId": "categories",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListCategoryResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 内容与剧集"
+        ]
+      }
+    },
+    "/api/v1/content/dramas": {
+      "get": {
+        "operationId": "dramas",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "categoryId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultDramaBriefResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 内容与剧集"
+        ]
+      }
+    },
+    "/api/v1/content/dramas/search": {
+      "get": {
+        "operationId": "search",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultDramaBriefResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 内容与剧集"
+        ]
+      }
+    },
+    "/api/v1/content/dramas/{dramaId}": {
+      "get": {
+        "operationId": "drama",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dramaId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultDramaDetailResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 内容与剧集"
+        ]
+      }
+    },
+    "/api/v1/content/dramas/{dramaId}/related": {
+      "get": {
+        "operationId": "related",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dramaId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListDramaBriefResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 内容与剧集"
+        ]
+      }
+    },
+    "/api/v1/content/rankings": {
+      "get": {
+        "operationId": "rankings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultRankingsResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 内容与剧集"
+        ]
+      }
+    },
+    "/api/v1/content/theater": {
+      "get": {
+        "operationId": "theater",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "perCategory",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultTheaterResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 内容与剧集"
+        ]
+      }
+    },
+    "/api/v1/events": {
+      "post": {
+        "operationId": "report_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultEventResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 埋点上报"
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "post": {
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOrderResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 订单"
+        ]
+      }
+    },
+    "/api/v1/orders/callback/{channel}": {
+      "post": {
+        "operationId": "callback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Yc-Sign",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayCallbackReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOrderResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 订单"
+        ]
+      }
+    },
+    "/api/v1/orders/packages": {
+      "get": {
+        "operationId": "packages",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListPackageResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 订单"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderNo}": {
+      "get": {
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderNo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOrderResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 订单"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderNo}/mock-pay": {
+      "post": {
+        "operationId": "mockPay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderNo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOrderResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 订单"
+        ]
+      }
+    },
+    "/api/v1/play/hls/{dramaId}/{episodeNo}/master.m3u8": {
+      "get": {
+        "operationId": "master",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dramaId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "episodeNo",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.apple.mpegurl": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 播放与解锁"
+        ]
+      }
+    },
+    "/api/v1/play/hls/{dramaId}/{episodeNo}/{profile}/index.m3u8": {
+      "get": {
+        "operationId": "media",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dramaId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "episodeNo",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "profile",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.apple.mpegurl": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 播放与解锁"
+        ]
+      }
+    },
+    "/api/v1/play/hls/{dramaId}/{episodeNo}/{profile}/{file}": {
+      "get": {
+        "operationId": "segment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dramaId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "episodeNo",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "profile",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamingResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 播放与解锁"
+        ]
+      }
+    },
+    "/api/v1/play/{dramaId}/episodes/{episodeNo}": {
+      "get": {
+        "operationId": "info_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dramaId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "episodeNo",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPlayInfoResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 播放与解锁"
+        ]
+      }
+    },
+    "/api/v1/playback/progress": {
+      "post": {
+        "operationId": "report",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultProgressResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 进度与续看"
+        ]
+      }
+    },
+    "/api/v1/system/info": {
+      "get": {
+        "operationId": "info",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultSystemInfoResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "系统 · 基础信息"
+        ]
+      }
+    },
+    "/api/v1/system/metrics": {
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Yc-Admin-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMetricsResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "系统 · 指标"
+        ]
+      }
+    },
+    "/api/v1/system/reconcile/run": {
+      "post": {
+        "operationId": "run",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Yc-Admin-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultReconcileSummaryResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 对账"
+        ]
+      }
+    },
+    "/api/v1/user/delete": {
+      "post": {
+        "operationId": "delete_2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 账号与协议"
+        ]
+      }
+    },
+    "/api/v1/user/delete-code": {
+      "post": {
+        "operationId": "deleteCode",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultSmsCodeResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 账号与协议"
+        ]
+      }
+    },
+    "/api/v1/user/favorites": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultFavoriteItemResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 追剧"
+        ]
+      },
+      "post": {
+        "operationId": "toggle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FavoriteToggleReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultFavoriteToggleResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 追剧"
+        ]
+      }
+    },
+    "/api/v1/user/history": {
+      "get": {
+        "operationId": "history",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultHistoryItemResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 进度与续看"
+        ]
+      }
+    },
+    "/api/v1/user/me": {
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultUserResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 账号与协议"
+        ]
+      }
+    },
+    "/api/v1/user/progress/{dramaId}": {
+      "get": {
+        "operationId": "progress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dramaId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultDramaProgressResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 进度与续看"
+        ]
+      }
+    },
+    "/api/v1/wallet/account": {
+      "get": {
+        "operationId": "account",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultAccountResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 钱包与充值"
+        ]
+      }
+    },
+    "/api/v1/wallet/flows": {
+      "get": {
+        "operationId": "flows",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultFlowItemResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 钱包与充值"
+        ]
+      }
+    },
+    "/api/v1/wallet/unlock": {
+      "post": {
+        "operationId": "unlock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultUnlockResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "观众端 · 钱包与充值"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "servers": [
+    {
+      "description": "Generated server url",
+      "url": "http://127.0.0.1:8080"
+    }
+  ],
+  "tags": [
+    {
+      "name": "观众端 · 内容与剧集"
+    },
+    {
+      "name": "观众端 · 播放与解锁"
+    },
+    {
+      "name": "观众端 · 进度与续看"
+    },
+    {
+      "name": "观众端 · 追剧"
+    },
+    {
+      "name": "观众端 · 钱包与充值"
+    },
+    {
+      "name": "观众端 · 订单"
+    },
+    {
+      "name": "观众端 · 账号与协议"
+    },
+    {
+      "name": "观众端 · 登录"
+    },
+    {
+      "name": "观众端 · 埋点上报"
+    },
+    {
+      "name": "后台 · 登录"
+    },
+    {
+      "name": "后台 · 剧集管理"
+    },
+    {
+      "name": "后台 · 单集管理"
+    },
+    {
+      "name": "后台 · 数据洞察"
+    },
+    {
+      "name": "后台 · 对账"
+    },
+    {
+      "name": "后台 · 账号与角色"
+    },
+    {
+      "name": "后台 · 操作日志"
+    },
+    {
+      "name": "系统 · 基础信息"
+    },
+    {
+      "name": "系统 · 指标"
+    }
+  ]
+}
