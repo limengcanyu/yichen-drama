@@ -123,7 +123,10 @@ class AdminSegmentMembersIntegrationTest {
         JsonNode second = membersData("free", 30, 2, 2, superToken);
         List<Long> firstUids = uids(first.path("list"));
         List<Long> secondUids = uids(second.path("list"));
-        assertThat(firstUids).doesNotContainAnyElementsOf(secondUids);
+        // 用交集判断重复：第二页可能是空页，AssertJ 的 doesNotContainAnyElementsOf 不收空参数
+        List<Long> overlap = new ArrayList<>(firstUids);
+        overlap.retainAll(secondUids);
+        assertThat(overlap).isEmpty();
         assertThat(first.path("total").asLong()).isEqualTo(second.path("total").asLong());
     }
 
