@@ -1,0 +1,115 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import ElementPlus from 'element-plus'
+import type { SegmentsData } from '../../api/types'
+
+vi.mock('../../api/admin', () => ({
+  fetchSegments: vi.fn(),
+}))
+
+import { fetchSegments } from '../../api/admin'
+import UserSegmentView from '../UserSegmentView.vue'
+
+const mocked = vi.mocked(fetchSegments)
+
+const data: SegmentsData = {
+  summary: {
+    users: 310,
+    payers: 48,
+    payRate: 0.155,
+    totalCents: 126000,
+    arpuCents: 406,
+    arppuCents: 2625,
+    avgUnlocks: 1.42,
+  },
+  tiers: [
+    { key: 'free', label: '未付费', users: 262, share: 0.845, cents: 0, revenueShare: 0, avgUnlocks: 0.4 },
+    { key: 't1', label: '1–9.99 元', users: 20, share: 0.065, cents: 12000, revenueShare: 0.095, avgUnlocks: 1.1 },
+    { key: 't2', label: '10–49.99 元', users: 14, share: 0.045, cents: 26000, revenueShare: 0.206, avgUnlocks: 2.2 },
+    { key: 't3', label: '50–99.99 元', users: 8, share: 0.026, cents: 28000, revenueShare: 0.222, avgUnlocks: 3.4 },
+    { key: 't4', label: '100 元+', users: 6, share: 0.019, cents: 60000, revenueShare: 0.476, avgUnlocks: 5.5 },
+  ],
+  behaviors: [
+    { key: 'silent', label: '沉默（没看也没充）', users: 120, share: 0.387, cents: 0, avgUnlocks: 0 },
+    { key: 'free_viewer', label: '只看不付', users: 142, share: 0.458, cents: 0, avgUnlocks: 0.9 },
+    { key: 'topup_idle', label: '充值未消费', users: 5, share: 0.016, cents: 3000, avgUnlocks: 0 },
+    { key: 'light_payer', label: '轻度付费（1–2 集）', users: 27, share: 0.087, cents: 45000, avgUnlocks: 1.6 },
+    { key: 'heavy_payer', label: '重度付费（3 集+）', users: 16, share: 0.052, cents: 78000, avgUnlocks: 4.8 },
+  ],
+}
+
+function mountView() {
+  return mount(UserSegmentView, {
+    global: { plugins: [ElementPlus] },
+  })
+}
+
+describe('UserSegmentView 用户分群', () => {
+  beforeEach(() => {
+    mocked.mockReset()
+  })
+
+  it('KPI 给出注册、付费、ARPPU、ARPU 与人均解锁', async () => {
+    mocked.mockResolvedValue(data)
+    const wrapper = mountView()
+    await flushPromises()
+
+    const text = wrapper.text()
+    expect(text).toContain('310')
+    expect(text).toContain('48')
+    expect(text).toContain('15.5%')
+    expect(text).toContain('¥26.25')
+    expect(text).toContain('¥4.06')
+    expect(text).toContain('¥1260.00')
+    expect(text).toContain('1.42')
+  })
+
+  it('档位表五行，含金额与收入占比', async () => {
+    mocked.mockResolvedValue(data)
+    const wrapper = mountView()
+    await flushPromises()
+
+    const text = wrapper.text()
+    for (const tier of data.tiers) {
+      expect(text).toContain(tier.label)
+    }
+    expect(text).toContain('47.6%')
+    expect(text).toContain('¥600.00')
+  })
+
+  it('行为群五条都在，「充值未消费」单独提示', async () => {
+    mocked.mockResolvedValue(data)
+    const wrapper = mountView()
+    await flushPromises()
+
+    const text = wrapper.text()
+    for (const row of data.behaviors) {
+      expect(text).toContain(row.label)
+    }
+    expect(text).toContain('余额在沉淀')
+    expect(wrapper.findAll('.seg-row').length).toBe(5)
+  })
+
+  it('没有用户时给空态，不渲染空表', async () => {
+    mocked.mockResolvedValue({
+      ...data,
+      summary: { ...data.summary, users: 0, payers: 0 },
+      tiers: data.tiers.map((t) => ({ ...t, users: 0, cents: 0, share: 0, revenueShare: 0 })),
+      behaviors: data.behaviors.map((b) => ({ ...b, users: 0, cents: 0, share: 0 })),
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('还没有注册用户')
+    expect(wrapper.findAll('.seg-row').length).toBe(0)
+  })
+
+  it('加载失败给重试入口', async () => {
+    mocked.mockRejectedValue(new Error('500'))
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('加载失败')
+    expect(wrapper.text()).toContain('重试')
+  })
+})

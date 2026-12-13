@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { formatUnlocks, formatYuan } from '../segments'
+
+describe('formatYuan', () => {
+  it('分转元保留两位', () => {
+    expect(formatYuan(0)).toBe('¥0')
+    expect(formatYuan(1)).toBe('¥0.01')
+    expect(formatYuan(1200)).toBe('¥12.00')
+  })
+
+  it('上万元缩写成万元，避免表格里一列太长', () => {
+    expect(formatYuan(999999)).toBe('¥9999.99')
+    expect(formatYuan(1000000)).toBe('1.0 万元')
+    expect(formatYuan(1234500)).toBe('1.2 万元')
+  })
+
+  it('负数与非法值不产生 NaN', () => {
+    expect(formatYuan(-100)).toBe('¥0')
+    expect(formatYuan(Number.NaN)).toBe('¥0')
+  })
+})
+
+describe('formatUnlocks', () => {
+  it('整数不补零，小数保留两位', () => {
+    expect(formatUnlocks(0)).toBe('0')
+    expect(formatUnlocks(2)).toBe('2')
+    expect(formatUnlocks(1.5)).toBe('1.50')
+    expect(formatUnlocks(2.25)).toBe('2.25')
+  })
+
+  it('负数与非法值归零', () => {
+    expect(formatUnlocks(-1)).toBe('0')
+    expect(formatUnlocks(Number.NaN)).toBe('0')
+  })
+})

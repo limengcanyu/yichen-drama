@@ -9,6 +9,7 @@ import com.yichen.drama.insight.admin.service.AdminDramaInsightService;
 import com.yichen.drama.insight.admin.service.AdminFunnelService;
 import com.yichen.drama.insight.admin.service.AdminInsightService;
 import com.yichen.drama.insight.admin.service.AdminPlayLogQueryService;
+import com.yichen.drama.insight.admin.service.AdminSegmentService;
 import com.yichen.drama.media.playback.service.PlayLogPartitionService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
@@ -36,18 +37,21 @@ public class AdminInsightController {
     private final AdminDramaInsightService dramaInsightService;
     private final AdminFunnelService funnelService;
     private final AdminPlayLogQueryService playLogQueryService;
+    private final AdminSegmentService segmentService;
     private final PlayLogPartitionService partitionService;
 
     public AdminInsightController(AdminInsightService insightService, AdminDashboardService dashboardService,
                                   AdminDramaInsightService dramaInsightService,
                                   AdminFunnelService funnelService,
                                   AdminPlayLogQueryService playLogQueryService,
+                                  AdminSegmentService segmentService,
                                   PlayLogPartitionService partitionService) {
         this.insightService = insightService;
         this.dashboardService = dashboardService;
         this.dramaInsightService = dramaInsightService;
         this.funnelService = funnelService;
         this.playLogQueryService = playLogQueryService;
+        this.segmentService = segmentService;
         this.partitionService = partitionService;
     }
 
@@ -68,6 +72,12 @@ public class AdminInsightController {
     public Result<FunnelResp> funnel(@PathVariable long id,
                                      @RequestParam(required = false) Integer days) {
         return Result.ok(funnelService.load(id, days));
+    }
+
+    /** 用户分群：全站累计口径，见 P10-03。只读，登录后台即可。 */
+    @GetMapping("/users/segments")
+    public Result<SegmentsResp> segments() {
+        return Result.ok(segmentService.load());
     }
 
     /** 分区状态：只读，不触发 DDL，运营也能看。 */

@@ -301,6 +301,41 @@ export interface FunnelData {
   steps: FunnelStep[]
 }
 
+export interface SegmentSummary {
+  users: number
+  payers: number
+  payRate: number
+  totalCents: number
+  arpuCents: number
+  arppuCents: number
+  avgUnlocks: number
+}
+
+export interface SegmentTier {
+  key: string
+  label: string
+  users: number
+  share: number
+  cents: number
+  revenueShare: number
+  avgUnlocks: number
+}
+
+export interface SegmentBehavior {
+  key: string
+  label: string
+  users: number
+  share: number
+  cents: number
+  avgUnlocks: number
+}
+
+export interface SegmentsData {
+  summary: SegmentSummary
+  tiers: SegmentTier[]
+  behaviors: SegmentBehavior[]
+}
+
 export interface AdminAuditLog {
   id: number
   adminId: number

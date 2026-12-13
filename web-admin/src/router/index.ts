@@ -26,6 +26,11 @@ const router = createRouter({
         },
         { path: 'orders', name: 'orders', component: () => import('../pages/OrdersView.vue') },
         { path: 'dashboard', name: 'dashboard', component: () => import('../pages/DashboardView.vue') },
+        {
+          path: 'users/segments',
+          name: 'user-segments',
+          component: () => import('../pages/UserSegmentView.vue'),
+        },
         { path: 'play-logs', name: 'play-logs', component: () => import('../pages/PlayLogsView.vue') },
         {
           path: 'audit-logs',

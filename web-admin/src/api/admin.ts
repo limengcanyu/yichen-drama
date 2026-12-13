@@ -15,6 +15,7 @@ import type {
   DashboardData,
   DramaInsightData,
   FunnelData,
+  SegmentsData,
   DramaBrief,
   DramaDetail,
   DramaForm,
@@ -180,6 +181,10 @@ export function fetchDramaInsight(id: number, days: number) {
 
 export function fetchDramaFunnel(id: number, days: number) {
   return request<FunnelData>({ url: `/api/v1/admin/dramas/${id}/funnel`, params: { days } })
+}
+
+export function fetchSegments() {
+  return request<SegmentsData>({ url: '/api/v1/admin/users/segments' })
 }
 
 export function listAuditLogs(query: AuditQuery) {
