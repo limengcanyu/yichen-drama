@@ -285,16 +285,6 @@ async function submit() {
   -webkit-backdrop-filter: blur(26px) saturate(140%);
 }
 
-.card::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  right: 24%;
-  left: 24%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
-}
-
 .card h2 {
   margin: 0 0 6px;
   font-size: 19px;
@@ -320,26 +310,33 @@ async function submit() {
 }
 
 .card :deep(.el-input__wrapper) {
-  padding: 1px 12px;
+  /* 左右 padding 交给 input 自己，自动填充的内阴影才能铺满整个框 */
+  padding: 1px 0;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.07);
+  /* 用实色而不是 7% 白：自动填充的实色内阴影才能和正常态完全一致 */
+  background: #262d3f;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   transition: box-shadow 0.16s ease, background 0.16s ease;
 }
 
 .card :deep(.el-input__wrapper:hover) {
-  background: rgba(255, 255, 255, 0.085);
+  background: #2d3548;
 }
 
 .card :deep(.el-input__wrapper.is-focus) {
-  background: rgba(255, 255, 255, 0.09);
+  background: #2d3548;
   box-shadow: inset 0 0 0 1px rgba(124, 150, 255, 0.75), 0 0 0 3px rgba(91, 120, 255, 0.16);
 }
 
 .card :deep(.el-input__inner) {
-  height: 36px;
+  height: 34px;
+  padding: 0 12px;
   border-radius: 8px;
   color: #eef2fa;
+}
+
+.card :deep(.el-input__suffix) {
+  padding-right: 8px;
 }
 
 /* Chrome / Safari 自动填充会强制白底黑字，把深色输入框刷成一块白 */
@@ -347,8 +344,9 @@ async function submit() {
 .card :deep(.el-input__inner:-webkit-autofill:hover),
 .card :deep(.el-input__inner:-webkit-autofill:focus) {
   -webkit-text-fill-color: #eef2fa;
-  -webkit-box-shadow: 0 0 0 1000px #1b2233 inset;
-  box-shadow: 0 0 0 1000px #1b2233 inset;
+  /* 与输入框底色取同一个实色，填满整框才不会出现一块更黑的方块 */
+  -webkit-box-shadow: 0 0 0 1000px #262d3f inset;
+  box-shadow: 0 0 0 1000px #262d3f inset;
   caret-color: #eef2fa;
   transition: background-color 100000s ease-in-out 0s;
 }
