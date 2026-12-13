@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatUnlocks, formatYuan, windowLabel } from '../segments'
+import { formatUnlocks, formatYuan, segmentLabel, windowLabel } from '../segments'
 
 describe('formatYuan', () => {
   it('分转元保留两位', () => {
@@ -44,5 +44,22 @@ describe('windowLabel', () => {
   it('负数与非法值不崩，回落成累计文案', () => {
     expect(windowLabel(-1)).toBe('全站累计')
     expect(windowLabel(Number.NaN)).toBe('全站累计')
+  })
+})
+
+describe('segmentLabel', () => {
+  it('10 个分群 key 都有中文名', () => {
+    expect(segmentLabel('free')).toBe('未付费')
+    expect(segmentLabel('t2')).toBe('10–49.99 元')
+    expect(segmentLabel('t4')).toBe('100 元+')
+    expect(segmentLabel('silent')).toContain('沉默')
+    expect(segmentLabel('free_viewer')).toBe('只看不付')
+    expect(segmentLabel('topup_idle')).toBe('充值未消费')
+    expect(segmentLabel('light_payer')).toContain('轻度付费')
+    expect(segmentLabel('heavy_payer')).toContain('重度付费')
+  })
+
+  it('未知 key 原样返回，不显示 undefined', () => {
+    expect(segmentLabel('vip')).toBe('vip')
   })
 })

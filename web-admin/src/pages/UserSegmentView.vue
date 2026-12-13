@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { fetchSegments } from '../api/admin'
-import type { SegmentsData } from '../api/types'
+import { ElMessage } from 'element-plus'
+import { fetchSegmentMembers, fetchSegments, fetchUserPhone } from '../api/admin'
+import type { SegmentMember, SegmentsData } from '../api/types'
+import { useAdminAuthStore } from '../stores/adminAuth'
 import { percent } from '../utils/dashboard'
-import { formatUnlocks, formatYuan, windowLabel } from '../utils/segments'
+import { formatTime } from '../utils/format'
+import { formatUnlocks, formatYuan, segmentLabel, windowLabel } from '../utils/segments'
 
 /** 可选时间口径：0 表示全站累计（P12-01） */
 const WINDOWS = [7, 30, 90, 0]
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAdminAuthStore()
 
 const days = ref(readDays(route.query.days))
 const loading = ref(false)
@@ -22,6 +26,21 @@ const tiers = computed(() => data.value?.tiers ?? [])
 const behaviors = computed(() => data.value?.behaviors ?? [])
 const isEmpty = computed(() => (summary.value?.users ?? 0) === 0)
 const isWindow = computed(() => days.value > 0)
+
+/** 只有超管能看完整手机号，后端也会再校验一次（P12-02） */
+const isSuper = computed(() => auth.user?.role === 'SUPER_ADMIN')
+
+const drawerOpen = ref(false)
+const drawerKey = ref('')
+const membersLoading = ref(false)
+const membersError = ref('')
+const members = ref<SegmentMember[]>([])
+const membersTotal = ref(0)
+const membersPage = ref(1)
+const MEMBERS_SIZE = 20
+/** 已揭开明文的行；关掉抽屉即丢弃，不在页面里留存 */
+const revealedPhones = ref<Record<number, string>>({})
+const revealing = ref(0)
 
 /** 行为群横条以人数最多的群为满宽，否则沉默群会把其他群挤成一条线 */
 const maxBehavior = computed(() => Math.max(1, ...behaviors.value.map((b) => b.users)))
@@ -55,6 +74,63 @@ function changeWindow(value: number) {
     query: { ...route.query, days: value > 0 ? String(value) : undefined },
   })
   void load()
+}
+
+function openMembers(key: string) {
+  drawerKey.value = key
+  revealedPhones.value = {}
+  members.value = []
+  membersTotal.value = 0
+  drawerOpen.value = true
+  void loadMembers(1)
+}
+
+async function loadMembers(page: number) {
+  membersLoading.value = true
+  membersError.value = ''
+  try {
+    const result = await fetchSegmentMembers({
+      segment: drawerKey.value,
+      days: days.value,
+      page,
+      size: MEMBERS_SIZE,
+    })
+    members.value = result.list
+    membersTotal.value = result.total
+    membersPage.value = result.page
+  } catch {
+    membersError.value = '名单加载失败，请稍后重试'
+  } finally {
+    membersLoading.value = false
+  }
+}
+
+function phoneText(row: SegmentMember): string {
+  return revealedPhones.value[row.uid] ?? row.phoneMasked ?? '—'
+}
+
+async function revealPhone(row: SegmentMember) {
+  if (revealedPhones.value[row.uid]) return
+  revealing.value = row.uid
+  try {
+    const result = await fetchUserPhone(row.uid)
+    revealedPhones.value = { ...revealedPhones.value, [row.uid]: result.phone }
+    ElMessage.success('已显示完整手机号，本次查看已记入操作日志')
+  } catch {
+    ElMessage.error('暂时拿不到完整手机号')
+  } finally {
+    revealing.value = 0
+  }
+}
+
+function formatMoment(value: string | null | undefined): string {
+  if (!value) return '—'
+  const ms = new Date(value).getTime()
+  return Number.isNaN(ms) ? '—' : formatTime(ms)
+}
+
+function statusText(status: number): string {
+  return status === 2 ? '已封禁' : '正常'
 }
 
 onMounted(load)
@@ -156,6 +232,11 @@ onMounted(load)
           <el-table-column label="人均解锁" width="110" align="right">
             <template #default="{ row }">{{ formatUnlocks(row.avgUnlocks) }}</template>
           </el-table-column>
+          <el-table-column label="操作" width="90" align="center">
+            <template #default="{ row }">
+              <el-button link type="primary" size="small" @click="openMembers(row.key)">看名单</el-button>
+            </template>
+          </el-table-column>
           <template #empty>
             <el-empty description="还没有数据" />
           </template>
@@ -182,6 +263,7 @@ onMounted(load)
             <span class="seg-share">{{ percent(row.share) }}</span>
             <span class="seg-money">{{ formatYuan(row.cents) }}</span>
             <span class="seg-unlocks">人均 {{ formatUnlocks(row.avgUnlocks) }} 集</span>
+            <el-button link type="primary" size="small" @click="openMembers(row.key)">看名单</el-button>
           </div>
         </div>
         <p v-if="behaviors.length" class="hint">
@@ -189,6 +271,77 @@ onMounted(load)
         </p>
       </div>
     </template>
+
+    <el-drawer
+      v-model="drawerOpen"
+      :title="`${segmentLabel(drawerKey)} · ${windowLabel(days)}`"
+      size="860px"
+    >
+      <p class="drawer-hint">
+        名单口径与分群页完全一致，共 {{ membersTotal }} 人。手机号默认脱敏，完整号仅超管可查，查看会记入操作日志。
+      </p>
+      <el-empty v-if="membersError" :description="membersError">
+        <el-button @click="loadMembers(membersPage)">重试</el-button>
+      </el-empty>
+      <template v-else>
+        <el-table v-loading="membersLoading" :data="members" border stripe size="small">
+          <el-table-column label="用户" min-width="140">
+            <template #default="{ row }">
+              <div class="member-name">{{ row.nickname || '未命名' }}</div>
+              <div class="member-uid">#{{ row.uid }}</div>
+            </template>
+          </el-table-column>
+          <el-table-column label="手机号" min-width="170">
+            <template #default="{ row }">
+              <span class="phone">{{ phoneText(row) }}</span>
+              <el-button
+                v-if="isSuper && !revealedPhones[row.uid]"
+                link
+                type="primary"
+                size="small"
+                :loading="revealing === row.uid"
+                @click="revealPhone(row)"
+              >
+                完整号
+              </el-button>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="80">
+            <template #default="{ row }">{{ statusText(row.status) }}</template>
+          </el-table-column>
+          <el-table-column label="注册时间" width="140">
+            <template #default="{ row }">{{ formatMoment(row.registeredAt) }}</template>
+          </el-table-column>
+          <el-table-column :label="isWindow ? '窗口内充值' : '累计充值'" width="110" align="right">
+            <template #default="{ row }">{{ formatYuan(row.windowCents) }}</template>
+          </el-table-column>
+          <el-table-column v-if="isWindow" label="累计充值" width="110" align="right">
+            <template #default="{ row }">{{ formatYuan(row.totalCents) }}</template>
+          </el-table-column>
+          <el-table-column :label="isWindow ? '窗口内解锁' : '解锁集数'" width="110" align="right">
+            <template #default="{ row }">{{ row.windowUnlocks }}</template>
+          </el-table-column>
+          <el-table-column v-if="isWindow" label="累计解锁" width="100" align="right">
+            <template #default="{ row }">{{ row.totalUnlocks }}</template>
+          </el-table-column>
+          <el-table-column label="最后播放" width="140">
+            <template #default="{ row }">{{ formatMoment(row.lastPlayAt) }}</template>
+          </el-table-column>
+          <template #empty>
+            <el-empty :description="isWindow ? `${windowLabel(days)}内这一群没有人` : '这一群没有人'" />
+          </template>
+        </el-table>
+        <div v-if="membersTotal > MEMBERS_SIZE" class="drawer-pager">
+          <el-pagination
+            layout="prev, pager, next"
+            :total="membersTotal"
+            :page-size="MEMBERS_SIZE"
+            :current-page="membersPage"
+            @current-change="loadMembers"
+          />
+        </div>
+      </template>
+    </el-drawer>
   </div>
 </template>
 
@@ -346,5 +499,34 @@ onMounted(load)
   font-size: 12px;
   color: #8a8f99;
   line-height: 1.6;
+}
+
+.drawer-hint {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #8a8f99;
+  line-height: 1.6;
+}
+
+.member-name {
+  font-size: 13px;
+  color: #2f3441;
+}
+
+.member-uid {
+  font-size: 12px;
+  color: #a8adb8;
+  font-variant-numeric: tabular-nums;
+}
+
+.phone {
+  margin-right: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawer-pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>

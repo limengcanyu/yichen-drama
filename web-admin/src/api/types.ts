@@ -341,6 +341,27 @@ export interface SegmentsData {
   behaviors: SegmentBehavior[]
 }
 
+/** 分群名单里的一个人（P12-02）：手机号只给脱敏值 */
+export interface SegmentMember {
+  uid: number
+  nickname: string
+  phoneMasked?: string | null
+  status: number
+  registeredAt: string
+  windowCents: number
+  totalCents: number
+  windowUnlocks: number
+  totalUnlocks: number
+  lastPlayAt?: string | null
+}
+
+export interface SegmentMembersPage {
+  list: SegmentMember[]
+  total: number
+  page: number
+  size: number
+}
+
 export interface AdminAuditLog {
   id: number
   adminId: number

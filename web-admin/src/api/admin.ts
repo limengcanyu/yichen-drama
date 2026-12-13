@@ -16,6 +16,7 @@ import type {
   DramaInsightData,
   FunnelData,
   SegmentsData,
+  SegmentMembersPage,
   DramaBrief,
   DramaDetail,
   DramaForm,
@@ -186,6 +187,24 @@ export function fetchDramaFunnel(id: number, days: number) {
 /** 用户分群：days 不传或 0 = 全站累计，1–365 = 近 N 天（P12-01）。 */
 export function fetchSegments(days = 0) {
   return request<SegmentsData>({ url: '/api/v1/admin/users/segments', params: { days } })
+}
+
+/** 分群名单：只回脱敏手机号，口径与分群一致（P12-02）。 */
+export function fetchSegmentMembers(query: {
+  segment: string
+  days: number
+  page: number
+  size: number
+}) {
+  return request<SegmentMembersPage>({
+    url: '/api/v1/admin/users/segments/members',
+    params: query,
+  })
+}
+
+/** 完整手机号：仅超管，后端会写一条查看审计（P12-02）。 */
+export function fetchUserPhone(uid: number) {
+  return request<{ uid: number; phone: string }>({ url: `/api/v1/admin/users/${uid}/phone` })
 }
 
 export function listAuditLogs(query: AuditQuery) {

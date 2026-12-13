@@ -23,13 +23,15 @@ public final class AdminAuditActions {
             Map.entry("ADMIN_CREATE", "新建账号"),
             Map.entry("ADMIN_STATUS", "启用/停用账号"),
             Map.entry("ADMIN_ROLE", "修改角色"),
-            Map.entry("ADMIN_RESET_PASSWORD", "重置密码"));
+            Map.entry("ADMIN_RESET_PASSWORD", "重置密码"),
+            Map.entry("USER_PHONE_VIEW", "查看用户手机号"));
 
     private static final Map<String, String> TARGETS = Map.of(
             "drama", "剧",
             "episode", "分集",
             "admin", "后台账号",
-            "admin_user", "后台账号");
+            "admin_user", "后台账号",
+            "APP_USER", "观众用户");
 
     private AdminAuditActions() {
     }

@@ -16,12 +16,14 @@ export const ACTIONS: Array<{ value: string; label: string }> = [
   { value: 'ADMIN_STATUS', label: '启用/停用账号' },
   { value: 'ADMIN_ROLE', label: '修改角色' },
   { value: 'ADMIN_RESET_PASSWORD', label: '重置密码' },
+  { value: 'USER_PHONE_VIEW', label: '查看用户手机号' },
 ]
 
 export const TARGET_TYPES: Array<{ value: string; label: string }> = [
   { value: 'drama', label: '剧' },
   { value: 'episode', label: '分集' },
   { value: 'admin_user', label: '后台账号' },
+  { value: 'APP_USER', label: '观众用户' },
 ]
 
 /** 对象展示：有类型和 id 时拼「剧 #9301」，缺哪个就少哪个，不显示「#」孤零零 */

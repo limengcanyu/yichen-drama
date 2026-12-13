@@ -5,6 +5,13 @@ import type { SegmentsData } from '../../api/types'
 
 vi.mock('../../api/admin', () => ({
   fetchSegments: vi.fn(),
+  fetchSegmentMembers: vi.fn(),
+  fetchUserPhone: vi.fn(),
+}))
+
+const authMock = vi.hoisted(() => ({ role: 'SUPER_ADMIN' }))
+vi.mock('../../stores/adminAuth', () => ({
+  useAdminAuthStore: () => ({ user: { role: authMock.role } }),
 }))
 
 const routerMock = vi.hoisted(() => ({
@@ -17,10 +24,33 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ replace: routerMock.replace }),
 }))
 
-import { fetchSegments } from '../../api/admin'
+import { nextTick } from 'vue'
+import { fetchSegmentMembers, fetchSegments, fetchUserPhone } from '../../api/admin'
 import UserSegmentView from '../UserSegmentView.vue'
 
 const mocked = vi.mocked(fetchSegments)
+const membersMock = vi.mocked(fetchSegmentMembers)
+const phoneMock = vi.mocked(fetchUserPhone)
+
+const membersPage = {
+  list: [
+    {
+      uid: 9001,
+      nickname: '演示用户 9001',
+      phoneMasked: '139****9001',
+      status: 1,
+      registeredAt: '2026-12-01T10:00:00',
+      windowCents: 5000,
+      totalCents: 8000,
+      windowUnlocks: 0,
+      totalUnlocks: 1,
+      lastPlayAt: null,
+    },
+  ],
+  total: 1,
+  page: 1,
+  size: 20,
+}
 
 const data: SegmentsData = {
   summary: {
@@ -79,8 +109,12 @@ function mountView() {
 describe('UserSegmentView 用户分群', () => {
   beforeEach(() => {
     mocked.mockReset()
+    membersMock.mockReset()
+    phoneMock.mockReset()
     routerMock.replace.mockReset()
     routerMock.query = {}
+    authMock.role = 'SUPER_ADMIN'
+    document.body.innerHTML = ''
   })
 
   it('KPI 给出注册、付费、ARPPU、ARPU 与人均解锁', async () => {
@@ -184,4 +218,75 @@ describe('UserSegmentView 用户分群', () => {
     expect(routerMock.replace).toHaveBeenCalledWith({ query: { days: '90' } })
     expect(mocked).toHaveBeenLastCalledWith(90)
   })
+
+  it('点档位行「看名单」按当前口径请求名单，并渲染脱敏号', async () => {
+    mocked.mockResolvedValue(data)
+    membersMock.mockResolvedValue(membersPage)
+    const wrapper = mountView()
+    await flushPromises()
+
+    await openFirstDrawer(wrapper)
+
+    expect(membersMock).toHaveBeenCalledWith({ segment: 'free', days: 0, page: 1, size: 20 })
+    expect(wrapper.text()).toContain('139****9001')
+    expect(wrapper.text()).not.toContain('13900009001')
+  })
+
+  it('超管点「完整号」后才显示明文', async () => {
+    mocked.mockResolvedValue(data)
+    membersMock.mockResolvedValue(membersPage)
+    phoneMock.mockResolvedValue({ uid: 9001, phone: '13900009001' })
+    const wrapper = mountView()
+    await flushPromises()
+
+    await openFirstDrawer(wrapper)
+    const reveal = findButton(wrapper, '完整号')
+    expect(reveal).not.toBeNull()
+    await reveal!.trigger('click')
+    await flushPromises()
+
+    expect(phoneMock).toHaveBeenCalledWith(9001)
+    expect(wrapper.text()).toContain('13900009001')
+  })
+
+  it('运营角色不渲染「完整号」按钮', async () => {
+    authMock.role = 'OPERATOR'
+    mocked.mockResolvedValue(data)
+    membersMock.mockResolvedValue(membersPage)
+    const wrapper = mountView()
+    await flushPromises()
+
+    await openFirstDrawer(wrapper)
+
+    expect(wrapper.text()).toContain('139****9001')
+    expect(findButton(wrapper, '完整号')).toBeNull()
+  })
+
+  it('名单超过一页时翻页带 page=2', async () => {
+    mocked.mockResolvedValue(data)
+    membersMock.mockResolvedValue({ ...membersPage, total: 25 })
+    const wrapper = mountView()
+    await flushPromises()
+
+    await openFirstDrawer(wrapper)
+    const next = wrapper.find('.btn-next')
+    expect(next.exists()).toBe(true)
+    await next.trigger('click')
+    await flushPromises()
+
+    expect(membersMock).toHaveBeenLastCalledWith({ segment: 'free', days: 0, page: 2, size: 20 })
+  })
+
+  async function openFirstDrawer(wrapper: ReturnType<typeof mountView>) {
+    const button = wrapper.findAll('button').find((b) => b.text() === '看名单')
+    expect(button).toBeTruthy()
+    await button!.trigger('click')
+    await flushPromises()
+    await nextTick()
+    await nextTick()
+  }
+
+  function findButton(wrapper: ReturnType<typeof mountView>, text: string) {
+    return wrapper.findAll('button').find((b) => b.text().includes(text)) ?? null
+  }
 })

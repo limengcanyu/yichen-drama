@@ -1671,6 +1671,29 @@
         },
         "type": "object"
       },
+      "PageResultSegmentMember": {
+        "properties": {
+          "list": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentMember"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PayCallbackReq": {
         "properties": {
           "amountCents": {
@@ -2426,6 +2449,24 @@
         },
         "type": "object"
       },
+      "ResultPageResultSegmentMember": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultSegmentMember"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ResultPlayInfoResp": {
         "properties": {
           "code": {
@@ -2606,6 +2647,24 @@
         },
         "type": "object"
       },
+      "ResultUserPhoneResp": {
+        "properties": {
+          "code": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UserPhoneResp"
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ResultUserResp": {
         "properties": {
           "code": {
@@ -2661,6 +2720,49 @@
             "type": "number"
           },
           "users": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SegmentMember": {
+        "properties": {
+          "lastPlayAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "phoneMasked": {
+            "type": "string"
+          },
+          "registeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalUnlocks": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "uid": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "windowCents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "windowUnlocks": {
             "format": "int64",
             "type": "integer"
           }
@@ -3034,6 +3136,18 @@
         "required": [
           "key"
         ],
+        "type": "object"
+      },
+      "UserPhoneResp": {
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "uid": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "UserResp": {
@@ -4610,6 +4724,96 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ResultSegmentsResp"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/users/segments/members": {
+      "get": {
+        "operationId": "segmentMembers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "segment",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultSegmentMember"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "后台 · 数据洞察"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{uid}/phone": {
+      "get": {
+        "operationId": "userPhone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uid",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultUserPhoneResp"
                 }
               }
             },

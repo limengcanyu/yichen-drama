@@ -1,6 +1,7 @@
 package com.yichen.drama.insight.admin.api;
 
 import com.yichen.drama.admin.domain.AdminGuard;
+import com.yichen.drama.admin.service.AdminUserPhoneService;
 import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.api.Result;
 import com.yichen.drama.insight.admin.api.AdminPlayLogResp;
@@ -9,6 +10,7 @@ import com.yichen.drama.insight.admin.service.AdminDramaInsightService;
 import com.yichen.drama.insight.admin.service.AdminFunnelService;
 import com.yichen.drama.insight.admin.service.AdminInsightService;
 import com.yichen.drama.insight.admin.service.AdminPlayLogQueryService;
+import com.yichen.drama.insight.admin.service.AdminSegmentMemberService;
 import com.yichen.drama.insight.admin.service.AdminSegmentService;
 import com.yichen.drama.media.playback.service.PlayLogPartitionService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -38,6 +40,8 @@ public class AdminInsightController {
     private final AdminFunnelService funnelService;
     private final AdminPlayLogQueryService playLogQueryService;
     private final AdminSegmentService segmentService;
+    private final AdminSegmentMemberService segmentMemberService;
+    private final AdminUserPhoneService userPhoneService;
     private final PlayLogPartitionService partitionService;
 
     public AdminInsightController(AdminInsightService insightService, AdminDashboardService dashboardService,
@@ -45,6 +49,8 @@ public class AdminInsightController {
                                   AdminFunnelService funnelService,
                                   AdminPlayLogQueryService playLogQueryService,
                                   AdminSegmentService segmentService,
+                                  AdminSegmentMemberService segmentMemberService,
+                                  AdminUserPhoneService userPhoneService,
                                   PlayLogPartitionService partitionService) {
         this.insightService = insightService;
         this.dashboardService = dashboardService;
@@ -52,6 +58,8 @@ public class AdminInsightController {
         this.funnelService = funnelService;
         this.playLogQueryService = playLogQueryService;
         this.segmentService = segmentService;
+        this.segmentMemberService = segmentMemberService;
+        this.userPhoneService = userPhoneService;
         this.partitionService = partitionService;
     }
 
@@ -78,6 +86,22 @@ public class AdminInsightController {
     @GetMapping("/users/segments")
     public Result<SegmentsResp> segments(@RequestParam(required = false) Integer days) {
         return Result.ok(segmentService.load(days));
+    }
+
+    /** 分群名单：只回脱敏手机号，见 P12-02。只读，登录后台即可。 */
+    @GetMapping("/users/segments/members")
+    public Result<PageResult<SegmentMember>> segmentMembers(
+            @RequestParam String segment,
+            @RequestParam(required = false) Integer days,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return Result.ok(segmentMemberService.load(segment, days, page, size));
+    }
+
+    /** 完整手机号：仅超管，每次查看写审计，见 P12-02。 */
+    @GetMapping("/users/{uid}/phone")
+    public Result<UserPhoneResp> userPhone(@PathVariable long uid) {
+        return Result.ok(userPhoneService.reveal(uid));
     }
 
     /** 分区状态：只读，不触发 DDL，运营也能看。 */

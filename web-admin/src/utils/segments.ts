@@ -21,3 +21,21 @@ export function formatUnlocks(value: number): string {
 export function windowLabel(days: number): string {
   return Number.isFinite(days) && days > 0 ? `近 ${days} 天` : '全站累计'
 }
+
+/** 分群 key → 中文名（P12-02 名单抽屉标题用），未知 key 原样返回。 */
+const SEGMENT_LABELS: Record<string, string> = {
+  free: '未付费',
+  t1: '1–9.99 元',
+  t2: '10–49.99 元',
+  t3: '50–99.99 元',
+  t4: '100 元+',
+  silent: '沉默（没看也没充）',
+  free_viewer: '只看不付',
+  topup_idle: '充值未消费',
+  light_payer: '轻度付费（1–2 集）',
+  heavy_payer: '重度付费（3 集+）',
+}
+
+export function segmentLabel(key: string): string {
+  return SEGMENT_LABELS[key] ?? key
+}

@@ -109,6 +109,11 @@ public class UserService {
         user.setPhoneCipher(cipher);
     }
 
+    /** 后台按 uid 取用户；不存在或已删返回 null，由调用方决定 404 语义。 */
+    public AppUserEntity findById(long uid) {
+        return userMapper.selectById(uid);
+    }
+
     public AppUserEntity requireById(long uid) {
         AppUserEntity user = userMapper.selectById(uid);
         if (user == null || Integer.valueOf(1).equals(user.getDeleted())) {

@@ -25,6 +25,7 @@ public enum ErrorCode {
     ADMIN_LOGIN_FAILED(20006, "账号或密码不正确", HttpStatus.UNAUTHORIZED),
     ADMIN_FORBIDDEN(20007, "没有后台访问权限", HttpStatus.FORBIDDEN),
     SMS_SEND_FAILED(20008, "验证码发送失败，请稍后重试", HttpStatus.BAD_GATEWAY),
+    USER_PHONE_UNREADABLE(20009, "该用户手机号不可解密", HttpStatus.CONFLICT),
 
     DRAMA_NOT_FOUND(30001, "剧集不存在", HttpStatus.NOT_FOUND),
     DRAMA_OFFLINE(30002, "剧集已下架", HttpStatus.CONFLICT),
