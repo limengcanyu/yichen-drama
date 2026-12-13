@@ -5,6 +5,7 @@ import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.api.Result;
 import com.yichen.drama.insight.admin.api.AdminPlayLogResp;
 import com.yichen.drama.insight.admin.service.AdminDashboardService;
+import com.yichen.drama.insight.admin.service.AdminDramaInsightService;
 import com.yichen.drama.insight.admin.service.AdminInsightService;
 import com.yichen.drama.insight.admin.service.AdminPlayLogQueryService;
 import com.yichen.drama.media.playback.service.PlayLogPartitionService;
@@ -14,6 +15,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -30,14 +32,17 @@ public class AdminInsightController {
 
     private final AdminInsightService insightService;
     private final AdminDashboardService dashboardService;
+    private final AdminDramaInsightService dramaInsightService;
     private final AdminPlayLogQueryService playLogQueryService;
     private final PlayLogPartitionService partitionService;
 
     public AdminInsightController(AdminInsightService insightService, AdminDashboardService dashboardService,
+                                  AdminDramaInsightService dramaInsightService,
                                   AdminPlayLogQueryService playLogQueryService,
                                   PlayLogPartitionService partitionService) {
         this.insightService = insightService;
         this.dashboardService = dashboardService;
+        this.dramaInsightService = dramaInsightService;
         this.playLogQueryService = playLogQueryService;
         this.partitionService = partitionService;
     }
@@ -45,6 +50,13 @@ public class AdminInsightController {
     @GetMapping("/dashboard")
     public Result<DashboardResp> dashboard(@RequestParam(required = false) Integer days) {
         return Result.ok(dashboardService.load(days));
+    }
+
+    /** 单剧洞察：区间概览 + 每日趋势 + 分集到达率。只读，登录后台即可。 */
+    @GetMapping("/dramas/{id}/insight")
+    public Result<DramaInsightResp> dramaInsight(@PathVariable long id,
+                                                 @RequestParam(required = false) Integer days) {
+        return Result.ok(dramaInsightService.load(id, days));
     }
 
     /** 分区状态：只读，不触发 DDL，运营也能看。 */

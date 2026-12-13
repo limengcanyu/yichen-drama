@@ -232,6 +232,60 @@ export interface DashboardData {
   topDramas: TopDrama[]
 }
 
+/** 单剧洞察的头部卡片 */
+export interface DramaInsightCard {
+  id: number
+  title: string
+  coverUrl?: string
+  status: number
+  totalEpisodes: number
+  freeEpisodes: number
+}
+
+/** 单剧区间汇总，比率均为 0–1 */
+export interface DramaInsightSummary {
+  days: number
+  plays: number
+  episodes: number
+  finishes: number
+  finishRate: number
+  users: number
+  unlocks: number
+  avgProgress: number
+}
+
+/** 单剧每日一个点 */
+export interface DramaDailyPoint {
+  date: string
+  plays: number
+  episodes: number
+  finishes: number
+  unlocks: number
+  users: number
+}
+
+/** 分集一行；reachRate 以区间内看过第 1 集的人数为分母 */
+export interface EpisodeInsight {
+  no: number
+  episodeId: number
+  free: boolean
+  coinPrice: number
+  plays: number
+  users: number
+  finishes: number
+  finishRate: number
+  avgProgress: number
+  unlocks: number
+  reachRate: number
+}
+
+export interface DramaInsightData {
+  drama: DramaInsightCard
+  summary: DramaInsightSummary
+  series: DramaDailyPoint[]
+  episodes: EpisodeInsight[]
+}
+
 export interface AdminAuditLog {
   id: number
   adminId: number

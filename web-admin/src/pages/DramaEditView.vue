@@ -178,6 +178,7 @@ onBeforeUnmount(stopPolling)
         {{ dramaStatus(drama.status).text }}
       </el-tag>
       <span class="spacer" />
+      <el-button v-if="drama" plain @click="router.push(`/dramas/${drama.id}/insight`)">看数据</el-button>
       <el-tooltip v-if="drama && canPublish(drama.status)" :disabled="!publishDisabledReason" :content="publishDisabledReason">
         <span>
           <el-button type="success" :disabled="Boolean(publishDisabledReason)" @click="doPublish">上架</el-button>

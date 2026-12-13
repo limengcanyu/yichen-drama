@@ -176,9 +176,10 @@ onMounted(async () => {
       <el-table-column label="更新时间" width="160">
         <template #default="{ row }">{{ formatTime(row.updatedAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="220" fixed="right">
+      <el-table-column label="操作" width="260" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="router.push(`/dramas/${row.id}`)">编辑</el-button>
+          <el-button link type="primary" @click="router.push(`/dramas/${row.id}/insight`)">数据</el-button>
           <el-tooltip
             v-if="canPublish(row.status)"
             :disabled="row.readyEpisodes > 0"
