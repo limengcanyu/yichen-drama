@@ -167,6 +167,29 @@ public class ContentQueryService {
     /** 关键词上限：前端 maxlength 30，后端同频校验，超长直接拒。 */
     public static final int MAX_KEYWORD_LENGTH = 30;
 
+    /** 相关推荐默认 6 部（移动端 2 列 × 3 行），上限 12。 */
+    public static final int DEFAULT_RELATED_LIMIT = 6;
+    public static final int MAX_RELATED_LIMIT = 12;
+
+    /**
+     * 详情页「猜你喜欢」：同分类优先，不足时按热度补足其它分类。
+     * 当前剧不存在或未上线一律返回空数组——related 是详情页的附属区块，
+     * 不该用 404 把整页拖成错误页（P9-01 D-04）。
+     */
+    public List<DramaBriefResp> related(long dramaId, Integer limit) {
+        int safe = limit == null || limit < 1
+                ? DEFAULT_RELATED_LIMIT
+                : Math.min(limit, MAX_RELATED_LIMIT);
+
+        DramaEntity self = dramaMapper.selectById(dramaId);
+        if (self == null || self.getStatus() != ContentStatus.DRAMA_ONLINE) {
+            return List.of();
+        }
+        return dramaMapper.selectRelated(dramaId, self.getCategoryId(), safe).stream()
+                .map(this::toBrief)
+                .toList();
+    }
+
     /**
      * 剧名 / 副标题模糊搜索，只出上线剧。排序走热度，用户想找的是「那部火剧」。
      */

@@ -68,6 +68,13 @@ public class ContentController {
         return Result.ok(contentQueryService.rankings(RankingType.of(type), limit));
     }
 
+    /** 详情页「猜你喜欢」：同分类优先，limit 夹到 1–12；剧不存在给空数组而不是 404。 */
+    @GetMapping("/dramas/{dramaId}/related")
+    public Result<List<DramaBriefResp>> related(@PathVariable long dramaId,
+                                               @RequestParam(required = false) Integer limit) {
+        return Result.ok(contentQueryService.related(dramaId, limit));
+    }
+
     @GetMapping("/dramas/{dramaId}")
     public Result<DramaDetailResp> drama(@PathVariable long dramaId) {
         DramaDetailResp detail = contentQueryService.getDrama(dramaId);

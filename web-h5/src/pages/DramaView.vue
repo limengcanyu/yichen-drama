@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getDrama } from '../api/content'
+import { getDrama, getRelatedDramas } from '../api/content'
 import { toggleFavorite } from '../api/favorite'
 import { ApiError } from '../api/http'
-import type { DramaDetail, Episode } from '../api/types'
+import type { DramaBrief, DramaDetail, Episode } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import { useFavoriteToggle } from '../composables/useFavoriteToggle'
 import PosterCover from '../components/PosterCover.vue'
@@ -15,6 +15,7 @@ const route = useRoute()
 const auth = useAuthStore()
 
 const drama = ref<DramaDetail | null>(null)
+const related = ref<DramaBrief[]>([])
 const loading = ref(true)
 const error = ref('')
 
@@ -50,6 +51,15 @@ async function load() {
   }
 }
 
+/** 猜你喜欢是附属区块：失败了就整块不出现，不能把详情页拖成错误页 */
+async function loadRelated() {
+  try {
+    related.value = await getRelatedDramas(dramaId.value)
+  } catch {
+    related.value = []
+  }
+}
+
 function play(episode: Episode) {
   if (!episode.free && !auth.loggedIn) {
     void router.push({ path: '/login', query: { redirect: route.fullPath } })
@@ -70,12 +80,31 @@ function startWatching() {
   }
 }
 
+function openRelated(id: number) {
+  if (id === dramaId.value) return
+  void router.push(`/drama/${id}`)
+  window.scrollTo({ top: 0 })
+}
+
 function back() {
   if (window.history.length > 1) router.back()
   else void router.push('/')
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  void loadRelated()
+})
+
+// 从「猜你喜欢」进另一部剧时路由变了但组件被复用，必须重拉，否则停在上一部的内容上
+watch(
+  () => props.dramaId,
+  () => {
+    related.value = []
+    void load()
+    void loadRelated()
+  }
+)
 </script>
 
 <template>
@@ -135,6 +164,23 @@ onMounted(load)
           </button>
         </div>
         <p v-else class="state">还没有可播的集</p>
+      </section>
+
+      <section v-if="related.length" class="related">
+        <div class="section-head">
+          <h2>猜你喜欢</h2>
+          <span class="tip">同类型的高热剧</span>
+        </div>
+        <div class="rel-row">
+          <article v-for="d in related" :key="d.id" class="rel-card" @click="openRelated(d.id)">
+            <div class="rel-cover">
+              <PosterCover :drama-id="d.id" :title="d.title" :cover-url="d.coverUrl" ratio="3:4" />
+              <span class="rel-badge">{{ d.totalEpisodes }} 集全</span>
+            </div>
+            <h3>{{ d.title }}</h3>
+            <p>{{ d.subtitle || '易宸短剧出品' }}</p>
+          </article>
+        </div>
       </section>
 
       <div class="cta">
@@ -348,6 +394,76 @@ onMounted(load)
   color: var(--gold);
 }
 
+
+.related {
+  position: relative;
+  z-index: 2;
+  padding: 0 16px 8px;
+}
+
+/* 横向滚动而不是两列网格：一屏露出 3 部多一点，暗示还有 */
+.rel-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 108px;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rel-row::-webkit-scrollbar {
+  display: none;
+}
+
+.rel-card {
+  min-width: 0;
+  cursor: pointer;
+}
+
+.rel-cover {
+  position: relative;
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  transition: transform 0.15s ease;
+}
+
+.rel-card:active .rel-cover {
+  transform: scale(0.97);
+}
+
+.rel-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.rel-card h3 {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.rel-card p {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .cta {
   position: fixed;

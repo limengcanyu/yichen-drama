@@ -221,6 +221,69 @@ class ContentQueryIntegrationTest {
         assertThat(one.get("sections").get(0).get("total").asLong()).isEqualTo(2);
     }
 
+    @Test
+    @DisplayName("猜你喜欢：同分类优先，其余按排序分补足，排除自身与草稿")
+    void related_shouldPreferSameCategoryThenHot() throws Exception {
+        jdbc.update("""
+                INSERT INTO drama (id, title, slug, subtitle, category_id, total_episodes, heat, hot_score, status, published_at)
+                VALUES (7004, '都市爆款', 'it-d', '异类高热', 2, 1, 100, 900, 1, '2026-12-02 10:00:00'),
+                       (7005, '同类冷门', 'it-e', '同类低热', 1, 1, 10, 1, 1, '2026-12-03 10:00:00'),
+                       (7006, '都市普通', 'it-f', '异类中热', 2, 1, 50, 500, 1, '2026-12-04 10:00:00')
+                """);
+
+        JsonNode data = okData("/api/v1/content/dramas/" + DRAMA_ONLINE_A + "/related?limit=4");
+
+        assertThat(data).hasSize(4);
+        // 7001 属「逆袭」：同类的 7002/7005（hot_score 50、1）排在异类 7004（900）之前
+        assertThat(data.get(0).get("id").asLong()).isEqualTo(DRAMA_ONLINE_B);
+        assertThat(data.get(1).get("id").asLong()).isEqualTo(7005L);
+        // 同类用完后按 hot_score 降序补异类
+        assertThat(data.get(2).get("id").asLong()).isEqualTo(7004L);
+        assertThat(data.get(3).get("id").asLong()).isEqualTo(7006L);
+        // 自身与草稿都不出现
+        assertThat(data.findValuesAsText("id")).doesNotContain(
+                String.valueOf(DRAMA_ONLINE_A), String.valueOf(DRAMA_DRAFT));
+    }
+
+    @Test
+    @DisplayName("猜你喜欢 limit 超上限夹到 12")
+    void related_shouldClampLimit() throws Exception {
+        for (int i = 0; i < 13; i++) {
+            jdbc.update("""
+                    INSERT INTO drama (id, title, slug, category_id, total_episodes, heat, hot_score, status)
+                    VALUES (?, ?, ?, 1, 1, 0, ?, 1)
+                    """, 7100 + i, "补位" + i, "it-x" + i, 1000 + i);
+        }
+
+        JsonNode data = okData("/api/v1/content/dramas/" + DRAMA_ONLINE_A + "/related?limit=99");
+
+        assertThat(data).hasSize(ContentQueryService.MAX_RELATED_LIMIT);
+        // 上限内仍是同分类、按 hot_score 降序：热 1012 的排第一
+        assertThat(data.get(0).get("id").asLong()).isEqualTo(7112L);
+        assertThat(okData("/api/v1/content/dramas/" + DRAMA_ONLINE_A + "/related?limit=1")).hasSize(1);
+        // 0 与负数回落默认值，而不是返回空
+        assertThat(okData("/api/v1/content/dramas/" + DRAMA_ONLINE_A + "/related?limit=0"))
+                .hasSize(ContentQueryService.DEFAULT_RELATED_LIMIT);
+    }
+
+    @Test
+    @DisplayName("猜你喜欢：剧不存在或未上线都返回空数组，不抛 404")
+    void related_shouldReturnEmptyForMissingOrDraft() throws Exception {
+        JsonNode missing = okData("/api/v1/content/dramas/999999/related");
+        assertThat(missing.isArray()).isTrue();
+        assertThat(missing).isEmpty();
+
+        assertThat(okData("/api/v1/content/dramas/" + DRAMA_DRAFT + "/related")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("猜你喜欢：库里只有自己一部上线时返回空数组")
+    void related_shouldReturnEmptyWhenAlone() throws Exception {
+        jdbc.update("DELETE FROM drama WHERE id <> ?", DRAMA_ONLINE_A);
+
+        assertThat(okData("/api/v1/content/dramas/" + DRAMA_ONLINE_A + "/related")).isEmpty();
+    }
+
     private JsonNode okData(String url) throws Exception {
         ResponseEntity<String> resp = http.getForEntity(url, String.class);
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);

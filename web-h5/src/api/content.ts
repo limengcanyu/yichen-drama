@@ -51,3 +51,10 @@ export function getTheater(perCategory = 6): Promise<TheaterResult> {
   query.set('perCategory', String(perCategory))
   return request<TheaterResult>(`/api/v1/content/theater?${query.toString()}`)
 }
+
+/** 详情页「猜你喜欢」：同分类优先，后端夹到 1–12；剧不存在时回空数组 */
+export function getRelatedDramas(dramaId: number, limit = 6): Promise<DramaBrief[]> {
+  const query = new URLSearchParams()
+  query.set('limit', String(limit))
+  return request<DramaBrief[]>(`/api/v1/content/dramas/${dramaId}/related?${query.toString()}`)
+}

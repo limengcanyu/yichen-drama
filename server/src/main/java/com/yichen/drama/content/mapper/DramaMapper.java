@@ -38,4 +38,20 @@ public interface DramaMapper extends BaseMapper<DramaEntity> {
             ORDER BY t.category_id, t.rn
             """)
     List<TheaterDramaRow> selectTheaterRows(@Param("perCategory") int perCategory);
+
+    /**
+     * 相关推荐：同分类优先，其余按排序分补足。
+     * (category_id <=> #{categoryId}) 是 NULL 安全等值——当前剧没有分类时整列退化为 0，
+     * 排序自动回到纯热度，不用写两段 UNION。
+     * 索引只能覆盖 status 过滤，排序会 filesort；千级表、每次 6 行可接受（见 P9-01 D-02）。
+     */
+    @Select("""
+            SELECT id, title, slug, subtitle, cover_key, total_episodes, heat
+            FROM drama
+            WHERE status = 1 AND id <> #{id}
+            ORDER BY (category_id <=> #{categoryId}) DESC, hot_score DESC, id DESC
+            LIMIT #{limit}
+            """)
+    List<DramaEntity> selectRelated(@Param("id") long id, @Param("categoryId") Long categoryId,
+                                    @Param("limit") int limit);
 }

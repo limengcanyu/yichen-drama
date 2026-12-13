@@ -6,7 +6,8 @@ import DramaView from './DramaView.vue'
 import type { DramaDetail } from '../api/types'
 
 vi.mock('../api/content', () => ({
-  getDrama: vi.fn()
+  getDrama: vi.fn(),
+  getRelatedDramas: vi.fn()
 }))
 
 vi.mock('../api/favorite', () => ({
@@ -63,6 +64,7 @@ function flush() {
 describe('DramaView 选集跳转', () => {
   beforeEach(() => {
     vi.mocked(contentApi.getDrama).mockResolvedValue(detail)
+    vi.mocked(contentApi.getRelatedDramas).mockResolvedValue([])
   })
 
   it('已登录点付费集，直接进播放页（解锁在播放页里做）', async () => {
@@ -91,5 +93,44 @@ describe('DramaView 选集跳转', () => {
     await flush()
 
     expect(router.currentRoute.value.fullPath).toBe('/play/9301/1')
+  })
+})
+
+describe('DramaView 猜你喜欢', () => {
+  const relatedSample = [
+    { id: 9304, title: '闪婚老公是首富', slug: 'demo-9304', subtitle: '一纸婚约藏了三年', totalEpisodes: 2, heat: 1500 }
+  ]
+
+  beforeEach(() => {
+    vi.mocked(contentApi.getDrama).mockResolvedValue(detail)
+  })
+
+  it('拉到推荐就渲染区块，点卡片进那一部的详情', async () => {
+    vi.mocked(contentApi.getRelatedDramas).mockResolvedValue(relatedSample)
+    const { wrapper, router } = await mountDetail(false)
+
+    const cards = wrapper.findAll('.rel-card')
+    expect(cards).toHaveLength(1)
+    expect(cards[0]!.text()).toContain('闪婚老公是首富')
+    expect(contentApi.getRelatedDramas).toHaveBeenCalledWith(9301)
+
+    await cards[0]!.trigger('click')
+    await flush()
+    expect(router.currentRoute.value.path).toBe('/drama/9304')
+  })
+
+  it('没有推荐（空数组）时整块不出现', async () => {
+    vi.mocked(contentApi.getRelatedDramas).mockResolvedValue([])
+    const { wrapper } = await mountDetail(false)
+
+    expect(wrapper.find('.related').exists()).toBe(false)
+  })
+
+  it('推荐接口失败只隐藏区块，详情页照常可用', async () => {
+    vi.mocked(contentApi.getRelatedDramas).mockRejectedValue(new Error('boom'))
+    const { wrapper } = await mountDetail(false)
+
+    expect(wrapper.find('.related').exists()).toBe(false)
+    expect(wrapper.findAll('.ep')).toHaveLength(2)
   })
 })
