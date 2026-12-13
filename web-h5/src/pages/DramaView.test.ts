@@ -148,6 +148,74 @@ describe('DramaView 选集进度标记', () => {
   })
 })
 
+describe('DramaView 续播按钮', () => {
+  beforeEach(() => {
+    vi.mocked(contentApi.getDrama).mockResolvedValue(detail)
+    vi.mocked(contentApi.getRelatedDramas).mockResolvedValue([])
+  })
+
+  it('第 2 集没看完：按钮写「继续观看 · 第 2 集」，点了直接进第 2 集', async () => {
+    vi.mocked(playbackApi.fetchDramaProgress).mockResolvedValue({
+      dramaId: 9301,
+      episodeNo: 2,
+      positionSec: 12,
+      percent: 40,
+      finished: false
+    })
+    const { wrapper, router } = await mountDetail(true)
+
+    const cta = wrapper.find('.start')
+    expect(cta.text()).toContain('继续观看 · 第 2 集')
+
+    await cta.trigger('click')
+    await flush()
+    expect(router.currentRoute.value.fullPath).toBe('/play/9301/2')
+  })
+
+  it('第 1 集看完了：按钮指向下一集，不是重看第 1 集', async () => {
+    vi.mocked(playbackApi.fetchDramaProgress).mockResolvedValue({
+      dramaId: 9301,
+      episodeNo: 1,
+      positionSec: 30,
+      percent: 100,
+      finished: true
+    })
+    const { wrapper, router } = await mountDetail(true)
+
+    const cta = wrapper.find('.start')
+    expect(cta.text()).toContain('第 2 集')
+
+    await cta.trigger('click')
+    await flush()
+    expect(router.currentRoute.value.fullPath).toBe('/play/9301/2')
+  })
+
+  it('最后一集也看完了：没有下一集，按钮回到「立即观看」并从第 1 集开始', async () => {
+    vi.mocked(playbackApi.fetchDramaProgress).mockResolvedValue({
+      dramaId: 9301,
+      episodeNo: 2,
+      positionSec: 30,
+      percent: 100,
+      finished: true
+    })
+    const { wrapper, router } = await mountDetail(true)
+
+    const cta = wrapper.find('.start')
+    expect(cta.text()).toContain('立即观看')
+
+    await cta.trigger('click')
+    await flush()
+    expect(router.currentRoute.value.fullPath).toBe('/play/9301/1')
+  })
+
+  it('没有进度记录：按钮就是「立即观看」', async () => {
+    vi.mocked(playbackApi.fetchDramaProgress).mockResolvedValue(null)
+    const { wrapper } = await mountDetail(true)
+
+    expect(wrapper.find('.start').text()).toContain('立即观看')
+  })
+})
+
 describe('DramaView 猜你喜欢', () => {
   const relatedSample = [
     { id: 9304, title: '闪婚老公是首富', slug: 'demo-9304', subtitle: '一纸婚约藏了三年', totalEpisodes: 2, heat: 1500 }

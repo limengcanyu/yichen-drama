@@ -37,6 +37,21 @@ function isResume(e: Episode) {
   return resumeNo.value === e.no
 }
 
+/** 续播点：没看完就是那一集，看完了接着看下一集，最后一集看完了就没有续播点 */
+const resumeTarget = computed(() => {
+  const p = progress.value
+  if (!p) return null
+  if (!p.finished) return p.episodeNo
+  const list = drama.value?.episodes ?? []
+  const i = list.findIndex((e) => e.no === p.episodeNo)
+  if (i < 0 || i >= list.length - 1) return null
+  return list[i + 1].no
+})
+
+const ctaText = computed(() =>
+  resumeTarget.value ? `继续观看 · 第 ${resumeTarget.value} 集` : '立即观看'
+)
+
 const {
   favorited,
   pending: favoritePending,
@@ -87,11 +102,11 @@ function onFavorite() {
 }
 
 function startWatching() {
-  if (firstEpisode.value) {
-    play(firstEpisode.value)
-  } else if (drama.value?.episodes.length) {
-    play(drama.value.episodes[0])
-  }
+  const target = resumeTarget.value
+    ? drama.value?.episodes.find((e) => e.no === resumeTarget.value)
+    : null
+  const episode = target ?? firstEpisode.value ?? drama.value?.episodes[0]
+  if (episode) play(episode)
 }
 
 function openRelated(id: number) {
@@ -244,7 +259,7 @@ watch(
           </button>
           <button class="btn btn-primary start" @click="startWatching">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
-            立即观看
+            {{ ctaText }}
           </button>
         </div>
       </div>
@@ -568,6 +583,7 @@ watch(
   flex: 1;
   height: 48px;
   font-size: 16px;
+  white-space: nowrap;
 }
 
 .start svg {
