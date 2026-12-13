@@ -834,6 +834,8 @@ P11-02 把 spec 落进了仓库，但看它只有两条路：硬读 JSON，或�
 
 只浏览、不试调用（`supportedSubmitMethods: []`）：静态页没有后端，点了 Execute 只会得到跨域错误，比不给按钮更误导；要看真实响应，本地起后端开 `/swagger-ui.html`。Swagger 自带的黑色 topbar 被换成本站的黑金导航。
 
-实测：18 个中文分组全部渲染、文档标题与版本正确、侧边栏跳转正常、`openapi.json` 与 bundle 均 200。
+实测：18 个中文分组全部渲染、文档标题与版本正确、侧边栏跳转正常、`openapi.json` 与 bundle 均 200；GitHub Pages 上同样渲染正常。
+
+另加了一层兜底：bundle 有 1.4MB，弱网下可能加载失败，页面原本会一片空白。现在检测到 `SwaggerUIBundle` 未定义就渲染一段说明，直接给出 `openapi.json`（机器可读）与 05 接口规范（人读）的入口。
 
 顺带修了文档站的数字漂移：封面与首页还写着「49 份组件设计稿」「403 条后端测试」「17 张表」，实际是 64 份 / 443 条 / 18 张——这些数字写死在 `_coverpage.md`、`_sidebar.md`、`README.md` 三处，最容易忘。
