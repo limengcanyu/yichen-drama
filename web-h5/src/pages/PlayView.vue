@@ -180,6 +180,30 @@ async function open(no: number, startAt?: number) {
   }
 }
 
+/** 本剧第一个付费集：它是真正的转化点，只有它配说「免费已看完」 */
+const firstPaidNo = computed(() => {
+  const list = drama.value?.episodes ?? []
+  const first = list.find((e) => !e.free)
+  return first ? first.no : null
+})
+
+/** 解锁卡片顶部：让从首页/推荐进来的人先知道「这是哪一部、看到第几集」 */
+const lockedKicker = computed(() => {
+  const where = `第 ${currentNo.value} 集 / 共 ${totalEpisodes.value} 集`
+  return drama.value?.title ? `${drama.value.title} · ${where}` : where
+})
+
+const lockedTip = computed(() =>
+  firstPaidNo.value !== null && firstPaidNo.value === currentNo.value
+    ? `前 ${currentNo.value - 1} 集免费已看完 · 解锁后永久可看`
+    : '解锁后永久可看'
+)
+
+/** 还没点确认就能看出钱不够，省一次无效点击 */
+const shortOfBalance = computed(
+  () => unlock.balance.value !== null && unlock.balance.value < coinPrice.value
+)
+
 function mapError(e: unknown) {
   if (e instanceof ApiError) {
     if (e.httpStatus === 401) {
@@ -629,9 +653,12 @@ onBeforeUnmount(() => {
             <path d="M12 8.2v7.6M9.4 10.4h3.4a1.8 1.8 0 0 1 0 3.6H9.4" />
           </svg>
         </div>
+        <p class="glass-kicker">{{ lockedKicker }}</p>
         <p class="glass-title">本集需 {{ coinPrice }} 金币解锁</p>
-        <p class="glass-tip">
-          解锁后永久可看 · 余额 {{ unlock.balance.value ?? '—' }} 金币
+        <p class="glass-tip">{{ lockedTip }}</p>
+        <p class="glass-balance">
+          余额 {{ unlock.balance.value ?? '—' }} 金币
+          <button v-if="shortOfBalance" class="balance-link" @click="goWallet">去充值</button>
         </p>
         <div class="glass-actions">
           <button class="btn btn-primary" :disabled="unlock.pending.value" @click="unlock.ask(coinPrice)">
@@ -1005,6 +1032,33 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: var(--muted);
   line-height: 1.6;
+}
+
+/* 锁集卡片顶部那行「剧名 · 第 N 集 / 共 M 集」 */
+.glass-kicker {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glass-balance {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.balance-link {
+  padding: 2px 0;
+  color: var(--gold);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .glass-actions {

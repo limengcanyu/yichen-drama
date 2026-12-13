@@ -34,6 +34,8 @@ vi.mock('../api/favorite', () => ({ toggleFavorite: vi.fn() }))
 
 const contentApi = await import('../api/content')
 const playApi = await import('../api/play')
+const walletApi = await import('../api/wallet')
+const { useAuthStore } = await import('../stores/auth')
 
 const Blank = { template: '<div />' }
 
@@ -59,15 +61,21 @@ function flush() {
 }
 
 /** 打开某一集并等挂载链路走完（getDrama → 播放信息 → hls 挂载） */
-async function mountPlayer(episodeNo: string) {
+async function mountPlayer(episodeNo: string, loggedIn = false) {
   const pinia = createPinia()
   setActivePinia(pinia)
+  const auth = useAuthStore()
+  if (loggedIn) {
+    auth.accessToken = 'token'
+    auth.user = { id: 1, nickname: '观众', phone: '13900001111' }
+  }
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/drama/:dramaId', component: Blank },
       { path: '/play/:dramaId/:episodeNo', component: PlayView },
-      { path: '/login', component: Blank }
+      { path: '/login', component: Blank },
+      { path: '/wallet', component: Blank }
     ]
   })
   await router.push(`/play/9301/${episodeNo}`)
@@ -145,5 +153,56 @@ describe('PlayView 播完推荐', () => {
     expect(wrapper.text()).toContain('全剧终')
     expect(wrapper.findAll('.fin-card')).toHaveLength(0)
     expect(wrapper.text()).toContain('回详情看看')
+  })
+})
+describe('PlayView 锁集转化卡片', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.mocked(contentApi.getDrama).mockResolvedValue(detail)
+    vi.mocked(contentApi.getRelatedDramas).mockResolvedValue(relatedSample)
+    vi.mocked(playApi.fetchPlayInfo).mockResolvedValue({
+      masterUrl: '',
+      profiles: [],
+      locked: true,
+      coinPrice: 30,
+      resumeAt: 0
+    } as never)
+    vi.mocked(walletApi.fetchAccount).mockResolvedValue({ balance: 100, totalEarned: 100, totalSpent: 0 })
+  })
+
+  it('锁集卡片顶部写清「哪一部、第几集、共几集」', async () => {
+    const { wrapper } = await mountPlayer('2')
+    expect(wrapper.find('.glass-kicker').text()).toBe('隐婚总裁请签字 · 第 2 集 / 共 3 集')
+  })
+
+  it('第一个付费集：副文案说「前 1 集免费已看完」', async () => {
+    const { wrapper } = await mountPlayer('2')
+    expect(wrapper.find('.glass-tip').text()).toContain('前 1 集免费已看完')
+    expect(wrapper.find('.glass-tip').text()).toContain('解锁后永久可看')
+  })
+
+  it('不是第一个付费集：不说「免费已看完」', async () => {
+    const { wrapper } = await mountPlayer('3')
+    expect(wrapper.find('.glass-tip').text()).not.toContain('免费已看完')
+    expect(wrapper.find('.glass-tip').text()).toBe('解锁后永久可看')
+  })
+
+  it('余额不足时直接给「去充值」，点了进钱包', async () => {
+    vi.mocked(walletApi.fetchAccount).mockResolvedValue({ balance: 10, totalEarned: 10, totalSpent: 0 })
+    const { wrapper, router } = await mountPlayer('2', true)
+    await flush()
+
+    const link = wrapper.find('.balance-link')
+    expect(link.exists()).toBe(true)
+    await link.trigger('click')
+    await flush()
+    expect(router.currentRoute.value.path).toBe('/wallet')
+  })
+
+  it('余额够时不显示「去充值」', async () => {
+    const { wrapper } = await mountPlayer('2', true)
+    await flush()
+    expect(wrapper.find('.balance-link').exists()).toBe(false)
+    expect(wrapper.find('.glass-balance').text()).toContain('余额 100 金币')
   })
 })
