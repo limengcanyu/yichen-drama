@@ -11,3 +11,4 @@
 来源均为 npm 包 `docsify@4.13.1`（`lib/` 与 `lib/themes/`、`lib/plugins/`）。升级时替换同名文件并更新本表版本号即可，不需要构建步骤。
 
 配色覆盖写在 `docs/index.html` 的 `<style>` 里：主色 `#c99a4b`（与观众端 H5 同一套黑金），封面用 `!important` 压掉 docsify 随机生成的渐变背景。
+另外 `docs/.nojekyll`（空文件）是必需项，不是遗留垃圾：GitHub Pages 默认启用 Jekyll，会把 `_` 开头的文件排除在发布之外，`_sidebar.md` 与 `_coverpage.md` 正好中招。这个文件让 Pages 直接静态托管 `docs/` 全部文件，删了侧边栏和封面就会 404。

@@ -542,4 +542,8 @@ README 补了「演示素材说明」：6 部剧的剧名、简介、封面与�
 
 发布走 GitHub Pages 的 `/docs` 分支目录，不额外加 workflow。MIT 许可的第三方资源在 `docs/assets/README.md` 里列了版本与来源。
 
+上线后又踩了两个只有在 Pages 上才会遇到的坑：Pages 默认让 Jekyll 处理站点，以 `_` 开头的文件会被整批忽略，`_sidebar.md`、`_coverpage.md` 直接 404，补一个空的 `docs/.nojekyll` 关掉 Jekyll 才正常；站点发布在二级路径 `/yichen-drama/` 下，docsify 会把子目录页面（`design/`、`adr/`、`audit/`）里的相对链接按站点根解析，`./P1-01-xxx.md` 与 `../adr/xxx.md` 都跳不过去，最终在 `docs/index.html` 里加了个 `doneEach` 钩子，按当前 route 还原目录前缀，Markdown 里仍写普通相对路径，GitHub 网页上点也一样能用。
+
+Pages 首次设置时容易漏：Source 选「Deploy from a branch」之后还要在 Branch 里选 `main` + `/docs` 再点 Save，只选 Source 站点不会启用。
+
 门面也一起补齐：README 顶部加了 release 徽章、文档章节直接给在线地址；仓库 About 的描述与 topics 填上（`short-drama`、`spring-boot`、`hls` 之类），否则 GitHub 搜「短剧」「spring boot 视频」根本搜不到；v1.0.0 的 Release 正文与 tag 对齐，顺手改正了三处过期数字——演示内容是 6 部剧 12 集可播（不是 10 集）、CI 是四个 job（不是三个）、编号文档是 15 份（不是 14）。
