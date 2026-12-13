@@ -2681,6 +2681,18 @@
             "format": "double",
             "type": "number"
           },
+          "firstPayRate": {
+            "format": "double",
+            "type": "number"
+          },
+          "firstPayers": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newUsers": {
+            "format": "int64",
+            "type": "integer"
+          },
           "payRate": {
             "format": "double",
             "type": "number"
@@ -2694,6 +2706,10 @@
             "type": "integer"
           },
           "users": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "windowDays": {
             "format": "int64",
             "type": "integer"
           }
@@ -4577,6 +4593,17 @@
     "/api/v1/admin/users/segments": {
       "get": {
         "operationId": "segments",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

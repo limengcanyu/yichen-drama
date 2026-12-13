@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatUnlocks, formatYuan } from '../segments'
+import { formatUnlocks, formatYuan, windowLabel } from '../segments'
 
 describe('formatYuan', () => {
   it('分转元保留两位', () => {
@@ -31,5 +31,18 @@ describe('formatUnlocks', () => {
   it('负数与非法值归零', () => {
     expect(formatUnlocks(-1)).toBe('0')
     expect(formatUnlocks(Number.NaN)).toBe('0')
+  })
+})
+
+describe('windowLabel', () => {
+  it('0 是全站累计，正数是近 N 天', () => {
+    expect(windowLabel(0)).toBe('全站累计')
+    expect(windowLabel(7)).toBe('近 7 天')
+    expect(windowLabel(30)).toBe('近 30 天')
+  })
+
+  it('负数与非法值不崩，回落成累计文案', () => {
+    expect(windowLabel(-1)).toBe('全站累计')
+    expect(windowLabel(Number.NaN)).toBe('全站累计')
   })
 })

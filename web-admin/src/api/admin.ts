@@ -183,8 +183,9 @@ export function fetchDramaFunnel(id: number, days: number) {
   return request<FunnelData>({ url: `/api/v1/admin/dramas/${id}/funnel`, params: { days } })
 }
 
-export function fetchSegments() {
-  return request<SegmentsData>({ url: '/api/v1/admin/users/segments' })
+/** 用户分群：days 不传或 0 = 全站累计，1–365 = 近 N 天（P12-01）。 */
+export function fetchSegments(days = 0) {
+  return request<SegmentsData>({ url: '/api/v1/admin/users/segments', params: { days } })
 }
 
 export function listAuditLogs(query: AuditQuery) {

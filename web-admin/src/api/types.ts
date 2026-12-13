@@ -302,6 +302,8 @@ export interface FunnelData {
 }
 
 export interface SegmentSummary {
+  /** 0 = 全站累计；1–365 = 近 N 天 */
+  windowDays: number
   users: number
   payers: number
   payRate: number
@@ -309,6 +311,9 @@ export interface SegmentSummary {
   arpuCents: number
   arppuCents: number
   avgUnlocks: number
+  newUsers: number
+  firstPayers: number
+  firstPayRate: number
 }
 
 export interface SegmentTier {

@@ -74,10 +74,10 @@ public class AdminInsightController {
         return Result.ok(funnelService.load(id, days));
     }
 
-    /** 用户分群：全站累计口径，见 P10-03。只读，登录后台即可。 */
+    /** 用户分群：days 缺省 0 = 全站累计，1–365 = 近 N 天，见 P10-03 / P12-01。只读，登录后台即可。 */
     @GetMapping("/users/segments")
-    public Result<SegmentsResp> segments() {
-        return Result.ok(segmentService.load());
+    public Result<SegmentsResp> segments(@RequestParam(required = false) Integer days) {
+        return Result.ok(segmentService.load(days));
     }
 
     /** 分区状态：只读，不触发 DDL，运营也能看。 */

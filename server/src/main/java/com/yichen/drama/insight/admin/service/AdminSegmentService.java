@@ -1,5 +1,7 @@
 package com.yichen.drama.insight.admin.service;
 
+import com.yichen.drama.common.error.BizException;
+import com.yichen.drama.common.error.ErrorCode;
 import com.yichen.drama.insight.admin.api.SegmentBehavior;
 import com.yichen.drama.insight.admin.api.SegmentSummary;
 import com.yichen.drama.insight.admin.api.SegmentTier;
@@ -10,20 +12,30 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 用户分群（P10-03）。SQL 只返回有人的桶，这里按固定顺序补齐 5 段，
+ * 用户分群（P10-03），P12-01 起带时间维度。
+ *
+ * <p>两种口径：days = 0（缺省）走全站累计，保持老行为；days = 1–365 走窗口口径，
+ * 只统计窗口内的注册、播放、解锁、支付。SQL 只返回有人的桶，这里按固定顺序补齐 5 段，
  * 保证前端不用判断「这一段今天没有人」的情况。
  *
- * 占比与均值都在这里做二次舍入：SQL 给的是整数人数与分，舍入只发生一次，
+ * <p>占比与均值都在这里做二次舍入：SQL 给的是整数人数与分，舍入只发生一次，
  * 避免前后端各舍一次导致「加起来是 99.9%」的观感问题（文档里已写明不做强制对齐到 100%）。
  */
 @Service
 public class AdminSegmentService {
+
+    private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
+    /** 上限 365 天：分群是聚合查询，再长的窗口实时扫库不划算，真要看得做汇总表。 */
+    private static final int MAX_DAYS = 365;
 
     private static final List<Meta> TIERS = List.of(
             new Meta("free", "未付费"),
@@ -45,15 +57,41 @@ public class AdminSegmentService {
         this.segmentMapper = segmentMapper;
     }
 
-    public SegmentsResp load() {
-        Map<String, BucketRow> tierRows = index(segmentMapper.tiers());
-        Map<String, BucketRow> behaviorRows = index(segmentMapper.behaviors());
+    public SegmentsResp load(Integer days) {
+        int span = days == null ? 0 : days;
+        if (span < 0 || span > MAX_DAYS) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "days 需在 0–365 之间");
+        }
+        if (span == 0) {
+            return build(0, segmentMapper.tiers(), segmentMapper.behaviors(), null, null);
+        }
+
+        LocalDate today = LocalDate.now(ZONE);
+        LocalDateTime from = today.minusDays(span - 1L).atStartOfDay();
+        LocalDateTime to = today.plusDays(1).atStartOfDay();
+        return build(span,
+                segmentMapper.windowTiers(from, to),
+                segmentMapper.windowBehaviors(from, to),
+                segmentMapper.newUsers(from, to),
+                segmentMapper.firstPayers(from, to));
+    }
+
+    /**
+     * @param newUsersOverride     窗口内注册数；累计口径传 null，按 D-08 取全量 users
+     * @param firstPayersOverride  窗口内首次付费人数；累计口径传 null，按 D-08 取 payers
+     */
+    private SegmentsResp build(int windowDays, List<BucketRow> tierRowList, List<BucketRow> behaviorRowList,
+                               Long newUsersOverride, Long firstPayersOverride) {
+        Map<String, BucketRow> tierRows = index(tierRowList);
+        Map<String, BucketRow> behaviorRows = index(behaviorRowList);
 
         long totalUsers = tierRows.values().stream().mapToLong(row -> nz(row.getUsers())).sum();
         long totalCents = tierRows.values().stream().mapToLong(row -> nz(row.getCents())).sum();
         long totalUnlocks = tierRows.values().stream().mapToLong(row -> nz(row.getUnlocks())).sum();
         long freeUsers = nz(pick(tierRows, "free").getUsers());
         long payers = Math.max(0L, totalUsers - freeUsers);
+        long newUsers = newUsersOverride == null ? totalUsers : Math.max(0L, newUsersOverride);
+        long firstPayers = firstPayersOverride == null ? payers : Math.max(0L, firstPayersOverride);
 
         List<SegmentTier> tiers = new ArrayList<>(TIERS.size());
         for (Meta meta : TIERS) {
@@ -75,9 +113,9 @@ public class AdminSegmentService {
         }
 
         SegmentSummary summary = new SegmentSummary(
-                totalUsers, payers, ratio(payers, totalUsers), totalCents,
+                windowDays, totalUsers, payers, ratio(payers, totalUsers), totalCents,
                 divide(totalCents, totalUsers), divide(totalCents, payers),
-                average(totalUnlocks, totalUsers));
+                average(totalUnlocks, totalUsers), newUsers, firstPayers, ratio(firstPayers, payers));
 
         return new SegmentsResp(summary, tiers, behaviors);
     }

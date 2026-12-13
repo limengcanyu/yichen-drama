@@ -16,3 +16,8 @@ export function formatUnlocks(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0'
   return Number.isInteger(value) ? String(value) : value.toFixed(2)
 }
+
+/** 时间口径文案：0 表示全站累计（P12-01），其余为「近 N 天」。 */
+export function windowLabel(days: number): string {
+  return Number.isFinite(days) && days > 0 ? `近 ${days} 天` : '全站累计'
+}

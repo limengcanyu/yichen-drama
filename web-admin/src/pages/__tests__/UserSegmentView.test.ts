@@ -7,6 +7,16 @@ vi.mock('../../api/admin', () => ({
   fetchSegments: vi.fn(),
 }))
 
+const routerMock = vi.hoisted(() => ({
+  query: {} as Record<string, unknown>,
+  replace: vi.fn(),
+}))
+
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: routerMock.query }),
+  useRouter: () => ({ replace: routerMock.replace }),
+}))
+
 import { fetchSegments } from '../../api/admin'
 import UserSegmentView from '../UserSegmentView.vue'
 
@@ -14,6 +24,7 @@ const mocked = vi.mocked(fetchSegments)
 
 const data: SegmentsData = {
   summary: {
+    windowDays: 0,
     users: 310,
     payers: 48,
     payRate: 0.155,
@@ -21,6 +32,9 @@ const data: SegmentsData = {
     arpuCents: 406,
     arppuCents: 2625,
     avgUnlocks: 1.42,
+    newUsers: 310,
+    firstPayers: 48,
+    firstPayRate: 0.155,
   },
   tiers: [
     { key: 'free', label: '未付费', users: 262, share: 0.845, cents: 0, revenueShare: 0, avgUnlocks: 0.4 },
@@ -38,6 +52,24 @@ const data: SegmentsData = {
   ],
 }
 
+const windowData: SegmentsData = {
+  ...data,
+  summary: {
+    ...data.summary,
+    windowDays: 30,
+    users: 88,
+    payers: 19,
+    payRate: 0.216,
+    totalCents: 96000,
+    arpuCents: 1091,
+    arppuCents: 5053,
+    avgUnlocks: 0.72,
+    newUsers: 41,
+    firstPayers: 9,
+    firstPayRate: 0.22,
+  },
+}
+
 function mountView() {
   return mount(UserSegmentView, {
     global: { plugins: [ElementPlus] },
@@ -47,6 +79,8 @@ function mountView() {
 describe('UserSegmentView 用户分群', () => {
   beforeEach(() => {
     mocked.mockReset()
+    routerMock.replace.mockReset()
+    routerMock.query = {}
   })
 
   it('KPI 给出注册、付费、ARPPU、ARPU 与人均解锁', async () => {
@@ -93,7 +127,7 @@ describe('UserSegmentView 用户分群', () => {
   it('没有用户时给空态，不渲染空表', async () => {
     mocked.mockResolvedValue({
       ...data,
-      summary: { ...data.summary, users: 0, payers: 0 },
+      summary: { ...data.summary, users: 0, payers: 0, newUsers: 0, firstPayers: 0 },
       tiers: data.tiers.map((t) => ({ ...t, users: 0, cents: 0, share: 0, revenueShare: 0 })),
       behaviors: data.behaviors.map((b) => ({ ...b, users: 0, cents: 0, share: 0 })),
     })
@@ -111,5 +145,43 @@ describe('UserSegmentView 用户分群', () => {
 
     expect(wrapper.text()).toContain('加载失败')
     expect(wrapper.text()).toContain('重试')
+  })
+
+  it('默认全站累计：请求 days=0，副标题与档位表头都是累计口径', async () => {
+    mocked.mockResolvedValue(data)
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(mocked).toHaveBeenCalledWith(0)
+    expect(wrapper.text()).toContain('全站累计口径')
+    expect(wrapper.text()).toContain('累计充值档位')
+    expect(wrapper.text()).not.toContain('新增注册')
+  })
+
+  it('URL 里带 days=30 时按窗口口径请求并渲染新增指标', async () => {
+    routerMock.query = { days: '30' }
+    mocked.mockResolvedValue(windowData)
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(mocked).toHaveBeenCalledWith(30)
+    const text = wrapper.text()
+    expect(text).toContain('近 30 天内')
+    expect(text).toContain('窗口内充值档位')
+    expect(text).toContain('新增注册')
+    expect(text).toContain('占付费用户 22%')
+  })
+
+  it('切到近 90 天：写回 URL 并按 90 天重新请求', async () => {
+    routerMock.query = { days: '30' }
+    mocked.mockResolvedValue(windowData)
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.findAll('input[type="radio"]')[2].setValue(true)
+    await flushPromises()
+
+    expect(routerMock.replace).toHaveBeenCalledWith({ query: { days: '90' } })
+    expect(mocked).toHaveBeenLastCalledWith(90)
   })
 })
