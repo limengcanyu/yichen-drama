@@ -18,6 +18,9 @@ const tab = ref<'history' | 'favorites'>('history')
 const history = ref<HistoryItem[]>([])
 const loading = ref(true)
 const error = ref('')
+const histPage = ref(1)
+const histTotal = ref(0)
+const histMoreLoading = ref(false)
 
 const favorites = ref<FavoriteItem[]>([])
 const favTotal = ref(0)
@@ -45,11 +48,38 @@ async function load() {
   try {
     const page = await auth.withAuth((token) => fetchHistory(token, 1, 20))
     history.value = page.list
+    histPage.value = 1
+    histTotal.value = page.total
     void loadBalance()
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : '加载失败'
   } finally {
     loading.value = false
+  }
+}
+
+/** 翻页可能碰上期间新产生的记录导致错位，按集去重，同一条只留第一份 */
+async function loadMoreHistory() {
+  if (histMoreLoading.value) return
+  histMoreLoading.value = true
+  try {
+    const next = histPage.value + 1
+    const page = await auth.withAuth((token) => fetchHistory(token, next, 20))
+    const seen = new Set(history.value.map((item) => `${item.dramaId}-${item.episodeNo}`))
+    const merged = [...history.value]
+    for (const item of page.list) {
+      const key = `${item.dramaId}-${item.episodeNo}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      merged.push(item)
+    }
+    history.value = merged
+    histPage.value = next
+    histTotal.value = page.total
+  } catch {
+    // 翻页失败保留已加载的内容，按钮回到可点状态
+  } finally {
+    histMoreLoading.value = false
   }
 }
 
@@ -225,6 +255,15 @@ onMounted(load)
             <svg viewBox="0 0 24 24"><path d="M9 6v12l9-6z" fill="currentColor" /></svg>
           </span>
         </button>
+        <button
+          v-if="history.length < histTotal"
+          class="more"
+          :disabled="histMoreLoading"
+          @click="loadMoreHistory"
+        >
+          {{ histMoreLoading ? '加载中…' : '加载更多' }}
+        </button>
+        <p v-else class="end">已经到底啦</p>
       </div>
 
       <div v-else-if="tab === 'history'" class="empty">
@@ -547,6 +586,31 @@ onMounted(load)
 .item:active {
   transform: scale(0.99);
   background: var(--surface-2);
+}
+
+.more {
+  margin: 4px 0 2px;
+  padding: 12px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.more:active {
+  background: var(--surface-2);
+}
+
+.more:disabled {
+  color: var(--muted);
+}
+
+.end {
+  padding: 6px 0 2px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .thumb {
