@@ -14,6 +14,7 @@ import type {
   Category,
   DashboardData,
   DramaInsightData,
+  FunnelData,
   DramaBrief,
   DramaDetail,
   DramaForm,
@@ -175,6 +176,10 @@ export function fetchDashboard(days: number) {
 /** 单剧洞察：区间概览 + 每日趋势 + 分集到达率（P10-01） */
 export function fetchDramaInsight(id: number, days: number) {
   return request<DramaInsightData>({ url: `/api/v1/admin/dramas/${id}/insight`, params: { days } })
+}
+
+export function fetchDramaFunnel(id: number, days: number) {
+  return request<FunnelData>({ url: `/api/v1/admin/dramas/${id}/funnel`, params: { days } })
 }
 
 export function listAuditLogs(query: AuditQuery) {

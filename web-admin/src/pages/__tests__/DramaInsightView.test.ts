@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
-import type { DramaInsightData } from '../../api/types'
+import type { DramaInsightData, FunnelData } from '../../api/types'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 
@@ -12,12 +12,14 @@ vi.mock('vue-router', () => ({
 
 vi.mock('../../api/admin', () => ({
   fetchDramaInsight: vi.fn(),
+  fetchDramaFunnel: vi.fn(),
 }))
 
-import { fetchDramaInsight } from '../../api/admin'
+import { fetchDramaFunnel, fetchDramaInsight } from '../../api/admin'
 import DramaInsightView from '../DramaInsightView.vue'
 
 const mocked = vi.mocked(fetchDramaInsight)
+const funnelMock = vi.mocked(fetchDramaFunnel)
 
 const data: DramaInsightData = {
   drama: { id: 9301, title: '隐婚总裁请签字', status: 1, totalEpisodes: 3, freeEpisodes: 1 },
@@ -46,6 +48,20 @@ const data: DramaInsightData = {
   ],
 }
 
+const funnel: FunnelData = {
+  days: 7,
+  users: 100,
+  approximate: false,
+  steps: [
+    { key: 'detail_view', label: '进入详情页', users: 100, rate: 1, lost: 0 },
+    { key: 'play_start', label: '开始播放', users: 80, rate: 0.8, lost: 20 },
+    { key: 'paywall_show', label: '看到付费墙', users: 60, rate: 0.75, lost: 20 },
+    { key: 'unlock_click', label: '点击解锁', users: 40, rate: 0.667, lost: 20 },
+    { key: 'unlock_success', label: '解锁成功', users: 30, rate: 0.75, lost: 10 },
+    { key: 'recharge_paid', label: '充值付费', users: 6, rate: 0.2, lost: 24 },
+  ],
+}
+
 function mountView() {
   return mount(DramaInsightView, {
     global: {
@@ -58,6 +74,8 @@ function mountView() {
 describe('DramaInsightView 单剧洞察', () => {
   beforeEach(() => {
     mocked.mockReset()
+    funnelMock.mockReset()
+    funnelMock.mockResolvedValue(funnel)
   })
 
   it('渲染剧名与区间汇总指标', async () => {
@@ -124,6 +142,55 @@ describe('DramaInsightView 单剧洞察', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('近 7 天还没有播放记录')
+  })
+
+  it('漏斗六步按顺序渲染，人数与相对转化率齐全', async () => {
+    mocked.mockResolvedValue(data)
+    const wrapper = mountView()
+    await flushPromises()
+
+    const text = wrapper.text()
+    for (const step of funnel.steps) {
+      expect(text).toContain(step.label)
+    }
+    expect(text).toContain('100 人')
+    expect(text).toContain('6 人')
+    expect(text).toContain('80%')
+    expect(text).toContain('20%')
+    expect(text).toContain('-24')
+    expect(text).toContain('严格口径')
+  })
+
+  it('漏斗第一步为 0 时给空态而不是六条空条', async () => {
+    mocked.mockResolvedValue(data)
+    funnelMock.mockResolvedValue({
+      ...funnel,
+      users: 0,
+      steps: funnel.steps.map((step) => ({ ...step, users: 0, lost: 0 })),
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('还没有详情页曝光')
+  })
+
+  it('人数被截断时提示数字是下界', async () => {
+    mocked.mockResolvedValue(data)
+    funnelMock.mockResolvedValue({ ...funnel, approximate: true })
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('超过 5 万')
+  })
+
+  it('漏斗取数失败不影响上方播放数据', async () => {
+    mocked.mockResolvedValue(data)
+    funnelMock.mockRejectedValue(new Error('500'))
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('隐婚总裁请签字')
+    expect(wrapper.text()).toContain('还没有详情页曝光')
   })
 
   it('剧不存在时给可返回的空态', async () => {

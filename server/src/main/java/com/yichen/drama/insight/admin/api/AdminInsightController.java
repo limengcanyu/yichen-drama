@@ -6,6 +6,7 @@ import com.yichen.drama.common.api.Result;
 import com.yichen.drama.insight.admin.api.AdminPlayLogResp;
 import com.yichen.drama.insight.admin.service.AdminDashboardService;
 import com.yichen.drama.insight.admin.service.AdminDramaInsightService;
+import com.yichen.drama.insight.admin.service.AdminFunnelService;
 import com.yichen.drama.insight.admin.service.AdminInsightService;
 import com.yichen.drama.insight.admin.service.AdminPlayLogQueryService;
 import com.yichen.drama.media.playback.service.PlayLogPartitionService;
@@ -33,16 +34,19 @@ public class AdminInsightController {
     private final AdminInsightService insightService;
     private final AdminDashboardService dashboardService;
     private final AdminDramaInsightService dramaInsightService;
+    private final AdminFunnelService funnelService;
     private final AdminPlayLogQueryService playLogQueryService;
     private final PlayLogPartitionService partitionService;
 
     public AdminInsightController(AdminInsightService insightService, AdminDashboardService dashboardService,
                                   AdminDramaInsightService dramaInsightService,
+                                  AdminFunnelService funnelService,
                                   AdminPlayLogQueryService playLogQueryService,
                                   PlayLogPartitionService partitionService) {
         this.insightService = insightService;
         this.dashboardService = dashboardService;
         this.dramaInsightService = dramaInsightService;
+        this.funnelService = funnelService;
         this.playLogQueryService = playLogQueryService;
         this.partitionService = partitionService;
     }
@@ -57,6 +61,13 @@ public class AdminInsightController {
     public Result<DramaInsightResp> dramaInsight(@PathVariable long id,
                                                  @RequestParam(required = false) Integer days) {
         return Result.ok(dramaInsightService.load(id, days));
+    }
+
+    /** 单剧付费墙漏斗：严格交集口径，见 P10-02。 */
+    @GetMapping("/dramas/{id}/funnel")
+    public Result<FunnelResp> funnel(@PathVariable long id,
+                                     @RequestParam(required = false) Integer days) {
+        return Result.ok(funnelService.load(id, days));
     }
 
     /** 分区状态：只读，不触发 DDL，运营也能看。 */

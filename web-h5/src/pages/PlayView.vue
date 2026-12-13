@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getDrama, getRelatedDramas } from '../api/content'
 import { ApiError } from '../api/http'
+import { trackEvent } from '../api/events'
 import { fetchPlayInfo } from '../api/play'
 import { reportProgress } from '../api/playback'
 import { fetchAccount, unlockEpisode } from '../api/wallet'
@@ -144,6 +145,7 @@ async function open(no: number, startAt?: number) {
     if (info.locked) {
       state.value = 'locked'
       coinPrice.value = info.coinPrice
+      trackEvent('paywall_show', { dramaId: dramaId.value, episodeNo: no, page: 'play' })
       playing.value = false
       void loadBalance()
       return
@@ -242,6 +244,12 @@ async function loadBalance() {
   }
 }
 
+/** 点解锁：先埋点再弹确认框，点击行为本身不改变解锁逻辑 */
+function askUnlock() {
+  trackEvent('unlock_click', { dramaId: dramaId.value, episodeNo: currentNo.value, page: 'play' })
+  void unlock.ask(coinPrice.value)
+}
+
 /** 确认解锁 → 刷新余额 → 同一窗口直接开播 */
 async function confirmUnlock() {
   const ok = await unlock.confirm(dramaId.value, currentNo.value)
@@ -252,6 +260,7 @@ async function confirmUnlock() {
 }
 
 function goWallet() {
+  trackEvent('recharge_click', { dramaId: dramaId.value, episodeNo: currentNo.value, page: 'play' })
   unlock.cancel()
   void router.push('/wallet')
 }
@@ -677,7 +686,7 @@ onBeforeUnmount(() => {
           <button v-if="shortOfBalance" class="balance-link" @click="goWallet">去充值</button>
         </p>
         <div class="glass-actions">
-          <button class="btn btn-primary" :disabled="unlock.pending.value" @click="unlock.ask(coinPrice)">
+          <button class="btn btn-primary" :disabled="unlock.pending.value" @click="askUnlock">
             解锁本集 · {{ coinPrice }} 金币
           </button>
           <button v-if="nextNo !== null" class="btn btn-ghost" @click="goTo(nextNo)">下一集</button>

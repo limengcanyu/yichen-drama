@@ -286,6 +286,21 @@ export interface DramaInsightData {
   episodes: EpisodeInsight[]
 }
 
+export interface FunnelStep {
+  key: string
+  label: string
+  users: number
+  rate: number
+  lost: number
+}
+
+export interface FunnelData {
+  days: number
+  users: number
+  approximate: boolean
+  steps: FunnelStep[]
+}
+
 export interface AdminAuditLog {
   id: number
   adminId: number

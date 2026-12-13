@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { fetchDramaInsight } from '../api/admin'
-import type { DramaInsightData, EpisodeInsight } from '../api/types'
+import { fetchDramaFunnel, fetchDramaInsight } from '../api/admin'
+import type { DramaInsightData, EpisodeInsight, FunnelData } from '../api/types'
 import { axisLabels, linePoints, niceMax, percent } from '../utils/dashboard'
-import { barWidth, dropFromPrev, episodeBadge } from '../utils/dramaInsight'
+import { barWidth, dropFromPrev, episodeBadge, funnelWidth } from '../utils/dramaInsight'
 import { dramaStatus } from '../utils/status'
 
 const route = useRoute()
@@ -15,6 +15,7 @@ const days = ref(7)
 const loading = ref(false)
 const error = ref('')
 const data = ref<DramaInsightData | null>(null)
+const funnel = ref<FunnelData | null>(null)
 
 const CHART_WIDTH = 600
 const CHART_HEIGHT = 160
@@ -49,9 +50,19 @@ function dropOf(index: number) {
   return dropFromPrev(episodes.value[index], episodes.value[index - 1])
 }
 
+/** 漏斗是附加面板：单独降级，取不到不影响上面的播放数据 */
+async function loadFunnel() {
+  try {
+    funnel.value = await fetchDramaFunnel(dramaId, days.value)
+  } catch {
+    funnel.value = null
+  }
+}
+
 async function load() {
   loading.value = true
   error.value = ''
+  void loadFunnel()
   try {
     data.value = await fetchDramaInsight(dramaId, days.value)
   } catch {
@@ -203,6 +214,39 @@ onMounted(load)
 
       <div class="panel">
         <div class="panel-head">
+          <h3>付费墙转化</h3>
+          <span class="muted">
+            严格口径：每一步只算前几步都做过的人；充值按区间内已支付订单计
+          </span>
+        </div>
+        <el-alert
+          v-if="funnel?.approximate"
+          type="warning"
+          :closable="false"
+          show-icon
+          class="funnel-alert"
+          title="某一步用户超过 5 万，人数为下界"
+        />
+        <div v-if="!funnel || funnel.users === 0" class="empty-chart">
+          近 {{ days }} 天还没有详情页曝光，无法计算漏斗
+        </div>
+        <div v-else class="funnel">
+          <div v-for="(step, index) in funnel.steps" :key="step.key" class="funnel-row">
+            <span class="funnel-label">{{ step.label }}</span>
+            <div class="funnel-bar">
+              <i :style="{ width: funnelWidth(step.users, funnel.users) }" />
+            </div>
+            <span class="funnel-users">{{ step.users }} 人</span>
+            <span class="funnel-rate">{{ index === 0 ? '—' : percent(step.rate) }}</span>
+            <span class="funnel-lost">
+              {{ index === 0 || step.lost === 0 ? '' : `-${step.lost}` }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
           <h3>分集明细</h3>
           <span class="muted">完播率与平均进度按本集播放会话计算</span>
         </div>
@@ -236,6 +280,66 @@ onMounted(load)
 </template>
 
 <style scoped>
+.funnel-alert {
+  margin-bottom: 10px;
+}
+
+.funnel-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.funnel-label {
+  width: 92px;
+  flex: none;
+  font-size: 13px;
+  color: #4b5163;
+}
+
+.funnel-bar {
+  flex: 1;
+  height: 14px;
+  background: #f2f4f8;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.funnel-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #6d8dff, #3f5fe0);
+  border-radius: 7px;
+  transition: width 0.25s ease;
+}
+
+.funnel-users {
+  width: 68px;
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.funnel-rate {
+  width: 56px;
+  flex: none;
+  font-size: 12px;
+  color: #8a8f99;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.funnel-lost {
+  width: 52px;
+  flex: none;
+  font-size: 12px;
+  color: #e05252;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .page {
   padding: 20px 24px;
 }

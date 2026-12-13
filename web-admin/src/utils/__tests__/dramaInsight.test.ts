@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EpisodeInsight } from '../../api/types'
-import { barWidth, DROP_ALERT, dropFromPrev, episodeBadge } from '../dramaInsight'
+import { barWidth, DROP_ALERT, dropFromPrev, episodeBadge, funnelWidth } from '../dramaInsight'
 
 function ep(no: number, reachRate: number, extra: Partial<EpisodeInsight> = {}): EpisodeInsight {
   return {
@@ -48,5 +48,23 @@ describe('dramaInsight 展示换算', () => {
   it('免费集与付费集的标签', () => {
     expect(episodeBadge(ep(1, 1))).toEqual({ text: '免费', type: 'success' })
     expect(episodeBadge(ep(2, 0.5))).toEqual({ text: '30 金币', type: 'warning' })
+  })
+})
+describe('funnelWidth', () => {
+  it('以第一步为满宽', () => {
+    expect(funnelWidth(100, 100)).toBe('100.0%')
+    expect(funnelWidth(80, 100)).toBe('80.0%')
+    expect(funnelWidth(6, 100)).toBe('6.0%')
+  })
+
+  it('分母为 0 时归零，不产生 NaN 或 Infinity', () => {
+    expect(funnelWidth(0, 0)).toBe('0%')
+    expect(funnelWidth(5, 0)).toBe('0%')
+  })
+
+  it('脏数据夹到 0–100%', () => {
+    expect(funnelWidth(-3, 100)).toBe('0.0%')
+    expect(funnelWidth(180, 100)).toBe('100.0%')
+    expect(funnelWidth(Number.NaN, 100)).toBe('0%')
   })
 })

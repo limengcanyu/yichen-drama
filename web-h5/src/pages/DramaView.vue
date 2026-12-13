@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getDrama, getRelatedDramas } from '../api/content'
+import { trackEvent } from '../api/events'
 import { fetchDramaProgress } from '../api/playback'
 import { toggleFavorite } from '../api/favorite'
 import { ApiError } from '../api/http'
@@ -73,6 +74,7 @@ async function load() {
     const detail = await auth.withAuth((token) => getDrama(dramaId.value, token))
     drama.value = detail
     syncFavorite(detail.favorited ?? false)
+    trackEvent('detail_view', { dramaId: dramaId.value, page: 'detail' })
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : '加载失败'
   } finally {

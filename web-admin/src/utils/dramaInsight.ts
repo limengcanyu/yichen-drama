@@ -28,3 +28,12 @@ export function episodeBadge(episode: EpisodeInsight): { text: string; type: 'su
   if (episode.free) return { text: '免费', type: 'success' }
   return { text: `${episode.coinPrice} 金币`, type: 'warning' }
 }
+/**
+ * 漏斗条宽度：以第一步人数为 100%。
+ * 人数可能因上限截断而为 0（第一步就是 0），此时统一返回 0%，避免除零。
+ */
+export function funnelWidth(users: number, head: number): string {
+  if (!Number.isFinite(users) || !Number.isFinite(head) || head <= 0) return '0%'
+  const ratio = Math.max(0, Math.min(1, users / head))
+  return `${(ratio * 100).toFixed(1)}%`
+}
