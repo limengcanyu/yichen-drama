@@ -6,6 +6,7 @@ import { useSearch } from '../composables/useSearch'
 import type { DramaBrief } from '../api/types'
 import PosterCover from '../components/PosterCover.vue'
 import { heatLabel } from '../utils/heat'
+import { clearSearchHistory, pushSearchHistory, readSearchHistory } from '../utils/searchHistory'
 
 const router = useRouter()
 const route = useRoute()
@@ -22,6 +23,29 @@ const state = useSearch({
 
 const hot = ref<DramaBrief[]>([])
 const hotLoading = ref(false)
+const history = ref(readSearchHistory())
+
+/** 只有用户明确要搜（回车 / 点历史 / 点结果）才记，防抖自动搜的中间态不进历史 */
+function remember(kw: string) {
+  history.value = pushSearchHistory(kw, history.value)
+}
+
+function submitSearch() {
+  remember(state.keyword.value)
+  void state.submit()
+}
+
+function applyHistory(kw: string) {
+  state.keyword.value = kw
+  remember(kw)
+  void state.submit()
+}
+
+function clearRecent() {
+  clearSearchHistory()
+  history.value = []
+  focusInput()
+}
 
 async function loadHot() {
   hotLoading.value = true
@@ -45,6 +69,8 @@ function goBack() {
 }
 
 function openDrama(id: number) {
+  // 点进结果说明这次搜索有用，记下来
+  remember(state.keyword.value)
   void router.push(`/drama/${id}`)
 }
 
@@ -109,7 +135,7 @@ onBeforeUnmount(() => {
           placeholder="搜剧名 / 关键词"
           aria-label="搜索剧集"
           @input="state.onInput()"
-          @keyup.enter="state.submit()"
+          @keyup.enter="submitSearch()"
         />
         <button v-if="state.keyword.value" class="clear" aria-label="清空" @click="clearKeyword">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -118,6 +144,18 @@ onBeforeUnmount(() => {
         </button>
       </label>
     </header>
+
+    <section v-if="!state.keyword.value && history.length" class="recent">
+      <div class="recent-head">
+        <p class="section-title">最近搜索</p>
+        <button class="clear-recent" @click="clearRecent">清空</button>
+      </div>
+      <div class="recent-chips">
+        <button v-for="kw in history" :key="kw" class="recent-chip" @click="applyHistory(kw)">
+          {{ kw }}
+        </button>
+      </div>
+    </section>
 
     <p v-if="!state.searched.value && !state.keyword.value" class="section-title">大家都在看</p>
 
@@ -303,6 +341,54 @@ onBeforeUnmount(() => {
   margin: 6px 0 12px;
   font-size: 15px;
   font-weight: 700;
+}
+
+.recent {
+  margin-bottom: 8px;
+}
+
+.recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.recent-head .section-title {
+  margin-bottom: 10px;
+}
+
+.clear-recent {
+  padding: 2px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.clear-recent:active {
+  color: var(--text);
+}
+
+.recent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+
+.recent-chip {
+  max-width: 46vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.recent-chip:active {
+  background: var(--surface-2);
 }
 
 .count {
