@@ -9,11 +9,9 @@
 ![Node](https://img.shields.io/badge/Node-20%2B-green)
 
 <p align="center">
-  <img src="docs/images/h5-home.jpg" width="210" alt="首页" />
-  <img src="docs/images/h5-detail.jpg" width="210" alt="剧详情" />
-  <img src="docs/images/h5-player.jpg" width="210" alt="单窗口播放" />
+  <img src="docs/images/demo.gif" width="300" alt="首页 → 剧详情 → 播放 → 选集" />
 </p>
-<p align="center"><sub>首页推荐 · 剧集详情与选集 · 单窗口播放器（红果式单播放窗口，不是上下滑信息流）</sub></p>
+<p align="center"><sub>首页推荐 → 剧集详情与选集 → 单窗口播放（红果式单播放窗口，不是上下滑信息流）→ 选集与自动连播</sub></p>
 
 <p align="center">
   <img src="docs/images/admin-dashboard.png" width="820" alt="运营后台数据看板" />
