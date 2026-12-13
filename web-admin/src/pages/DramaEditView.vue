@@ -247,6 +247,11 @@ onBeforeUnmount(stopPolling)
 </template>
 
 <style scoped>
+/* 表单不该拉满整块卡片：一屏宽的输入框读起来找不到起止 */
+.basic-form {
+  max-width: 720px;
+}
+
 .page {
   display: flex;
   flex-direction: column;

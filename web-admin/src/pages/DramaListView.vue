@@ -13,6 +13,7 @@ import {
 import type { Category, DramaBrief } from '../api/types'
 import { canOffline, canPublish, dramaStatus } from '../utils/status'
 import { formatTime, relativeTime } from '../utils/format'
+import { coverTone } from '../utils/cover'
 import { useAdminAuthStore } from '../stores/adminAuth'
 import AppIcon from '../components/AppIcon.vue'
 
@@ -37,15 +38,6 @@ const rules = {
 interface RowCommand {
   cmd: 'insight' | 'publish' | 'offline' | 'delete'
   row: DramaBrief
-}
-
-const COVER_TONES = ['a', 'b', 'c', 'd', 'e'] as const
-
-/** 没有封面的剧按标题取一个固定色调，同一部剧每次进来颜色一致。 */
-function coverTone(title: string) {
-  let hash = 0
-  for (let i = 0; i < title.length; i += 1) hash = (hash * 31 + title.charCodeAt(i)) % 10007
-  return COVER_TONES[hash % COVER_TONES.length]
 }
 
 function categoryName(id?: number) {
@@ -193,7 +185,7 @@ onMounted(async () => {
         <el-table-column label="剧集" min-width="280">
           <template #default="{ row }">
             <div class="drama">
-              <div class="cover" :class="`cover-${coverTone(row.title)}`">
+              <div class="cover" :class="`cover-tone-${coverTone(row.title)}`">
                 <img v-if="row.coverUrl" :src="row.coverUrl" alt="" />
                 <span v-else>{{ row.title.slice(0, 1) }}</span>
               </div>
@@ -353,26 +345,6 @@ onMounted(async () => {
   background: linear-gradient(150deg, #2b303c, #4b5563);
   color: rgba(255, 255, 255, 0.85);
   font-size: 15px;
-}
-
-.cover-a {
-  background: linear-gradient(150deg, #2b303c, #4b5563);
-}
-
-.cover-b {
-  background: linear-gradient(150deg, #382f45, #6a4f78);
-}
-
-.cover-c {
-  background: linear-gradient(150deg, #2c3944, #49626f);
-}
-
-.cover-d {
-  background: linear-gradient(150deg, #42362f, #785a45);
-}
-
-.cover-e {
-  background: linear-gradient(150deg, #2c3933, #4c6a58);
 }
 
 .cover img {

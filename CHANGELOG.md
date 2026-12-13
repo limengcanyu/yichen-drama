@@ -937,3 +937,5 @@ P13-01 统一了 token，但页面还是「散」的：顶栏只有账号、没�
 刻意不做：抽 `KpiCard` / `TrendChart` 组件（目前只有两处统计卡、一处趋势图，样式类够用，第三处出现再抽）；窄屏（<1024）适配；暗色模式；图表库（双轴 + 悬停 40 行 SVG 够用，ECharts 多 300KB）。
 
 测试：`chartPoints` / `smoothPath` 4 条（空序列、首尾贴边与全 0 贴底、单点、段数与无 NaN）、`relativeTime` 4 条（刚刚 / 分钟 / 小时 / 天 / 超 30 天回落日期 / 空值），后台 127 条全绿；`vue-tsc` 与 `eslint` 无报错，`npm run build` 通过。
+
+补记（剧集数据页）：六张统计卡换成与看板同款 `card stat`；趋势图改平滑曲线 + 渐变面积 + 悬停读数；`coverTone` 抽到 `utils/cover.ts` 与全局 `.cover-tone-*`，列表和数据页头卡同色；分集条与漏斗条统一 8/10px；清掉该页 13 处硬编码色值（新增 `--yc-track` token）；日期切换去掉 `:disabled="loading"`（选中态会一直灰）；编辑页表单限宽 720px。补 `coverTone` 3 条，后台 130 条。
