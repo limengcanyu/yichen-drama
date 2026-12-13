@@ -23,4 +23,5 @@
   - [架构决策记录](adr/ADR-0001-本地对象存储选型.md)
   - [项目审核记录](audit/2026-12-12-项目审核.md)
   - [版本发布说明 v1.0.0](release-notes/v1.0.0.md)
+  - [版本发布说明 v1.2.0](release-notes/v1.2.0.md)
   - [版本发布说明 v1.1.0](release-notes/v1.1.0.md)
