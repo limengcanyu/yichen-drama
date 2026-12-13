@@ -277,11 +277,10 @@ async function submit() {
 .card {
   padding: 30px 30px 24px;
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.075);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 40px 90px -46px rgba(0, 0, 0, 0.95),
-    0 0 0 1px rgba(255, 255, 255, 0.03);
+  background: linear-gradient(180deg, rgba(20, 26, 42, 0.78), rgba(11, 16, 27, 0.72));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 40px 90px -46px rgba(0, 0, 0, 0.95);
   backdrop-filter: blur(26px) saturate(140%);
   -webkit-backdrop-filter: blur(26px) saturate(140%);
 }
@@ -293,7 +292,7 @@ async function submit() {
   right: 24%;
   left: 24%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
 }
 
 .card h2 {
@@ -323,8 +322,8 @@ async function submit() {
 .card :deep(.el-input__wrapper) {
   padding: 1px 12px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   transition: box-shadow 0.16s ease, background 0.16s ease;
 }
 
@@ -339,7 +338,19 @@ async function submit() {
 
 .card :deep(.el-input__inner) {
   height: 36px;
+  border-radius: 8px;
   color: #eef2fa;
+}
+
+/* Chrome / Safari 自动填充会强制白底黑字，把深色输入框刷成一块白 */
+.card :deep(.el-input__inner:-webkit-autofill),
+.card :deep(.el-input__inner:-webkit-autofill:hover),
+.card :deep(.el-input__inner:-webkit-autofill:focus) {
+  -webkit-text-fill-color: #eef2fa;
+  -webkit-box-shadow: 0 0 0 1000px #1b2233 inset;
+  box-shadow: 0 0 0 1000px #1b2233 inset;
+  caret-color: #eef2fa;
+  transition: background-color 100000s ease-in-out 0s;
 }
 
 .card :deep(.el-input__inner::placeholder) {
