@@ -1,0 +1,149 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import PlayView from './PlayView.vue'
+import type { DramaDetail } from '../api/types'
+
+/** 假 hls：isSupported 为 true，MANIFEST_PARSED 立刻触发，让 load() 能走完 */
+class FakeHls {
+  static Events = { ERROR: 'hlsError', MANIFEST_PARSED: 'hlsManifestParsed' }
+  static isSupported = () => true
+  handlers: Record<string, Array<(event: string, data: unknown) => void>> = {}
+  constructor(public config: unknown) {}
+  on(event: string, cb: (event: string, data: unknown) => void) {
+    ;(this.handlers[event] ||= []).push(cb)
+  }
+  loadSource() {}
+  attachMedia() {}
+  destroy() {}
+  emit(event: string, data: unknown = {}) {
+    for (const cb of this.handlers[event] ?? []) cb(event, data)
+  }
+}
+
+vi.mock('hls.js', () => ({ default: FakeHls }))
+vi.mock('../api/content', () => ({
+  getDrama: vi.fn(),
+  getRelatedDramas: vi.fn()
+}))
+vi.mock('../api/play', () => ({ fetchPlayInfo: vi.fn() }))
+vi.mock('../api/playback', () => ({ reportProgress: vi.fn() }))
+vi.mock('../api/wallet', () => ({ fetchAccount: vi.fn(), unlockEpisode: vi.fn() }))
+vi.mock('../api/favorite', () => ({ toggleFavorite: vi.fn() }))
+
+const contentApi = await import('../api/content')
+const playApi = await import('../api/play')
+
+const Blank = { template: '<div />' }
+
+const detail: DramaDetail = {
+  id: 9301,
+  title: '隐婚总裁请签字',
+  slug: 'demo-9301',
+  totalEpisodes: 3,
+  heat: 1200,
+  episodes: [
+    { id: 1, no: 1, title: '契约', durationSec: 30, free: true, coinPrice: 0, locked: false },
+    { id: 2, no: 2, title: '反转', durationSec: 30, free: false, coinPrice: 30, locked: false },
+    { id: 3, no: 3, title: '终章', durationSec: 30, free: false, coinPrice: 30, locked: false }
+  ]
+}
+
+const relatedSample = [
+  { id: 9302, title: '重生之我在都市当大佬', slug: 'demo-9302', subtitle: '一夜暴富的代价', totalEpisodes: 2, heat: 800 }
+]
+
+function flush() {
+  return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+/** 打开某一集并等挂载链路走完（getDrama → 播放信息 → hls 挂载） */
+async function mountPlayer(episodeNo: string) {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/drama/:dramaId', component: Blank },
+      { path: '/play/:dramaId/:episodeNo', component: PlayView },
+      { path: '/login', component: Blank }
+    ]
+  })
+  await router.push(`/play/9301/${episodeNo}`)
+  await router.isReady()
+
+  const wrapper = mount(PlayView, {
+    props: { dramaId: '9301', episodeNo },
+    global: { plugins: [router, pinia] }
+  })
+  await flush()
+  await flush()
+  return { wrapper, router }
+}
+
+describe('PlayView 播完推荐', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.mocked(contentApi.getDrama).mockResolvedValue(detail)
+    vi.mocked(contentApi.getRelatedDramas).mockResolvedValue(relatedSample)
+    vi.mocked(playApi.fetchPlayInfo).mockResolvedValue({
+      masterUrl: 'http://localhost/master.m3u8',
+      profiles: ['720p'],
+      locked: false,
+      coinPrice: 0,
+      resumeAt: 0
+    } as never)
+  })
+
+  it('中间集播完走倒计时，不出现全剧终', async () => {
+    const { wrapper } = await mountPlayer('1')
+    await wrapper.find('video').trigger('ended')
+    await flush()
+
+    expect(wrapper.text()).not.toContain('全剧终')
+    expect(wrapper.text()).toContain('秒后自动播放')
+  })
+
+  it('最后一集播完弹全剧终，并带上猜你喜欢', async () => {
+    const { wrapper } = await mountPlayer('3')
+    await wrapper.find('video').trigger('ended')
+    await flush()
+
+    expect(wrapper.text()).toContain('全剧终')
+    expect(contentApi.getRelatedDramas).toHaveBeenCalledWith(9301)
+    const cards = wrapper.findAll('.fin-card')
+    expect(cards).toHaveLength(1)
+    expect(cards[0]!.text()).toContain('重生之我在都市当大佬')
+  })
+
+  it('关掉自动连播时，最后一集播完同样弹全剧终（不再卡在最后一帧）', async () => {
+    localStorage.setItem('yc.autoplay', '0')
+    const { wrapper } = await mountPlayer('3')
+    await wrapper.find('video').trigger('ended')
+    await flush()
+
+    expect(wrapper.text()).toContain('全剧终')
+  })
+
+  it('点推荐卡片进那一部剧的详情页', async () => {
+    const { wrapper, router } = await mountPlayer('3')
+    await wrapper.find('video').trigger('ended')
+    await flush()
+
+    await wrapper.find('.fin-card').trigger('click')
+    await flush()
+    expect(router.currentRoute.value.path).toBe('/drama/9302')
+  })
+
+  it('推荐接口失败时全剧终照常出现，只是没有推荐行', async () => {
+    vi.mocked(contentApi.getRelatedDramas).mockRejectedValue(new Error('boom'))
+    const { wrapper } = await mountPlayer('3')
+    await wrapper.find('video').trigger('ended')
+    await flush()
+
+    expect(wrapper.text()).toContain('全剧终')
+    expect(wrapper.findAll('.fin-card')).toHaveLength(0)
+    expect(wrapper.text()).toContain('回详情看看')
+  })
+})

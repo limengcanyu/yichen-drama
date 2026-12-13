@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { getDrama } from '../api/content'
+import { getDrama, getRelatedDramas } from '../api/content'
 import { ApiError } from '../api/http'
 import { fetchPlayInfo } from '../api/play'
 import { reportProgress } from '../api/playback'
 import { fetchAccount, unlockEpisode } from '../api/wallet'
 import { toggleFavorite } from '../api/favorite'
-import type { DramaDetail } from '../api/types'
+import type { DramaBrief, DramaDetail } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import { useEpisodePlayer } from '../composables/useEpisodePlayer'
 import { resumeSeekAt, useProgressReporter, type ProgressPayload } from '../composables/useProgressReporter'
@@ -17,6 +17,7 @@ import { useAutoplayCountdown } from '../composables/useAutoplayCountdown'
 import { seekSeconds } from '../utils/seek'
 import { copyText } from '../utils/clipboard'
 import EpisodeSheet from '../components/EpisodeSheet.vue'
+import PosterCover from '../components/PosterCover.vue'
 
 const props = defineProps<{ dramaId: string; episodeNo: string }>()
 const router = useRouter()
@@ -36,6 +37,7 @@ const muted = ref(true)
 const speed = ref(readNumber('yc.speed', 1))
 const autoplay = ref(readFlag('yc.autoplay', true))
 const sheetOpen = ref(false)
+const related = ref<DramaBrief[]>([])
 const progress = ref(0)
 const positionSec = ref(0)
 const durationSec = ref(0)
@@ -355,13 +357,31 @@ function onEnded() {
   const el = video.value
   playing.value = false
   if (el && el.duration) reporter.flush(makePayload(el.duration, el.duration))
-  if (!autoplay.value) return
   const n = nextNo.value
+  // 最后一集播完就是「看完了」，跟自动连播开不开无关：
+  // 原来这里先判 autoplay，关掉连播的人播完直接卡在最后一帧（P9-02 D-01）
   if (n === null) {
     state.value = 'finished'
+    void loadRelated()
     return
   }
+  if (!autoplay.value) return
   countdown.start()
+}
+
+/** 播完才拉推荐：一次播放只有一次真正看完，中间集不预取（P9-02 D-03） */
+async function loadRelated() {
+  related.value = []
+  try {
+    related.value = await getRelatedDramas(dramaId.value)
+  } catch {
+    related.value = []
+  }
+}
+
+function goDrama(id: number) {
+  if (id === dramaId.value) return
+  void router.push(`/drama/${id}`)
 }
 
 /** 倒计时里点「立即播放」 */
@@ -632,15 +652,33 @@ onBeforeUnmount(() => {
         <button class="btn btn-ghost" @click="goDetail">回详情页</button>
       </div>
 
-      <div v-else-if="state === 'finished'" class="glass">
-        <div class="glass-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-            <rect x="3.6" y="9.6" width="16.8" height="10.8" rx="2" />
-            <path d="M3.6 9.6h16.8M8.4 9.6 6 4.8M13.2 9.6 10.8 4.8M18 9.6l-2.4-4.8" />
-          </svg>
+      <div v-else-if="state === 'finished'" class="glass fin">
+        <div class="fin-head">
+          <div class="glass-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="3.6" y="9.6" width="16.8" height="10.8" rx="2" />
+              <path d="M3.6 9.6h16.8M8.4 9.6 6 4.8M13.2 9.6 10.8 4.8M18 9.6l-2.4-4.8" />
+            </svg>
+          </div>
+          <div>
+            <p class="glass-title">全剧终</p>
+            <p class="glass-tip">共 {{ totalEpisodes }} 集，都看完了</p>
+          </div>
         </div>
-        <p class="glass-title">全剧终</p>
-        <p class="glass-tip">共 {{ totalEpisodes }} 集，都看完了</p>
+
+        <div v-if="related.length" class="fin-rel">
+          <p class="fin-label">猜你喜欢</p>
+          <div class="fin-row">
+            <article v-for="d in related" :key="d.id" class="fin-card" @click="goDrama(d.id)">
+              <div class="fin-cover">
+                <PosterCover :drama-id="d.id" :title="d.title" :cover-url="d.coverUrl" ratio="3:4" />
+                <span class="fin-badge">{{ d.totalEpisodes }} 集</span>
+              </div>
+              <h3>{{ d.title }}</h3>
+            </article>
+          </div>
+        </div>
+
         <div class="glass-actions">
           <button class="btn btn-primary" @click="goDetail">回详情看看</button>
           <button class="btn btn-ghost" @click="goTo(episodes[0].no)">重看第一集</button>
@@ -974,6 +1012,103 @@ onBeforeUnmount(() => {
   gap: 8px;
   width: 100%;
   margin-top: 8px;
+}
+
+/* 播完面板贴底：上面文案、中间横滑推荐、下面原来是那两个按钮 */
+.glass.fin {
+  inset: auto 0 0 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 480px;
+  align-items: stretch;
+  text-align: left;
+  border-radius: 22px 22px 0 0;
+  border-bottom: none;
+  padding: 20px 16px calc(18px + var(--safe-bottom));
+  gap: 12px;
+  max-height: 86%;
+  overflow-y: auto;
+}
+
+.fin-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fin-head .glass-icon {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+}
+
+.fin-head .glass-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.fin-head .glass-tip {
+  margin-top: 2px;
+  text-align: left;
+}
+
+.fin-label {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fin-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 96px;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.fin-row::-webkit-scrollbar {
+  display: none;
+}
+
+.fin-card {
+  min-width: 0;
+  cursor: pointer;
+}
+
+.fin-cover {
+  position: relative;
+  border-radius: var(--radius-s);
+  overflow: hidden;
+  transition: transform 0.15s ease;
+}
+
+.fin-card:active .fin-cover {
+  transform: scale(0.96);
+}
+
+.fin-badge {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.fin-card h3 {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .glass-actions .btn {
