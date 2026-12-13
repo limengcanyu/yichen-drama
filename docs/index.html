@@ -57,14 +57,22 @@
           // 子目录页面（design/、adr/、audit/）里的相对 Markdown 链接，
           // docsify 会按根解析，这里补回目录前缀，GitHub 上仍按相对路径正常跳转
           hook.doneEach(function () {
-            var route = location.hash.replace(/^#\//, '').split('?')[0];
-            var cut = route.lastIndexOf('/');
-            if (cut < 0) return;
-            var dir = route.slice(0, cut + 1);
+            var segs = location.hash.replace(/^#\//, '').split('?')[0].split('/');
+            segs.pop();
+            var base = segs.length ? segs.join('/') + '/' : '';
             document.querySelectorAll('.markdown-section a[href^="#/"]').forEach(function (a) {
               var h = a.getAttribute('href').slice(2);
-              if (h.indexOf('/') < 0 && h.indexOf(dir) !== 0) {
-                a.setAttribute('href', '#/' + dir + h);
+              if (!h || h.indexOf('//') === 0) return;
+              var d = base;
+              var rel = false;
+              while (h.indexOf('../') === 0) {
+                h = h.slice(3);
+                d = d.replace(/[^/]+\/$/, '');
+                rel = true;
+              }
+              h = h.replace(/^\.\//, '');
+              if (rel || h.indexOf('/') < 0) {
+                a.setAttribute('href', '#/' + d + h);
               }
             });
           });
