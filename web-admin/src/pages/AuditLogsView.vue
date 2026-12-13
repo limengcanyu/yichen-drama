@@ -93,79 +93,81 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="toolbar">
-      <el-select v-model="query.adminId" placeholder="全部操作人" clearable filterable style="width: 160px">
-        <el-option
-          v-for="a in admins"
-          :key="a.id"
-          :label="a.displayName || a.username"
-          :value="a.id"
+    <div class="panel">
+      <div class="toolbar">
+        <el-select v-model="query.adminId" placeholder="全部操作人" clearable filterable style="width: 150px">
+          <el-option
+            v-for="a in admins"
+            :key="a.id"
+            :label="a.displayName || a.username"
+            :value="a.id"
+          />
+        </el-select>
+        <el-select v-model="query.action" placeholder="全部动作" clearable style="width: 140px">
+          <el-option v-for="a in ACTIONS" :key="a.value" :label="a.label" :value="a.value" />
+        </el-select>
+        <el-select v-model="query.targetType" placeholder="全部对象" clearable style="width: 110px">
+          <el-option v-for="t in TARGET_TYPES" :key="t.value" :label="t.label" :value="t.value" />
+        </el-select>
+        <el-input
+          v-model="query.keyword"
+          placeholder="说明 / 对象 / 操作人"
+          clearable
+          style="width: 170px"
+          @keyup.enter="search"
         />
-      </el-select>
-      <el-select v-model="query.action" placeholder="全部动作" clearable style="width: 160px">
-        <el-option v-for="a in ACTIONS" :key="a.value" :label="a.label" :value="a.value" />
-      </el-select>
-      <el-select v-model="query.targetType" placeholder="全部对象" clearable style="width: 130px">
-        <el-option v-for="t in TARGET_TYPES" :key="t.value" :label="t.label" :value="t.value" />
-      </el-select>
-      <el-input
-        v-model="query.keyword"
-        placeholder="说明 / 对象 ID / 操作人"
-        clearable
-        style="width: 200px"
-        @keyup.enter="search"
-      />
-      <el-date-picker
-        v-model="query.range"
-        type="daterange"
-        value-format="YYYY-MM-DD"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        style="width: 250px"
-      />
-      <el-button type="primary" @click="search">查询</el-button>
-      <el-button @click="reset">重置</el-button>
-    </div>
+        <el-date-picker
+          v-model="query.range"
+          type="daterange"
+          value-format="YYYY-MM-DD"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          style="width: 230px"
+        />
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button @click="reset">重置</el-button>
+      </div>
 
-    <el-table
-      v-loading="loading"
-      :data="rows"
-      border
-      stripe
-      row-class-name="clickable"
-      @row-click="openDetail"
-    >
-      <el-table-column label="时间" width="160">
-        <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
-      </el-table-column>
-      <el-table-column prop="adminName" label="操作人" width="130" show-overflow-tooltip />
-      <el-table-column label="动作" width="140">
-        <template #default="{ row }">
-          <el-tag disable-transitions>{{ actionText(row) }}</el-tag>
+      <el-table
+        v-loading="loading"
+        :data="rows"
+        border
+        stripe
+        row-class-name="clickable"
+        @row-click="openDetail"
+      >
+        <el-table-column label="时间" width="160">
+          <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
+        </el-table-column>
+        <el-table-column prop="adminName" label="操作人" width="130" show-overflow-tooltip />
+        <el-table-column label="动作" width="140">
+          <template #default="{ row }">
+            <el-tag disable-transitions>{{ actionText(row) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="对象" width="120">
+          <template #default="{ row }">{{ targetText(row) }}</template>
+        </el-table-column>
+        <el-table-column label="说明" min-width="260" show-overflow-tooltip>
+          <template #default="{ row }">{{ detailText(row) }}</template>
+        </el-table-column>
+        <el-table-column prop="ip" label="来源 IP" width="140" />
+        <template #empty>
+          <el-empty description="没有符合条件的操作记录" />
         </template>
-      </el-table-column>
-      <el-table-column label="对象" width="120">
-        <template #default="{ row }">{{ targetText(row) }}</template>
-      </el-table-column>
-      <el-table-column label="说明" min-width="260" show-overflow-tooltip>
-        <template #default="{ row }">{{ detailText(row) }}</template>
-      </el-table-column>
-      <el-table-column prop="ip" label="来源 IP" width="140" />
-      <template #empty>
-        <el-empty description="没有符合条件的操作记录" />
-      </template>
-    </el-table>
+      </el-table>
 
-    <el-pagination
-      class="pager"
-      layout="total, prev, pager, next, sizes"
-      :total="total"
-      v-model:current-page="query.page"
-      v-model:page-size="query.size"
-      :page-sizes="[20, 50, 100]"
-      @current-change="load"
-      @size-change="search"
-    />
+      <el-pagination
+        class="pager"
+        layout="total, prev, pager, next, sizes"
+        :total="total"
+        v-model:current-page="query.page"
+        v-model:page-size="query.size"
+        :page-sizes="[20, 50, 100]"
+        @current-change="load"
+        @size-change="search"
+      />
+    </div>
 
     <el-drawer v-model="drawer" title="操作详情" size="420px">
       <el-descriptions v-if="current" :column="1" border>

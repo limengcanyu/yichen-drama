@@ -155,102 +155,44 @@ onMounted(load)
 </template>
 
 <style scoped>
-.page {
-  padding: 20px 24px;
-}
-
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
 .range {
   flex: none;
   white-space: nowrap;
 }
 
-.page-head h2 {
-  margin: 0 0 4px;
-  font-size: 20px;
-}
-
+/* 六张统计卡按三列排，两行对齐 */
 .cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 12px;
-  margin: 16px 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-}
-
-.card-label {
-  color: #8a8f99;
-  font-size: 13px;
-}
-
-.card-value {
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.card-sub {
-  color: #a8adb8;
-  font-size: 12px;
-}
-
-.panel {
-  padding: 16px;
-  background: #fff;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-  margin-bottom: 16px;
-}
-
-.panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.panel-head h3 {
-  margin: 0;
-  font-size: 15px;
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .legend {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #8a8f99;
+  color: var(--yc-ink-3);
   font-size: 12px;
 }
 
 .dot {
+  display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  display: inline-block;
 }
 
 .dot.revenue {
-  background: #4e7df2;
+  background: var(--yc-primary);
 }
 
 .dot.plays {
-  background: #12a150;
   margin-left: 8px;
+  background: var(--yc-success);
 }
 
 .chart-wrap {
@@ -264,7 +206,7 @@ onMounted(load)
   justify-content: space-between;
   width: 72px;
   height: 160px;
-  color: #a8adb8;
+  color: var(--yc-ink-3);
   font-size: 11px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -276,12 +218,12 @@ onMounted(load)
 }
 
 .axis {
-  stroke: #dfe3ea;
+  stroke: var(--yc-border-strong);
   stroke-width: 1;
 }
 
 .grid {
-  stroke: #f0f2f6;
+  stroke: var(--yc-border);
   stroke-width: 1;
   stroke-dasharray: 4 4;
 }
@@ -294,22 +236,22 @@ onMounted(load)
 }
 
 .line.revenue {
-  stroke: #4e7df2;
+  stroke: var(--yc-primary);
 }
 
 .line.plays {
-  stroke: #12a150;
+  stroke: var(--yc-success);
 }
 
 .area {
-  fill: rgba(78, 125, 242, 0.08);
+  fill: rgba(63, 95, 224, 0.08);
 }
 
 .x-axis {
   display: flex;
   justify-content: space-between;
   margin: 6px 0 0 80px;
-  color: #a8adb8;
+  color: var(--yc-ink-3);
   font-size: 11px;
 }
 
@@ -317,18 +259,18 @@ onMounted(load)
   display: flex;
   gap: 18px;
   margin: 6px 0 0 80px;
-  color: #a8adb8;
+  color: var(--yc-ink-3);
   font-size: 11px;
 }
 
 .empty-chart {
-  height: 160px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #a8adb8;
+  height: 160px;
+  color: var(--yc-ink-3);
   font-size: 13px;
-  background: repeating-linear-gradient(0deg, #fff, #fff 39px, #f4f6fa 40px);
-  border-radius: 6px;
+  background: repeating-linear-gradient(0deg, var(--yc-surface), var(--yc-surface) 39px, var(--yc-surface-2) 40px);
+  border-radius: var(--yc-radius-sm);
 }
 </style>

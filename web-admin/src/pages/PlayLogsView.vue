@@ -217,94 +217,87 @@ onMounted(() => {
       </template>
     </el-alert>
 
-    <div class="toolbar">
-      <el-select
-        v-model="filters.dramaId"
-        placeholder="全部剧集"
-        clearable
-        filterable
-        style="width: 220px"
-      >
-        <el-option v-for="item in dramas" :key="item.id" :label="item.title" :value="item.id" />
-      </el-select>
-      <el-input
-        v-model.number="filters.uid"
-        placeholder="用户 ID"
-        clearable
-        style="width: 140px"
-        @keyup.enter="search"
+    <div class="panel">
+      <div class="toolbar">
+        <el-select
+          v-model="filters.dramaId"
+          placeholder="全部剧集"
+          clearable
+          filterable
+          style="width: 220px"
+        >
+          <el-option v-for="item in dramas" :key="item.id" :label="item.title" :value="item.id" />
+        </el-select>
+        <el-input
+          v-model.number="filters.uid"
+          placeholder="用户 ID"
+          clearable
+          style="width: 140px"
+          @keyup.enter="search"
+        />
+        <el-select v-model="filters.finished" placeholder="全部完播状态" clearable style="width: 150px">
+          <el-option label="已完播" :value="1" />
+          <el-option label="未完成" :value="0" />
+        </el-select>
+        <el-date-picker
+          v-model="filters.range"
+          type="daterange"
+          value-format="YYYY-MM-DD"
+          :disabled-date="disabledDate"
+          :clearable="false"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          style="width: 260px"
+        />
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button @click="reset">重置</el-button>
+        <el-button :loading="exporting" @click="download">导出 CSV</el-button>
+      </div>
+
+      <el-table v-loading="loading" :data="rows" border stripe empty-text="该范围内没有播放记录">
+        <el-table-column label="开始时间" width="170">
+          <template #default="{ row }">{{ formatTime(row.startedAt) }}</template>
+        </el-table-column>
+        <el-table-column label="剧名 / 集" min-width="240">
+          <template #default="{ row }">
+            <span>{{ row.dramaTitle }}</span>
+            <span class="ep">第 {{ row.episodeNo }} 集</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="用户" min-width="180">
+          <template #default="{ row }">{{ userCell(row) }}</template>
+        </el-table-column>
+        <el-table-column label="播放位置 / 时长" width="170" align="right">
+          <template #default="{ row }">
+            <span class="mono">{{ secLabel(row.maxPositionSec) }} / {{ secLabel(row.durationSec) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="完播" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.finished" size="small" type="success">完播</el-tag>
+            <span v-else class="muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="最近上报" width="170">
+          <template #default="{ row }">{{ formatTime(row.lastAt) }}</template>
+        </el-table-column>
+      </el-table>
+
+      <el-pagination
+        class="pager"
+        layout="total, prev, pager, next, sizes"
+        :total="total"
+        v-model:current-page="page"
+        v-model:page-size="size"
+        :page-sizes="[20, 50, 100]"
+        @current-change="load"
+        @size-change="onSizeChange"
       />
-      <el-select v-model="filters.finished" placeholder="全部完播状态" clearable style="width: 150px">
-        <el-option label="已完播" :value="1" />
-        <el-option label="未完成" :value="0" />
-      </el-select>
-      <el-date-picker
-        v-model="filters.range"
-        type="daterange"
-        value-format="YYYY-MM-DD"
-        :disabled-date="disabledDate"
-        :clearable="false"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        style="width: 260px"
-      />
-      <el-button type="primary" @click="search">查询</el-button>
-      <el-button @click="reset">重置</el-button>
-      <el-button :loading="exporting" @click="download">导出 CSV</el-button>
     </div>
-
-    <el-table v-loading="loading" :data="rows" border stripe empty-text="该范围内没有播放记录">
-      <el-table-column label="开始时间" width="170">
-        <template #default="{ row }">{{ formatTime(row.startedAt) }}</template>
-      </el-table-column>
-      <el-table-column label="剧名 / 集" min-width="240">
-        <template #default="{ row }">
-          <span>{{ row.dramaTitle }}</span>
-          <span class="ep">第 {{ row.episodeNo }} 集</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="用户" min-width="180">
-        <template #default="{ row }">{{ userCell(row) }}</template>
-      </el-table-column>
-      <el-table-column label="播放位置 / 时长" width="170" align="right">
-        <template #default="{ row }">
-          <span class="mono">{{ secLabel(row.maxPositionSec) }} / {{ secLabel(row.durationSec) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="完播" width="90" align="center">
-        <template #default="{ row }">
-          <el-tag v-if="row.finished" size="small" type="success">完播</el-tag>
-          <span v-else class="muted">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="最近上报" width="170">
-        <template #default="{ row }">{{ formatTime(row.lastAt) }}</template>
-      </el-table-column>
-    </el-table>
-
-    <el-pagination
-      class="pager"
-      layout="total, prev, pager, next, sizes"
-      :total="total"
-      v-model:current-page="page"
-      v-model:page-size="size"
-      :page-sizes="[20, 50, 100]"
-      @current-change="load"
-      @size-change="onSizeChange"
-    />
   </div>
 </template>
 
 <style scoped>
-.page {
-  padding: 20px 24px;
-}
-
-.page-head h2 {
-  margin: 0 0 4px;
-  font-size: 20px;
-}
-
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -316,14 +309,9 @@ onMounted(() => {
   margin-left: 0;
 }
 
-.pager {
-  margin-top: 14px;
-  justify-content: flex-end;
-}
-
 .ep {
   margin-left: 8px;
-  color: #8a8f99;
+  color: var(--yc-ink-3);
   font-size: 12px;
 }
 
@@ -333,7 +321,7 @@ onMounted(() => {
 
 .partition-ok {
   margin: 0 0 12px;
-  color: #8a8f99;
+  color: var(--yc-ink-3);
   font-size: 12px;
 }
 
@@ -347,6 +335,6 @@ onMounted(() => {
 
 .repair-hint {
   margin-left: 12px;
-  color: #8a8f99;
+  color: var(--yc-ink-3);
 }
 </style>

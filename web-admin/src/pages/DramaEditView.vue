@@ -250,22 +250,23 @@ onBeforeUnmount(stopPolling)
 .page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--yc-gap);
 }
 
 .topbar {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #fff;
-  border-radius: 8px;
-  padding: 12px 16px;
+  background: var(--yc-surface);
+  border: 1px solid var(--yc-border);
+  border-radius: var(--yc-radius);
+  padding: 12px 18px;
 }
 
 .title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  color: #1f2329;
+  color: var(--yc-ink);
 }
 
 .spacer {
@@ -273,12 +274,12 @@ onBeforeUnmount(stopPolling)
 }
 
 .block {
-  border-radius: 8px;
+  border-radius: var(--yc-radius);
 }
 
 .block-title {
   font-weight: 600;
-  color: #1f2329;
+  color: var(--yc-ink);
 }
 
 .block-header {

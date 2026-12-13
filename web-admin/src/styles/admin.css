@@ -1,28 +1,260 @@
+/* 易宸短剧后台视觉系统（P13-01）
+ *
+ * 三层：
+ *   1. :root token —— 颜色、圆角、阴影只在这里出现一次
+ *   2. 全局布局与组件类 —— .page / .page-head / .cards / .card / .panel / .pager
+ *   3. Element Plus 变量与组件覆盖 —— 让默认控件跟这套 token 走
+ *
+ * 页面里不再写十六进制色值；页面特有样式留在各自的 scoped 块。
+ */
+
+:root {
+  --yc-bg: #f5f7fa;
+  --yc-surface: #ffffff;
+  --yc-surface-2: #f8fafc;
+  --yc-border: #e8ecf3;
+  --yc-border-strong: #dbe2ec;
+
+  --yc-ink: #1b2130;
+  --yc-ink-2: #4c5566;
+  --yc-ink-3: #8b94a6;
+
+  --yc-primary: #3f5fe0;
+  --yc-primary-weak: #eef2ff;
+  --yc-success: #1f9d55;
+  --yc-warning: #d9822b;
+  --yc-danger: #d64545;
+
+  --yc-side: #151a23;
+  --yc-side-active: #232c3d;
+  --yc-side-ink: #c4ccda;
+  --yc-side-ink-3: #7d8798;
+
+  --yc-radius: 10px;
+  --yc-radius-sm: 6px;
+  --yc-radius-xs: 4px;
+
+  --yc-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --yc-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+
+  --yc-gap: 14px;
+  --yc-page-pad: 24px;
+
+  /* Element Plus 跟同一套 token */
+  --el-color-primary: var(--yc-primary);
+  --el-color-primary-light-3: #6f88ea;
+  --el-color-primary-light-5: #9aabf0;
+  --el-color-primary-light-7: #c3cdf6;
+  --el-color-primary-light-8: #d8dffa;
+  --el-color-primary-light-9: var(--yc-primary-weak);
+  --el-color-primary-dark-2: #3250c4;
+  --el-color-success: var(--yc-success);
+  --el-color-warning: var(--yc-warning);
+  --el-color-danger: var(--yc-danger);
+  --el-color-error: var(--yc-danger);
+  --el-text-color-primary: var(--yc-ink);
+  --el-text-color-regular: var(--yc-ink-2);
+  --el-text-color-secondary: var(--yc-ink-3);
+  --el-border-color: var(--yc-border);
+  --el-border-color-light: var(--yc-border);
+  --el-border-color-lighter: var(--yc-border);
+  --el-fill-color-light: var(--yc-surface-2);
+  --el-border-radius-base: var(--yc-radius-sm);
+  --el-border-radius-small: var(--yc-radius-xs);
+  --el-font-size-base: 13px;
+  --el-font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
 * {
   box-sizing: border-box;
 }
 
+html,
+body {
+  height: 100%;
+}
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  color: #1f2329;
-  background: #f5f6f8;
+  font-family: var(--el-font-family);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--yc-ink);
+  background: var(--yc-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 页面骨架 ---------- */
+
+.page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--yc-page-pad);
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.page-head h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: var(--yc-ink);
+}
+
+.muted {
+  margin: 0;
+  color: var(--yc-ink-3);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ---------- 统计卡 ---------- */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--yc-gap);
+  margin: 0 0 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  background: var(--yc-surface);
+  border: 1px solid var(--yc-border);
+  border-radius: var(--yc-radius);
+  box-shadow: var(--yc-shadow-sm);
+}
+
+.card-label {
+  color: var(--yc-ink-3);
+  font-size: 12px;
+}
+
+.card-value {
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--yc-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-sub {
+  color: var(--yc-ink-3);
+  font-size: 12px;
+}
+
+/* ---------- 面板 ---------- */
+
+.panel {
+  padding: 18px;
+  margin-bottom: 16px;
+  background: var(--yc-surface);
+  border: 1px solid var(--yc-border);
+  border-radius: var(--yc-radius);
+  box-shadow: var(--yc-shadow-sm);
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.panel-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--yc-ink);
+}
+
+.panel-head .muted {
+  font-size: 12px;
+  text-align: right;
+}
+
+/* ---------- 分页与表格容器 ---------- */
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.el-table {
+  --el-table-border-color: var(--yc-border);
+  --el-table-header-bg-color: var(--yc-surface-2);
+  --el-table-row-hover-bg-color: var(--yc-surface-2);
+  --el-table-header-text-color: var(--yc-ink-3);
+  --el-table-text-color: var(--yc-ink-2);
+}
+
+.el-table th.el-table__cell {
+  background: var(--yc-surface-2);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.el-table .cell {
+  line-height: 1.5;
+}
+
+.el-table__body tr:hover > td.el-table__cell {
+  background: var(--yc-surface-2);
+}
+
+/* ---------- 控件微调 ---------- */
+
+.el-button {
+  font-weight: 500;
+}
+
+.el-button--primary {
+  box-shadow: 0 1px 2px rgba(63, 95, 224, 0.24);
+}
+
+.el-tag {
+  border-radius: var(--yc-radius-xs);
+}
+
+.el-dialog,
+.el-drawer {
+  border-radius: var(--yc-radius);
+}
+
+.el-card {
+  border-radius: var(--yc-radius);
+  border-color: var(--yc-border);
+  box-shadow: var(--yc-shadow-sm);
 }
 
 .el-card__header {
   padding: 14px 18px;
+  border-bottom-color: var(--yc-border);
 }
 
-.el-table th.el-table__cell {
-  background: #fafafa;
-  font-weight: 600;
-  color: #4b5563;
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  border-radius: var(--yc-radius-sm);
 }
 
-/* 辅助说明文字：列表页副标题、只读提示 */
-.muted {
-  margin: 0;
-  color: #8a8f99;
+.el-empty {
+  padding: 28px 0;
+}
+
+.el-empty__description p {
+  color: var(--yc-ink-3);
   font-size: 13px;
-  line-height: 1.6;
 }

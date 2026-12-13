@@ -138,16 +138,17 @@ onMounted(load)
 
 <template>
   <div v-loading="loading" class="page">
-    <div class="topbar">
-      <h2>用户分群</h2>
-      <span class="muted">
-        {{
-          isWindow
-            ? `${windowLabel(days)}内的注册、播放、解锁与支付，不含更早`
-            : '全站累计口径，只统计正常用户（不含封禁与已注销）'
-        }}
-      </span>
-      <span class="spacer" />
+    <div class="page-head">
+      <div>
+        <h2>用户分群</h2>
+        <p class="muted">
+          {{
+            isWindow
+              ? `${windowLabel(days)}内的注册、播放、解锁与支付，不含更早`
+              : '全站累计口径，只统计正常用户（不含封禁与已注销）'
+          }}
+        </p>
+      </div>
       <el-radio-group v-model="days" size="small" :disabled="loading" @change="changeWindow">
         <el-radio-button :value="7">近 7 天</el-radio-button>
         <el-radio-button :value="30">近 30 天</el-radio-button>
@@ -170,39 +171,37 @@ onMounted(load)
         <div class="card">
           <span class="card-label">{{ isWindow ? '窗口内用户' : '注册用户' }}</span>
           <strong class="card-value">{{ summary.users }}</strong>
-          <span class="card-tip">
+          <span class="card-sub">
             {{ isWindow ? '有注册、播放、解锁或支付' : '含从未行动的用户' }}
           </span>
         </div>
         <div class="card">
           <span class="card-label">付费用户</span>
           <strong class="card-value">{{ summary.payers }}</strong>
-          <span class="card-tip">付费率 {{ percent(summary.payRate) }}</span>
+          <span class="card-sub">
+            付费率 {{ percent(summary.payRate) }}
+            <template v-if="isWindow"> · 首充 {{ summary.firstPayers }} 人（{{ percent(summary.firstPayRate) }}）</template>
+          </span>
         </div>
         <div class="card">
           <span class="card-label">ARPPU</span>
           <strong class="card-value">{{ formatYuan(summary.arppuCents) }}</strong>
-          <span class="card-tip">已付总额 {{ formatYuan(summary.totalCents) }}</span>
+          <span class="card-sub">已付总额 {{ formatYuan(summary.totalCents) }}</span>
         </div>
         <div class="card">
           <span class="card-label">ARPU</span>
           <strong class="card-value">{{ formatYuan(summary.arpuCents) }}</strong>
-          <span class="card-tip">分母是{{ isWindow ? '窗口内用户' : '全部注册用户' }}</span>
+          <span class="card-sub">分母是{{ isWindow ? '窗口内用户' : '全部注册用户' }}</span>
         </div>
         <div class="card">
           <span class="card-label">人均解锁</span>
           <strong class="card-value">{{ formatUnlocks(summary.avgUnlocks) }}</strong>
-          <span class="card-tip">集 / 人，含 0 解锁</span>
+          <span class="card-sub">集 / 人，含 0 解锁</span>
         </div>
         <div v-if="isWindow" class="card">
           <span class="card-label">新增注册</span>
           <strong class="card-value">{{ summary.newUsers }}</strong>
-          <span class="card-tip">只算这段时间注册的</span>
-        </div>
-        <div v-if="isWindow" class="card">
-          <span class="card-label">首充用户</span>
-          <strong class="card-value">{{ summary.firstPayers }}</strong>
-          <span class="card-tip">占付费用户 {{ percent(summary.firstPayRate) }}</span>
+          <span class="card-sub">只算这段时间注册的</span>
         </div>
       </div>
 
@@ -275,7 +274,7 @@ onMounted(load)
     <el-drawer
       v-model="drawerOpen"
       :title="`${segmentLabel(drawerKey)} · ${windowLabel(days)}`"
-      size="860px"
+      size="1040px"
     >
       <p class="drawer-hint">
         名单口径与分群页完全一致，共 {{ membersTotal }} 人。手机号默认脱敏，完整号仅超管可查，查看会记入操作日志。
@@ -285,13 +284,13 @@ onMounted(load)
       </el-empty>
       <template v-else>
         <el-table v-loading="membersLoading" :data="members" border stripe size="small">
-          <el-table-column label="用户" min-width="140">
+          <el-table-column label="用户" min-width="130">
             <template #default="{ row }">
               <div class="member-name">{{ row.nickname || '未命名' }}</div>
               <div class="member-uid">#{{ row.uid }}</div>
             </template>
           </el-table-column>
-          <el-table-column label="手机号" min-width="170">
+          <el-table-column label="手机号" min-width="160">
             <template #default="{ row }">
               <span class="phone">{{ phoneText(row) }}</span>
               <el-button
@@ -306,25 +305,25 @@ onMounted(load)
               </el-button>
             </template>
           </el-table-column>
-          <el-table-column label="状态" width="80">
+          <el-table-column label="状态" width="70">
             <template #default="{ row }">{{ statusText(row.status) }}</template>
           </el-table-column>
-          <el-table-column label="注册时间" width="140">
+          <el-table-column label="注册时间" width="130">
             <template #default="{ row }">{{ formatMoment(row.registeredAt) }}</template>
           </el-table-column>
-          <el-table-column :label="isWindow ? '窗口内充值' : '累计充值'" width="110" align="right">
+          <el-table-column :label="isWindow ? '窗口内充值' : '累计充值'" width="100" align="right">
             <template #default="{ row }">{{ formatYuan(row.windowCents) }}</template>
           </el-table-column>
-          <el-table-column v-if="isWindow" label="累计充值" width="110" align="right">
+          <el-table-column v-if="isWindow" label="累计充值" width="100" align="right">
             <template #default="{ row }">{{ formatYuan(row.totalCents) }}</template>
           </el-table-column>
-          <el-table-column :label="isWindow ? '窗口内解锁' : '解锁集数'" width="110" align="right">
+          <el-table-column :label="isWindow ? '窗口内解锁' : '解锁集数'" width="95" align="right">
             <template #default="{ row }">{{ row.windowUnlocks }}</template>
           </el-table-column>
-          <el-table-column v-if="isWindow" label="累计解锁" width="100" align="right">
+          <el-table-column v-if="isWindow" label="累计解锁" width="85" align="right">
             <template #default="{ row }">{{ row.totalUnlocks }}</template>
           </el-table-column>
-          <el-table-column label="最后播放" width="140">
+          <el-table-column label="最后播放" width="130">
             <template #default="{ row }">{{ formatMoment(row.lastPlayAt) }}</template>
           </el-table-column>
           <template #empty>
@@ -346,176 +345,121 @@ onMounted(load)
 </template>
 
 <style scoped>
-.page {
-  padding: 20px 24px;
-}
-
-.topbar {
-  display: flex;
+.page-head {
   align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.topbar h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.spacer {
-  flex: 1;
-}
-
-.muted {
-  color: #8a8f99;
-  font-size: 12px;
 }
 
 .cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-}
-
-.card-label {
-  font-size: 12px;
-  color: #8a8f99;
-}
-
-.card-value {
-  font-size: 24px;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-
-.card-tip {
-  font-size: 12px;
-  color: #a8adb8;
-}
-
-.panel {
-  margin-bottom: 14px;
-  padding: 16px;
-  background: #fff;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-}
-
-.panel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.panel-head h3 {
-  margin: 0;
-  font-size: 15px;
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .seg-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 0;
+  padding: 7px 0;
+}
+
+.seg-row + .seg-row {
+  border-top: 1px solid var(--yc-border);
 }
 
 .seg-label {
-  width: 150px;
   flex: none;
+  width: 150px;
   font-size: 13px;
-  color: #4b5163;
+  color: var(--yc-ink-2);
 }
 
 .seg-bar {
   flex: 1;
-  height: 14px;
-  background: #f2f4f8;
-  border-radius: 7px;
+  height: 12px;
+  background: var(--yc-surface-2);
+  border-radius: 6px;
   overflow: hidden;
 }
 
 .seg-bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #7f9bff, #3f5fe0);
-  border-radius: 7px;
+  background: linear-gradient(90deg, #7f9bff, var(--yc-primary));
+  border-radius: 6px;
   transition: width 0.25s ease;
 }
 
 .seg-row.warn .seg-bar i {
-  background: linear-gradient(90deg, #f5b658, #e08b1f);
+  background: linear-gradient(90deg, #f5b658, var(--yc-warning));
 }
 
 .seg-users {
-  width: 62px;
   flex: none;
+  width: 62px;
   font-size: 13px;
+  font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .seg-share {
-  width: 58px;
   flex: none;
+  width: 58px;
+  color: var(--yc-ink-3);
   font-size: 12px;
-  color: #8a8f99;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .seg-money {
-  width: 90px;
   flex: none;
+  width: 90px;
+  color: var(--yc-ink-2);
   font-size: 12px;
-  color: #4b5163;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .seg-unlocks {
-  width: 92px;
   flex: none;
+  width: 92px;
+  color: var(--yc-ink-3);
   font-size: 12px;
-  color: #8a8f99;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .hint {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--yc-border);
+  color: var(--yc-ink-3);
   font-size: 12px;
-  color: #8a8f99;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 
 .drawer-hint {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: var(--yc-primary-weak);
+  border-radius: var(--yc-radius-sm);
+  color: var(--yc-ink-2);
   font-size: 12px;
-  color: #8a8f99;
   line-height: 1.6;
 }
 
 .member-name {
+  color: var(--yc-ink);
   font-size: 13px;
-  color: #2f3441;
 }
 
 .member-uid {
+  color: var(--yc-ink-3);
   font-size: 12px;
-  color: #a8adb8;
   font-variant-numeric: tabular-nums;
 }
 
@@ -527,6 +471,6 @@ onMounted(load)
 .drawer-pager {
   display: flex;
   justify-content: flex-end;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 </style>

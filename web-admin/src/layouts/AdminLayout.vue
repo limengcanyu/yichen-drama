@@ -34,7 +34,13 @@ async function logout() {
 <template>
   <el-container class="layout">
     <el-aside width="200px" class="aside">
-      <div class="brand">易宸短剧 · 运营后台</div>
+      <div class="brand">
+        <span class="brand-mark">易</span>
+        <span class="brand-text">
+          <span class="brand-name">易宸短剧</span>
+          <span class="brand-sub">运营后台</span>
+        </span>
+      </div>
       <el-menu :default-active="active" router class="menu">
         <el-menu-item index="/dramas">剧集管理</el-menu-item>
         <el-menu-item index="/orders">订单与流水</el-menu-item>
@@ -64,32 +70,93 @@ async function logout() {
 <style scoped>
 .layout {
   min-height: 100vh;
-  background: #f5f6f8;
+  background: var(--yc-bg);
 }
 
 .aside {
-  background: #fff;
-  border-right: 1px solid #ebeef5;
+  background: var(--yc-side);
+  border-right: 1px solid transparent;
 }
 
 .brand {
-  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px 16px;
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #5b78ff, var(--yc-primary));
+  color: #fff;
+  font-size: 13px;
   font-weight: 600;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-name {
   font-size: 15px;
-  color: #1f2329;
-  border-bottom: 1px solid #f0f1f3;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: #fff;
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: var(--yc-side-ink-3);
 }
 
 .menu {
+  --el-menu-bg-color: var(--yc-side);
+  --el-menu-text-color: var(--yc-side-ink);
+  --el-menu-active-color: #fff;
+  --el-menu-hover-bg-color: var(--yc-side-active);
   border-right: none;
+  padding: 6px 0;
+}
+
+.menu :deep(.el-menu-item) {
+  position: relative;
+  height: 42px;
+  line-height: 42px;
+  margin: 2px 10px;
+  border-radius: var(--yc-radius-sm);
+  font-size: 13px;
+}
+
+.menu :deep(.el-menu-item.is-active) {
+  background: var(--yc-side-active);
+  font-weight: 600;
+}
+
+.menu :deep(.el-menu-item.is-active)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--yc-primary);
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid #ebeef5;
+  background: var(--yc-surface);
+  border-bottom: 1px solid var(--yc-border);
 }
 
 .account {
@@ -99,11 +166,12 @@ async function logout() {
 }
 
 .name {
-  font-size: 14px;
-  color: #1f2329;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--yc-ink);
 }
 
 .main {
-  padding: 20px;
+  padding: 0;
 }
 </style>

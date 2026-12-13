@@ -180,94 +180,102 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <div class="toolbar">
-      <el-input
-        v-model="query.keyword"
-        placeholder="用户名或显示名"
-        clearable
-        style="width: 200px"
-        @keyup.enter="search"
-        @clear="search"
-      />
-      <el-select v-model="query.role" placeholder="全部角色" clearable style="width: 130px" @change="search">
-        <el-option label="超管" value="SUPER_ADMIN" />
-        <el-option label="运营" value="OPERATOR" />
-      </el-select>
-      <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 130px" @change="search">
-        <el-option label="正常" :value="1" />
-        <el-option label="停用" :value="2" />
-      </el-select>
-      <el-button type="primary" @click="search">查询</el-button>
-      <el-button @click="reset">重置</el-button>
-      <span class="spacer" />
+    <div class="page-head">
+      <div>
+        <h2>账号管理</h2>
+        <p class="muted">后台账号只有超管与运营两种角色；停用后立即失效，最后一个超管不能停用。</p>
+      </div>
       <el-button type="primary" @click="openCreate">新建账号</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="rows">
-      <el-table-column label="用户名" min-width="140">
-        <template #default="{ row }">
-          <span>{{ row.username }}</span>
-          <el-tag v-if="isSelf(row, actorId)" size="small" type="info" class="self-tag">我</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="显示名" min-width="120">
-        <template #default="{ row }">{{ row.displayName || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="角色" width="150">
-        <template #default="{ row }">
-          <el-select
-            :model-value="row.role"
-            size="small"
-            style="width: 110px"
-            @change="(v: string) => doRoleChange(row, v)"
-          >
-            <el-option v-for="r in roles()" :key="r.value" :label="r.label" :value="r.value" />
-          </el-select>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="90">
-        <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
-            {{ row.status === 1 ? '正常' : '停用' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="最近登录" width="160">
-        <template #default="{ row }">{{ formatTime(row.lastLoginAt) }}</template>
-      </el-table-column>
-      <el-table-column label="创建时间" width="160">
-        <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="170" fixed="right">
-        <template #default="{ row }">
-          <el-tooltip :disabled="!disableHint(row, actorId)" :content="disableHint(row, actorId)">
-            <span>
-              <el-button
-                link
-                :type="row.status === 1 ? 'danger' : 'success'"
-                :disabled="row.status === 1 && !canDisable(row, actorId)"
-                @click="doToggle(row)"
-              >
-                {{ row.status === 1 ? '停用' : '启用' }}
-              </el-button>
-            </span>
-          </el-tooltip>
-          <el-button link type="primary" @click="openReset(row)">重置密码</el-button>
-        </template>
-      </el-table-column>
-      <template #empty>
-        <el-empty description="还没有账号" />
-      </template>
-    </el-table>
+    <div class="panel">
+      <div class="toolbar">
+        <el-input
+          v-model="query.keyword"
+          placeholder="用户名或显示名"
+          clearable
+          style="width: 200px"
+          @keyup.enter="search"
+          @clear="search"
+        />
+        <el-select v-model="query.role" placeholder="全部角色" clearable style="width: 130px" @change="search">
+          <el-option label="超管" value="SUPER_ADMIN" />
+          <el-option label="运营" value="OPERATOR" />
+        </el-select>
+        <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 130px" @change="search">
+          <el-option label="正常" :value="1" />
+          <el-option label="停用" :value="2" />
+        </el-select>
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button @click="reset">重置</el-button>
+      </div>
 
-    <div class="pager">
-      <el-pagination
-        v-model:current-page="query.page"
-        :page-size="query.size"
-        :total="total"
-        layout="total, prev, pager, next"
-        @current-change="load"
-      />
+        <el-table v-loading="loading" :data="rows">
+        <el-table-column label="用户名" min-width="140">
+          <template #default="{ row }">
+            <span>{{ row.username }}</span>
+            <el-tag v-if="isSelf(row, actorId)" size="small" type="info" class="self-tag">我</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="显示名" min-width="120">
+          <template #default="{ row }">{{ row.displayName || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="角色" width="150">
+          <template #default="{ row }">
+            <el-select
+              :model-value="row.role"
+              size="small"
+              style="width: 110px"
+              @change="(v: string) => doRoleChange(row, v)"
+            >
+              <el-option v-for="r in roles()" :key="r.value" :label="r.label" :value="r.value" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="90">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
+              {{ row.status === 1 ? '正常' : '停用' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="最近登录" width="160">
+          <template #default="{ row }">{{ formatTime(row.lastLoginAt) }}</template>
+        </el-table-column>
+        <el-table-column label="创建时间" width="160">
+          <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="170" fixed="right">
+          <template #default="{ row }">
+            <el-tooltip :disabled="!disableHint(row, actorId)" :content="disableHint(row, actorId)">
+              <span>
+                <el-button
+                  link
+                  :type="row.status === 1 ? 'danger' : 'success'"
+                  :disabled="row.status === 1 && !canDisable(row, actorId)"
+                  @click="doToggle(row)"
+                >
+                  {{ row.status === 1 ? '停用' : '启用' }}
+                </el-button>
+              </span>
+            </el-tooltip>
+            <el-button link type="primary" @click="openReset(row)">重置密码</el-button>
+          </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty description="还没有账号" />
+        </template>
+      </el-table>
+
+      <div class="pager">
+        <el-pagination
+          v-model:current-page="query.page"
+          :page-size="query.size"
+          :total="total"
+          layout="total, prev, pager, next"
+          @current-change="load"
+        />
+      </div>
     </div>
 
     <el-dialog v-model="createVisible" title="新建后台账号" width="480px">
@@ -309,12 +317,6 @@ onMounted(load)
 </template>
 
 <style scoped>
-.page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 16px 18px 18px;
-}
-
 .toolbar {
   display: flex;
   align-items: center;
@@ -322,23 +324,13 @@ onMounted(load)
   margin-bottom: 14px;
 }
 
-.spacer {
-  flex: 1;
-}
-
 .self-tag {
   margin-left: 6px;
-}
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 14px;
 }
 
 .tip {
   margin: 0 0 14px;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--yc-ink-3);
 }
 </style>

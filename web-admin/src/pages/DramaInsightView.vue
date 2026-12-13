@@ -340,15 +340,21 @@ onMounted(load)
   text-align: right;
 }
 
-.page {
-  padding: 20px 24px;
-}
-
 .topbar {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .spacer {
@@ -358,10 +364,11 @@ onMounted(load)
 .hero {
   display: flex;
   gap: 16px;
-  padding: 16px;
-  background: #fff;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
+  padding: 16px 18px;
+  background: var(--yc-surface);
+  border: 1px solid var(--yc-border);
+  border-radius: var(--yc-radius);
+  box-shadow: var(--yc-shadow-sm);
 }
 
 .cover {
@@ -373,8 +380,8 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f4f6fa;
-  color: #b6bcc8;
+  background: var(--yc-surface-2);
+  color: var(--yc-ink-3);
   font-size: 24px;
 }
 
@@ -397,66 +404,12 @@ onMounted(load)
 .hero-title h2 {
   margin: 0;
   font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
 }
 
-.muted {
-  color: #8a8f99;
-  font-size: 12px;
-  margin: 8px 0 0;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
-  gap: 12px;
-  margin: 16px 0;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-}
-
-.card-label {
-  color: #8a8f99;
-  font-size: 13px;
-}
-
-.card-value {
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.card-sub {
-  color: #a8adb8;
-  font-size: 12px;
-}
-
-.panel {
-  padding: 16px;
-  background: #fff;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-  margin-bottom: 16px;
-}
-
-.panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.panel-head h3 {
-  margin: 0;
-  font-size: 15px;
+.hero .muted {
+  margin: 6px 0 0;
 }
 
 .chart-wrap {

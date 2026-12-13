@@ -1,0 +1,52 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * 视觉系统守卫（P13-01）。
+ *
+ * 样式没有类型检查，删掉一个 token 或把某个页面改回硬编码色值，
+ * 构建和页面测试都不会报。这里盯住三件事：token 齐、公共类齐、旧色值不回流。
+ */
+// jsdom 环境下 import.meta.url 不是 file: 协议，按包根目录定位
+const css = readFileSync(resolve(process.cwd(), 'src/styles/admin.css'), 'utf8')
+
+describe('后台视觉系统', () => {
+  it('颜色与圆角 token 都在 :root 里定义', () => {
+    const tokens = [
+      '--yc-bg',
+      '--yc-surface',
+      '--yc-border',
+      '--yc-ink',
+      '--yc-ink-2',
+      '--yc-ink-3',
+      '--yc-primary',
+      '--yc-success',
+      '--yc-warning',
+      '--yc-danger',
+      '--yc-radius',
+      '--yc-shadow-sm',
+    ]
+    for (const token of tokens) {
+      expect(css).toContain(`${token}:`)
+    }
+  })
+
+  it('页面骨架类由全局提供，页面不再各写一份', () => {
+    const classes = ['.page {', '.page-head {', '.cards {', '.card {', '.panel {', '.panel-head {', '.pager {', '.muted {']
+    for (const rule of classes) {
+      expect(css).toContain(rule)
+    }
+  })
+
+  it('Element Plus 主色与字号跟着 token 走', () => {
+    expect(css).toContain('--el-color-primary: var(--yc-primary)')
+    expect(css).toContain('--el-font-size-base: 13px')
+  })
+
+  it('旧的硬编码色值没有回流', () => {
+    for (const legacy of ['#ebeef5', '#8a8f99', '#a8adb8', '#1f2329']) {
+      expect(css).not.toContain(legacy)
+    }
+  })
+})

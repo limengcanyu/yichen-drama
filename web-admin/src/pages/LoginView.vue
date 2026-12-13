@@ -32,7 +32,8 @@ async function submit() {
 
 <template>
   <div class="login-page">
-    <div class="card">
+    <div class="login-card">
+      <div class="brand-mark">易</div>
       <h1>易宸短剧 · 运营后台</h1>
       <p class="tip">仅限内部运营使用</p>
       <el-form label-position="top" @submit.prevent>
@@ -61,27 +62,42 @@ async function submit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #111827 0%, #1f2937 100%);
+  background: radial-gradient(1200px 600px at 15% 0%, #212b3d 0%, transparent 60%),
+    radial-gradient(900px 500px at 100% 100%, #1b2436 0%, transparent 55%), #111827;
 }
 
-.card {
+.login-card {
   width: 380px;
   padding: 32px 32px 28px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  background: var(--yc-surface);
+  border-radius: var(--yc-radius);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.38);
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 16px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #5b78ff, var(--yc-primary));
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 h1 {
   margin: 0 0 6px;
   font-size: 20px;
-  color: #1f2329;
+  color: var(--yc-ink);
 }
 
 .tip {
   margin: 0 0 22px;
   font-size: 13px;
-  color: #8a9099;
+  color: var(--yc-ink-3);
 }
 
 .submit {

@@ -203,7 +203,7 @@ describe('UserSegmentView 用户分群', () => {
     expect(text).toContain('近 30 天内')
     expect(text).toContain('窗口内充值档位')
     expect(text).toContain('新增注册')
-    expect(text).toContain('占付费用户 22%')
+    expect(text).toContain('首充 9 人（22%）')
   })
 
   it('切到近 90 天：写回 URL 并按 90 天重新请求', async () => {
