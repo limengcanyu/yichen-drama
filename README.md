@@ -161,6 +161,8 @@ yichen-drama/
 
 文档可以按网页读：**[limengcanyu.github.io/yichen-drama](https://limengcanyu.github.io/yichen-drama/)**（左侧导航 + 搜索，源码仍在本仓库 `docs/` 下，直接改 Markdown 即可）。
 
+![文档站](docs/images/docs-site.jpg)
+
 | 文档 | 职责 |
 | --- | --- |
 | [00 系统介绍](docs/00-系统介绍.md) | 一页纸：给非技术读者，讲清产品与进度 |
