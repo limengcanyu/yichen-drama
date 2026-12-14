@@ -33,6 +33,7 @@
 
   --yc-radius: 14px;
   --yc-radius-sm: 8px;
+  --yc-row-h: 56px;
   --yc-radius-xs: 6px;
 
   --yc-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
@@ -359,6 +360,14 @@ body {
 
 .el-table th.el-table__cell {
   padding: 9px 0;
+}
+
+/* 行高统一：没有约束时行高完全由内容撑开，封面页 75、双行页 60、单行页 47，
+   跨页扫读节奏全乱。这里给每行一个最小高度，内容少的撑满、多的不超。 */
+.el-table__body tr > td.el-table__cell {
+  height: var(--yc-row-h);
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 /* 表格不再用 Element 的斑马纹和粗边框，靠行距和悬停区分 */

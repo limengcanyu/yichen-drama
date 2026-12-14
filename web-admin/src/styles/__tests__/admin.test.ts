@@ -75,6 +75,13 @@ describe('后台视觉系统', () => {
     expect(css).toMatch(/\.ops\s*\{[^}]*justify-content: flex-start/)
   })
 
+  it('表格行高统一在 56（P13-06）', () => {
+    // 行高完全由内容撑开时，封面页 75、双行页 60、单行页 47，跨页节奏全乱
+    expect(css).toContain('--yc-row-h:')
+    expect(css).toMatch(/\.el-table__body tr > td\.el-table__cell\s*\{[^}]*height: var\(--yc-row-h\)/)
+    expect(css).toMatch(/\.el-table__body tr > td\.el-table__cell\s*\{[^}]*padding-top: 0/)
+  })
+
   it('旧的硬编码色值没有回流', () => {
     for (const legacy of ['#ebeef5', '#8a8f99', '#a8adb8', '#1f2329']) {
       expect(css).not.toContain(legacy)
