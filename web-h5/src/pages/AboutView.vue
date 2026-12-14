@@ -298,7 +298,7 @@ h1 {
   border-radius: var(--radius-m);
   font-size: 14px;
   font-weight: 600;
-  color: #ff6b83;
+  color: var(--danger);
   background: rgba(255, 45, 85, 0.08);
   border: 1px solid rgba(255, 45, 85, 0.3);
 }

@@ -47,7 +47,13 @@
   --accent-grad: linear-gradient(135deg, var(--accent-hi), var(--accent) 55%, var(--accent-deep));
   --gold: #ffc046;
   --gold-soft: rgba(255, 192, 70, 0.1);
+  /* 金色是一整套：渐变 / 金底上的深字 / 描边（钱包页用，P14-05-02） */
+  --gold-grad: linear-gradient(135deg, #ffd479, var(--gold));
+  --gold-ink: #241a06;
+  --gold-line: rgba(255, 192, 70, 0.28);
   --success: #4ade80;
+  /* 出错、危险操作（注销、充值失败） */
+  --danger: #ff6b83;
 
   /* 圆角 */
   --radius-xs: 6px;

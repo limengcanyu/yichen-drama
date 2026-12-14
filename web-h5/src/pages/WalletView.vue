@@ -113,7 +113,18 @@ onMounted(load)
 <template>
   <main class="wallet">
     <header class="top">
-      <button class="back" aria-label="返回" @click="router.back()">‹</button>
+      <button class="back" aria-label="返回" @click="router.back()">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M15 5 8 12l7 7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
       <h1>我的金币</h1>
       <span class="spacer"></span>
     </header>
@@ -133,13 +144,24 @@ onMounted(load)
           <p class="stat-num">{{ account ? account.totalSpent : '—' }}</p>
           <p class="stat-label">累计消耗</p>
         </div>
-        <button class="recharge" @click="openSheet">充值</button>
+        <button class="recharge tap" @click="openSheet">充值</button>
       </div>
       <p class="rule">金币用于解锁剧集，解锁后永久有效；金币不可提现、不可转让。</p>
     </section>
 
     <section v-else class="guest">
-      <div class="guest-icon">🪙</div>
+      <div class="guest-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7" />
+          <path
+            d="M12 7.4v9.2M8.9 10.2h6.2M8.9 13.6h6.2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
       <p class="guest-title">登录后查看金币</p>
       <p class="guest-sub">新人登录即送 60 金币，够解锁两集</p>
       <button class="btn btn-primary" @click="goLogin">手机号登录</button>
@@ -174,7 +196,7 @@ onMounted(load)
           </div>
           <p class="flow-amount" :class="{ income: flow.amount > 0 }">{{ amountText(flow.amount) }}</p>
         </div>
-        <button v-if="hasMore" class="more" :disabled="loadingMore" @click="loadMore">
+        <button v-if="hasMore" class="more tap" :disabled="loadingMore" @click="loadMore">
           {{ loadingMore ? '加载中…' : '加载更多' }}
         </button>
       </div>
@@ -194,7 +216,17 @@ onMounted(load)
         <section class="sheet" role="dialog" aria-label="充值">
           <header class="sheet-head">
             <h2>充值金币</h2>
-            <button class="sheet-close" aria-label="关闭" @click="closeRecharge">✕</button>
+            <button class="sheet-close" aria-label="关闭" @click="closeRecharge">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M6.4 6.4l11.2 11.2M17.6 6.4L6.4 17.6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
           </header>
           <p class="sheet-sub">1 元 = 100 金币，一集 30 金币约 0.3 元</p>
 
@@ -206,14 +238,25 @@ onMounted(load)
             <button
               v-for="item in rechargePackages"
               :key="item.id"
-              class="pkg"
+              class="pkg tap"
               :class="{ active: rechargeSelectedId === item.id }"
               :disabled="rechargePaying"
               @click="selectPackage(item.id)"
             >
               <span class="pkg-coins">{{ item.coins }}<em>金币</em></span>
               <span class="pkg-price">¥{{ (item.amountCents / 100).toFixed(0) }}</span>
-              <span v-if="rechargeSelectedId === item.id" class="pkg-check">✓</span>
+              <span v-if="rechargeSelectedId === item.id" class="pkg-check">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M4.8 12.6l4.8 4.8L19.2 6.8"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
             </button>
           </div>
 
@@ -255,13 +298,22 @@ onMounted(load)
 }
 
 .back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  font-size: 22px;
-  line-height: 1;
   color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.back svg {
+  width: 18px;
+  height: 18px;
 }
 
 .top h1 {
@@ -278,10 +330,10 @@ onMounted(load)
 .balance-card {
   padding: 20px 18px;
   border-radius: var(--radius-l);
-  border: 1px solid rgba(255, 192, 70, 0.24);
+  border: 1px solid var(--gold-line);
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 192, 70, 0.22), transparent 60%),
-    linear-gradient(160deg, #1e1a12, var(--surface));
+    radial-gradient(130% 95% at 100% 0%, var(--gold-soft), transparent 56%),
+    linear-gradient(160deg, var(--surface-3), var(--surface) 62%);
 }
 
 .balance-label {
@@ -326,12 +378,12 @@ onMounted(load)
 .recharge {
   margin-left: auto;
   padding: 9px 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 13px;
-  font-weight: 600;
-  color: #241a06;
-  background: linear-gradient(135deg, #ffd479, var(--gold));
-  box-shadow: 0 8px 18px rgba(255, 192, 70, 0.26);
+  font-weight: 700;
+  color: var(--gold-ink);
+  background: var(--gold-grad);
+  box-shadow: 0 8px 18px rgba(255, 192, 70, 0.24);
 }
 
 .rule {
@@ -353,11 +405,11 @@ onMounted(load)
   bottom: calc(84px + var(--safe-bottom));
   transform: translateX(-50%);
   padding: 9px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 13px;
-  font-weight: 600;
-  color: #241a06;
-  background: linear-gradient(135deg, #ffd479, var(--gold));
+  font-weight: 700;
+  color: var(--gold-ink);
+  background: var(--gold-grad);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
   z-index: 30;
 }
@@ -379,14 +431,16 @@ onMounted(load)
   z-index: 40;
   display: flex;
   align-items: flex-end;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--overlay);
   backdrop-filter: blur(2px);
 }
 
 .sheet {
   width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
   padding: 18px 16px calc(18px + var(--safe-bottom));
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
   background: var(--surface);
   border-top: 1px solid var(--line);
 }
@@ -423,12 +477,20 @@ onMounted(load)
 }
 
 .sheet-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  font-size: 13px;
   color: var(--text-2);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+}
+
+.sheet-close svg {
+  width: 14px;
+  height: 14px;
 }
 
 .sheet-sub {
@@ -451,13 +513,13 @@ onMounted(load)
   padding: 14px 14px;
   border-radius: var(--radius-m);
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--surface-2);
   text-align: left;
 }
 
 .pkg.active {
-  border-color: rgba(255, 192, 70, 0.7);
-  background: rgba(255, 192, 70, 0.08);
+  border-color: var(--gold);
+  background: var(--gold-soft);
 }
 
 .pkg-coins {
@@ -483,14 +545,19 @@ onMounted(load)
 }
 
 .pkg-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  font-size: 11px;
-  line-height: 20px;
-  text-align: center;
-  color: #241a06;
+  color: var(--gold-ink);
   background: var(--gold);
+}
+
+.pkg-check svg {
+  width: 12px;
+  height: 12px;
 }
 
 .pkg-skeleton {
@@ -508,7 +575,7 @@ onMounted(load)
 .sheet-hint {
   margin-top: 12px;
   font-size: 12px;
-  color: #ff8a7a;
+  color: var(--danger);
 }
 
 .pay {
@@ -541,7 +608,15 @@ onMounted(load)
 }
 
 .guest-icon {
-  font-size: 30px;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 2px;
+  color: var(--gold);
+}
+
+.guest-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .guest-title {
@@ -650,23 +725,8 @@ onMounted(load)
   color: var(--accent);
 }
 
-.skeleton {
-  border-radius: 6px;
-  background: linear-gradient(90deg, #1d1d23, #26262e, #1d1d23);
-  background-size: 200% 100%;
-  animation: shimmer 1.2s infinite;
-}
-
 .skeleton.line {
   height: 13px;
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
+  border-radius: var(--radius-xs);
 }
 </style>

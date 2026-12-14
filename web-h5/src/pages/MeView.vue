@@ -213,7 +213,7 @@ onMounted(load)
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7" />
             <path
-              d="M12 7.6v8.8M9.6 10.2h4.8M9.6 13.4h4.8"
+              d="M12 7.4v9.2M8.9 10.2h6.2M8.9 13.6h6.2"
               fill="none"
               stroke="currentColor"
               stroke-width="1.4"
