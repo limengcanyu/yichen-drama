@@ -45,7 +45,7 @@
   --yc-glass-blur: blur(18px) saturate(150%);
 
   --yc-gap: 14px;
-  --yc-page-pad: 16px;
+  --yc-page-pad: 8px;
 
   /* Element Plus 跟同一套 token */
   --el-color-primary: var(--yc-primary);
@@ -100,9 +100,9 @@ body {
 /* ---------- 页面骨架 ---------- */
 
 .page {
-  /* 不定宽也不居中：内容区跟着侧栏走，左右只留 16px 呼吸位 */
+  /* 不定宽也不居中：内容区跟着侧栏走，左右只留 8px 呼吸位 */
   max-width: none;
-  padding: 16px var(--yc-page-pad) 28px;
+  padding: 14px var(--yc-page-pad) 24px;
 }
 
 .page-head {
@@ -235,7 +235,7 @@ body {
 /* ---------- 面板 ---------- */
 
 .panel {
-  padding: 16px;
+  padding: 14px;
   margin-bottom: 16px;
   /* 面板只做「半透明白」，不做 blur：el-table 的 fixed 列依赖 transform 基准，
      祖先一旦有 transform / backdrop-filter，固定列就会和其它列叠在一起 */

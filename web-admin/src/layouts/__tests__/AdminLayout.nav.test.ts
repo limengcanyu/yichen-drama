@@ -49,6 +49,6 @@ describe('后台侧栏导航', () => {
     const page = /\.page\s*\{([\s\S]*?)\}/.exec(css)?.[1] ?? ''
     expect(page).toContain('max-width: none')
     expect(page).not.toMatch(/max-width:\s*\d+px/)
-    expect(css).toContain('--yc-page-pad: 16px')
+    expect(css).toContain('--yc-page-pad: 8px')
   })
 })
