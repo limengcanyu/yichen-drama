@@ -45,9 +45,10 @@ describe('后台侧栏导航', () => {
     expect(collapsedBlock).toContain('<template #title>{{ item.label }}</template>')
   })
 
-  it('页面容器不再限宽 1440，避免宽屏下侧栏与表格之间出现大片留白', () => {
+  it('页面容器不再定宽居中，避免宽屏下侧栏与表格之间出现大片留白', () => {
     const page = /\.page\s*\{([\s\S]*?)\}/.exec(css)?.[1] ?? ''
-    expect(page).toContain('max-width: 1680px')
-    expect(page).not.toContain('max-width: 1440px')
+    expect(page).toContain('max-width: none')
+    expect(page).not.toMatch(/max-width:\s*\d+px/)
+    expect(css).toContain('--yc-page-pad: 16px')
   })
 })

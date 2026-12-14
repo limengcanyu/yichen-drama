@@ -45,7 +45,7 @@
   --yc-glass-blur: blur(18px) saturate(150%);
 
   --yc-gap: 14px;
-  --yc-page-pad: 24px;
+  --yc-page-pad: 16px;
 
   /* Element Plus 跟同一套 token */
   --el-color-primary: var(--yc-primary);
@@ -100,10 +100,9 @@ body {
 /* ---------- 页面骨架 ---------- */
 
 .page {
-  /* 宽屏下不再限宽居中：侧栏与表格之间的大片留白主要是这条 max-width 造成的 */
-  max-width: 1680px;
-  margin: 0 auto;
-  padding: 20px var(--yc-page-pad) 32px;
+  /* 不定宽也不居中：内容区跟着侧栏走，左右只留 16px 呼吸位 */
+  max-width: none;
+  padding: 16px var(--yc-page-pad) 28px;
 }
 
 .page-head {
@@ -111,7 +110,7 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .page-head h2 {
