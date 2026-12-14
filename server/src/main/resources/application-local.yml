@@ -50,8 +50,9 @@ yichen:
         return-code: true
     web:
       cors:
-        # 放行 H5 与后台开发服务器；生产留空，由网关与 CDN 负责
-        allowed-origins: http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174
+        # 放行本机任意端口的开发服务器（5173 常被别的项目占用，H5 会顺延到 5175）；
+        # 生产留空，由网关与 CDN 负责
+        allowed-origins: http://localhost:[*],http://127.0.0.1:[*]
 
 springdoc:
   api-docs:
