@@ -24,7 +24,7 @@ import { formatTime } from '../utils/format'
 const auth = useAdminAuthStore()
 const actorId = computed(() => auth.user?.id)
 
-const query = reactive({ keyword: '', role: undefined as string | undefined, status: undefined as number | undefined, page: 1, size: 20 })
+const query = reactive({ keyword: '', role: undefined as string | undefined, status: undefined as number | undefined, page: 1, size: 10 })
 const rows = ref<AdminAccount[]>([])
 const total = ref(0)
 const loading = ref(false)

@@ -12,7 +12,7 @@ const query = reactive({
   keyword: '',
   range: [] as string[],
   page: 1,
-  size: 20,
+  size: 10,
 })
 
 const rows = ref<AdminAuditLog[]>([])
@@ -163,7 +163,7 @@ onMounted(() => {
         :total="total"
         v-model:current-page="query.page"
         v-model:page-size="query.size"
-        :page-sizes="[20, 50, 100]"
+        :page-sizes="[10, 20, 50]"
         @current-change="load"
         @size-change="search"
       />

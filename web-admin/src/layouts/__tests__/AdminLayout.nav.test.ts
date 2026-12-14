@@ -45,6 +45,15 @@ describe('后台侧栏导航', () => {
     expect(collapsedBlock).toContain('<template #title>{{ item.label }}</template>')
   })
 
+  it('壳层锁一屏高度，滚动只发生在 .page', () => {
+    expect(layout).toContain('height: 100vh')
+    expect(layout).toContain('overflow: hidden')
+    const page = /\.page\s*\{([\s\S]*?)\}/.exec(css)?.[1] ?? ''
+    expect(page).toContain('flex: 1')
+    expect(page).toContain('min-height: 0')
+    expect(page).toContain('overflow-y: auto')
+  })
+
   it('页面容器不再定宽居中，避免宽屏下侧栏与表格之间出现大片留白', () => {
     const page = /\.page\s*\{([\s\S]*?)\}/.exec(css)?.[1] ?? ''
     expect(page).toContain('max-width: none')

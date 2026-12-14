@@ -29,7 +29,7 @@ const filters = reactive({
   range: recentRange() as DateRange,
 })
 const page = ref(1)
-const size = ref(20)
+const size = ref(10)
 const rows = ref<AdminPlayLog[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -289,7 +289,7 @@ onMounted(() => {
         :total="total"
         v-model:current-page="page"
         v-model:page-size="size"
-        :page-sizes="[20, 50, 100]"
+        :page-sizes="[10, 20, 50]"
         @current-change="load"
         @size-change="onSizeChange"
       />

@@ -21,7 +21,7 @@ const router = useRouter()
 const auth = useAdminAuthStore()
 const isSuper = computed(() => auth.user?.role === 'SUPER_ADMIN')
 
-const query = reactive({ status: undefined as number | undefined, keyword: '', page: 1, size: 20 })
+const query = reactive({ status: undefined as number | undefined, keyword: '', page: 1, size: 10 })
 const rows = ref<DramaBrief[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -338,7 +338,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   width: 40px;
-  height: 54px;
+  height: 48px;
   flex: none;
   overflow: hidden;
   border-radius: var(--yc-radius-sm);

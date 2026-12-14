@@ -183,7 +183,7 @@ async function logout() {
       </div>
     </el-aside>
 
-    <el-container>
+    <el-container class="body">
       <el-header height="56px" class="header">
         <div class="header-left">
           <el-tooltip :content="collapsed ? '展开菜单' : '收起菜单'" placement="bottom">
@@ -225,8 +225,15 @@ async function logout() {
 
 <style scoped>
 .layout {
-  min-height: 100vh;
+  /* 壳层锁一屏：顶栏与侧栏不跟内容滚，滚动只发生在 .page 里 */
+  height: 100vh;
+  overflow: hidden;
   background: transparent;
+}
+
+.body {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .aside {
@@ -517,6 +524,10 @@ async function logout() {
 }
 
 .main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   padding: 0;
+  overflow: hidden;
 }
 </style>

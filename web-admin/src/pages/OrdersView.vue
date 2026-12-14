@@ -14,7 +14,7 @@ const orderQuery = reactive({
   keyword: '',
   range: [] as string[],
   page: 1,
-  size: 20,
+  size: 10,
 })
 const orderRows = ref<AdminOrder[]>([])
 const orderTotal = ref(0)
@@ -25,7 +25,7 @@ const flowQuery = reactive({
   bizType: '',
   range: [] as string[],
   page: 1,
-  size: 20,
+  size: 10,
 })
 const flowRows = ref<AdminFlow[]>([])
 const flowTotal = ref(0)
@@ -36,7 +36,7 @@ const diffQuery = reactive({
   status: undefined as number | undefined,
   type: '',
   page: 1,
-  size: 20,
+  size: 10,
 })
 const diffRows = ref<AdminDiff[]>([])
 const diffTotal = ref(0)
@@ -251,7 +251,7 @@ onMounted(() => {
             :total="orderTotal"
             v-model:current-page="orderQuery.page"
             v-model:page-size="orderQuery.size"
-            :page-sizes="[20, 50, 100]"
+            :page-sizes="[10, 20, 50]"
             @current-change="loadOrders"
             @size-change="searchOrders"
           />
@@ -318,7 +318,7 @@ onMounted(() => {
             :total="flowTotal"
             v-model:current-page="flowQuery.page"
             v-model:page-size="flowQuery.size"
-            :page-sizes="[20, 50, 100]"
+            :page-sizes="[10, 20, 50]"
             @current-change="loadFlows"
             @size-change="searchFlows"
           />
@@ -401,7 +401,7 @@ onMounted(() => {
             :total="diffTotal"
             v-model:current-page="diffQuery.page"
             v-model:page-size="diffQuery.size"
-            :page-sizes="[20, 50, 100]"
+            :page-sizes="[10, 20, 50]"
             @current-change="loadDiffs"
             @size-change="searchDiffs"
           />
