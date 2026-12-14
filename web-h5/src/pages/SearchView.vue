@@ -115,9 +115,9 @@ onBeforeUnmount(() => {
 <template>
   <main class="search">
     <header class="bar">
-      <button class="back" aria-label="返回" @click="goBack">
+      <button class="back tap" aria-label="返回" @click="goBack">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M15 4l-8 8 8 8" />
+          <path d="M15 5 8 12l7 7" />
         </svg>
       </button>
       <label class="field">
@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
           @input="state.onInput()"
           @keyup.enter="submitSearch()"
         />
-        <button v-if="state.keyword.value" class="clear" aria-label="清空" @click="clearKeyword">
+        <button v-if="state.keyword.value" class="clear tap" aria-label="清空" @click="clearKeyword">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -148,10 +148,10 @@ onBeforeUnmount(() => {
     <section v-if="!state.keyword.value && history.length" class="recent">
       <div class="recent-head">
         <p class="section-title">最近搜索</p>
-        <button class="clear-recent" @click="clearRecent">清空</button>
+        <button class="clear-recent tap" @click="clearRecent">清空</button>
       </div>
       <div class="recent-chips">
-        <button v-for="kw in history" :key="kw" class="recent-chip" @click="applyHistory(kw)">
+        <button v-for="kw in history" :key="kw" class="recent-chip tap" @click="applyHistory(kw)">
           {{ kw }}
         </button>
       </div>
@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
       <article v-for="d in hot" :key="d.id" class="card" @click="openDrama(d.id)">
         <div class="cover">
           <PosterCover :drama-id="d.id" :title="d.title" :cover-url="d.coverUrl" ratio="3:4" />
-          <span class="badge">{{ d.totalEpisodes }} 集</span>
+          <span class="badge">{{ d.totalEpisodes }} 集全</span>
           <HeatTag class="heat" :value="d.heat" />
         </div>
         <h2 class="title">{{ d.title }}</h2>
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
     <template v-else>
       <p v-if="state.error.value" class="state">
         {{ state.error.value }}
-        <button class="retry" @click="retry">重试</button>
+        <button class="retry tap" @click="retry">重试</button>
       </p>
 
       <template v-else>
@@ -207,7 +207,12 @@ onBeforeUnmount(() => {
         </section>
 
         <div v-if="!state.loading.value && state.searched.value && !state.results.value.length" class="empty">
-          <div class="empty-icon">🔍</div>
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.7" />
+              <path d="M15.6 15.6l4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+          </div>
           <p>没有找到「{{ state.keyword.value.trim() }}」</p>
           <p class="empty-hint">换个剧名试试，或者看看大家在看什么</p>
           <button class="btn btn-ghost" @click="clearKeyword">看看大家都在看</button>
@@ -215,7 +220,7 @@ onBeforeUnmount(() => {
 
         <button
           v-if="state.hasMore() && !state.loading.value"
-          class="more"
+          class="more tap"
           @click="loadMore"
         >
           加载更多
@@ -240,15 +245,24 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 12px 0 10px;
-  background: linear-gradient(180deg, var(--bg) 78%, rgba(8, 8, 10, 0));
+  background: var(--head-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .back {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .back svg,
@@ -262,8 +276,8 @@ onBeforeUnmount(() => {
 }
 
 .back svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 }
 
 .field {
@@ -275,11 +289,15 @@ onBeforeUnmount(() => {
   padding: 0 12px;
   background: var(--surface-2);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
+  transition:
+    border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
 }
 
 .field:focus-within {
-  border-color: var(--line-strong);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .icon {
@@ -315,7 +333,7 @@ onBeforeUnmount(() => {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--line-strong);
   color: var(--text-2);
   flex: none;
 }
@@ -351,15 +369,12 @@ onBeforeUnmount(() => {
   color: var(--muted);
 }
 
-.clear-recent:active {
-  color: var(--text);
-}
 
 .recent-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding-bottom: 14px;
+  padding-bottom: 18px;
 }
 
 .recent-chip {
@@ -368,15 +383,11 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 7px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   border: 1px solid var(--line);
   font-size: 13px;
   color: var(--text);
-}
-
-.recent-chip:active {
-  background: var(--surface-2);
 }
 
 .count {
@@ -403,16 +414,20 @@ onBeforeUnmount(() => {
   box-shadow: var(--shadow-card);
 }
 
+/* 与首页同款：胶囊、10px、玻璃底（P14-02） */
 .badge {
   position: absolute;
   top: 8px;
   left: 8px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 600;
   color: #fff;
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 /* 位置由页面给，字号与配色交给 HeatTag */
@@ -429,9 +444,10 @@ onBeforeUnmount(() => {
 }
 
 .title {
-  margin-top: 8px;
+  margin-top: 9px;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -440,6 +456,7 @@ onBeforeUnmount(() => {
 .sub {
   margin-top: 3px;
   font-size: 11px;
+  line-height: 1.3;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -468,8 +485,14 @@ onBeforeUnmount(() => {
 }
 
 .empty-icon {
-  font-size: 34px;
-  opacity: 0.6;
+  width: 44px;
+  height: 44px;
+  color: var(--ink-ghost);
+}
+
+.empty-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .empty p {
@@ -490,7 +513,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 42px;
   margin: 18px 0 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--text-2);
   font-size: 14px;
@@ -508,24 +531,9 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-m);
 }
 
-.skeleton {
-  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 37%, var(--surface) 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.4s ease infinite;
-}
-
 .line {
   height: 12px;
   margin-top: 9px;
-  border-radius: 6px;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: 0 0;
-  }
+  border-radius: var(--radius-xs);
 }
 </style>
