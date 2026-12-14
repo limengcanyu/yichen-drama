@@ -245,21 +245,26 @@ onMounted(load)
         <el-table-column label="最近登录" min-width="140">
           <template #default="{ row }">{{ formatTime(row.lastLoginAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column label="操作" width="168" fixed="right">
           <template #default="{ row }">
-            <el-tooltip :disabled="!disableHint(row, actorId)" :content="disableHint(row, actorId)">
-              <span>
-                <el-button
-                  link
-                  :type="row.status === 1 ? 'danger' : 'success'"
-                  :disabled="row.status === 1 && !canDisable(row, actorId)"
-                  @click="doToggle(row)"
-                >
-                  {{ row.status === 1 ? '停用' : '启用' }}
-                </el-button>
-              </span>
-            </el-tooltip>
-            <el-button link type="primary" @click="openReset(row)">重置密码</el-button>
+            <div class="ops">
+              <el-tooltip :disabled="!disableHint(row, actorId)" :content="disableHint(row, actorId)">
+                <span>
+                  <el-button
+                    size="small"
+                    class="ops-btn"
+                    :class="row.status === 1 ? 'ops-btn--danger' : 'ops-btn--ok'"
+                    :disabled="row.status === 1 && !canDisable(row, actorId)"
+                    @click="doToggle(row)"
+                  >
+                    {{ row.status === 1 ? '停用' : '启用' }}
+                  </el-button>
+                </span>
+              </el-tooltip>
+              <el-button size="small" class="ops-btn ops-btn--neutral" @click="openReset(row)">
+                重置密码
+              </el-button>
+            </div>
           </template>
         </el-table-column>
         <template #empty>

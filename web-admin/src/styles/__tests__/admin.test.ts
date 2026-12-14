@@ -61,6 +61,18 @@ describe('后台视觉系统', () => {
     expect(css).toContain('--el-table-bg-color: transparent')
   })
 
+  it('操作列按钮有底色与四个语义变体（P13-06）', () => {
+    // 纯描边按钮在表格里像占位符，这里守住「渐变底 + 内高光 + 语义变体」
+    expect(css).toContain('.el-button.ops-btn {')
+    expect(css).toMatch(/\.el-button\.ops-btn\s*\{[^}]*background: linear-gradient/)
+    expect(css).toMatch(/\.el-button\.ops-btn\s*\{[^}]*inset 0 1px 0 rgba\(255, 255, 255/)
+    for (const variant of ['ops-btn--icon', 'ops-btn--danger', 'ops-btn--ok', 'ops-btn--neutral']) {
+      expect(css).toContain(`.el-button.${variant}`)
+    }
+    // 禁用态要退回素色，不能保留 hover 的抬升
+    expect(css).toMatch(/\.el-button\.ops-btn\.is-disabled\s*\{[^}]*transform: none/)
+  })
+
   it('旧的硬编码色值没有回流', () => {
     for (const legacy of ['#ebeef5', '#8a8f99', '#a8adb8', '#1f2329']) {
       expect(css).not.toContain(legacy)

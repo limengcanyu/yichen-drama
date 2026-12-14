@@ -414,6 +414,118 @@ body {
   color: var(--yc-ink-3);
   font-size: 13px;
 }
+/* ---------- 表格操作列按钮 ---------- */
+
+/* 操作列按钮统一走「浅色渐变底 + 顶部内高光」：纯描边按钮在表格里像个占位符，
+   给一层淡色底和 1px 高光之后有实心按键盘的质感，hover 再抬 1px。 */
+.ops {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.el-button.ops-btn {
+  --el-button-bg-color: transparent;
+  --el-button-text-color: var(--yc-primary);
+  --el-button-border-color: rgba(63, 95, 224, 0.18);
+  --el-button-hover-bg-color: transparent;
+  --el-button-hover-text-color: var(--yc-primary);
+  --el-button-hover-border-color: rgba(63, 95, 224, 0.34);
+  --el-button-active-bg-color: transparent;
+  --el-button-active-border-color: rgba(63, 95, 224, 0.42);
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid rgba(63, 95, 224, 0.18);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f2f6ff 0%, #e9efff 100%);
+  color: var(--yc-primary);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 1px rgba(23, 32, 68, 0.05);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.el-button.ops-btn:hover:not(.is-disabled) {
+  background: linear-gradient(180deg, #e8efff 0%, #dde6ff 100%);
+  border-color: rgba(63, 95, 224, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 3px 8px rgba(63, 95, 224, 0.18);
+  transform: translateY(-1px);
+}
+
+.el-button.ops-btn:active:not(.is-disabled) {
+  transform: translateY(0);
+  box-shadow: inset 0 1px 3px rgba(23, 32, 68, 0.1);
+}
+
+.el-button.ops-btn.is-disabled {
+  background: var(--yc-surface-2);
+  border-color: var(--yc-border);
+  color: var(--yc-ink-3);
+  box-shadow: none;
+  transform: none;
+}
+
+/* 图标按钮：宽高一致，不撑列宽 */
+.el-button.ops-btn--icon {
+  width: 26px;
+  padding: 0;
+}
+
+/* 危险动作（停用、下架）：同一层底感换成警示色 */
+.el-button.ops-btn--danger {
+  border-color: rgba(214, 69, 69, 0.2);
+  background: linear-gradient(180deg, #fff4f4 0%, #fdeaea 100%);
+  color: var(--yc-danger);
+}
+
+.el-button.ops-btn--danger:hover:not(.is-disabled) {
+  border-color: rgba(214, 69, 69, 0.34);
+  background: linear-gradient(180deg, #ffeaea 0%, #fbdede 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 3px 8px rgba(214, 69, 69, 0.18);
+}
+
+/* 正向动作（启用、通过）：绿色底 */
+.el-button.ops-btn--ok {
+  border-color: rgba(47, 145, 90, 0.22);
+  background: linear-gradient(180deg, #f1fbf5 0%, #e6f7ee 100%);
+  color: #2f915a;
+}
+
+.el-button.ops-btn--ok:hover:not(.is-disabled) {
+  border-color: rgba(47, 145, 90, 0.36);
+  background: linear-gradient(180deg, #e8f9f0 0%, #daf2e6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 3px 8px rgba(47, 145, 90, 0.18);
+}
+
+/* 中性动作（更多、重置密码）：灰蓝底，不与主操作抢视线 */
+.el-button.ops-btn--neutral {
+  border-color: rgba(23, 32, 68, 0.12);
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f4f9 100%);
+  color: var(--yc-ink-2);
+}
+
+.el-button.ops-btn--neutral:hover:not(.is-disabled) {
+  border-color: rgba(23, 32, 68, 0.2);
+  background: linear-gradient(180deg, #f4f7fb 0%, #e9eef6 100%);
+  color: var(--yc-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 3px 8px rgba(23, 32, 68, 0.12);
+}
+
 /* ---------- 滚动条 ---------- */
 
 * {

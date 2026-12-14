@@ -236,11 +236,15 @@ onMounted(async () => {
         <el-table-column label="操作" width="140" fixed="right" align="right">
           <template #default="{ row }">
             <div class="ops">
-              <el-button size="small" plain @click="router.push(`/dramas/${row.id}`)">编辑</el-button>
+              <el-button size="small" class="ops-btn" @click="router.push(`/dramas/${row.id}`)">编辑</el-button>
               <el-dropdown trigger="click" @command="onCommand">
-                <button class="more" type="button" aria-label="更多操作">
+                <el-button
+                  size="small"
+                  class="ops-btn ops-btn--neutral ops-btn--icon"
+                  aria-label="更多操作"
+                >
                   <AppIcon name="dots" :size="16" />
-                </button>
+                </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item :command="{ cmd: 'insight', row }">查看数据</el-dropdown-item>
@@ -458,33 +462,5 @@ onMounted(async () => {
   font-size: 13px;
   color: var(--yc-ink-2);
   font-variant-numeric: tabular-nums;
-}
-
-.ops {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid transparent;
-  border-radius: var(--yc-radius-sm);
-  background: transparent;
-  color: var(--yc-ink-3);
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-
-.more:hover {
-  background: var(--yc-surface-2);
-  color: var(--yc-ink);
 }
 </style>

@@ -250,7 +250,7 @@ onMounted(load)
           </el-table-column>
           <el-table-column label="操作" width="90" align="center">
             <template #default="{ row }">
-              <el-button link type="primary" size="small" @click="openMembers(row.key)">看名单</el-button>
+              <el-button size="small" class="ops-btn" @click="openMembers(row.key)">看名单</el-button>
             </template>
           </el-table-column>
           <template #empty>
@@ -279,7 +279,7 @@ onMounted(load)
             <span class="seg-share">{{ percent(row.share) }}</span>
             <span class="seg-money">{{ formatYuan(row.cents) }}</span>
             <span class="seg-unlocks">人均 {{ formatUnlocks(row.avgUnlocks) }} 集</span>
-            <el-button link type="primary" size="small" @click="openMembers(row.key)">看名单</el-button>
+            <el-button size="small" class="ops-btn" @click="openMembers(row.key)">看名单</el-button>
           </div>
         </div>
         <p v-if="behaviors.length" class="hint">
