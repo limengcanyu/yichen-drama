@@ -1,22 +1,77 @@
-/* 设计令牌：暗色底 + 短剧红，参考抖音的信息密度与层级 */
+/* 观众端设计令牌（P14-01）
+ *
+ * 三层：
+ *   1. :root token —— 底色 / 表面 / 描边 / 文本 / 主色 / 圆角 / 阴影 / 动效 / 纹理
+ *   2. 基元 —— .btn / .tap / 骨架屏 / 焦点环
+ *   3. 降级 —— prefers-reduced-motion
+ *
+ * 页面 scoped 样式只引用变量，不再写十六进制色值。
+ * 旧变量名（--bg / --surface / --shadow-card 等）全部保留，页面无需改动。
+ */
+
 :root {
+  /* 底色：竖向渐变 + 顶部玫红光晕，替代原来的纯色平涂 */
   --bg: #08080a;
+  --bg-deep: #050506;
+  --bg-raise: #0b0b10;
+  --bg-grad:
+    radial-gradient(120% 60% at 50% -10%, rgba(255, 45, 85, 0.17), transparent 62%),
+    linear-gradient(180deg, #0b0b10 0%, #08080a 42%, #050506 100%);
+
+  /* 表面：四级，卡片 / 抽屉 / 浮层各取所需 */
   --surface: #141418;
   --surface-2: #1d1d23;
+  --surface-3: #26262e;
+  --surface-glass: rgba(20, 20, 24, 0.72);
+  --overlay: rgba(0, 0, 0, 0.62);
+
+  /* 描边 */
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
+  --line-soft: rgba(255, 255, 255, 0.05);
+  --hairline: rgba(255, 255, 255, 0.06);
+
+  /* 文本 */
   --text: #f4f4f6;
   --text-2: #b6b6bf;
   --muted: #7c7c86;
+  --ink-ghost: rgba(255, 255, 255, 0.38);
+
+  /* 主色 */
   --accent: #ff2d55;
+  --accent-hi: #ff3b5c;
+  --accent-deep: #e11d4a;
   --accent-soft: rgba(255, 45, 85, 0.14);
+  --accent-grad: linear-gradient(135deg, var(--accent-hi), var(--accent) 55%, var(--accent-deep));
   --gold: #ffc046;
+  --gold-soft: rgba(255, 192, 70, 0.1);
+  --success: #4ade80;
+
+  /* 圆角 */
+  --radius-xs: 6px;
   --radius-s: 8px;
   --radius-m: 14px;
   --radius-l: 20px;
-  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.45);
+  --radius-pill: 999px;
+
+  /* 阴影：三档，--shadow-card 保留为旧名别名 */
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --elev-2: 0 8px 30px rgba(0, 0, 0, 0.45);
+  --elev-3: 0 18px 48px rgba(0, 0, 0, 0.55);
+  --shadow-card: var(--elev-2);
+
+  /* 动效 */
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 280ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  /* 纹理：140×140 的 feTurbulence 平铺，无外部请求 */
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+
   --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
 }
 
 * {
@@ -27,7 +82,7 @@
 html,
 body {
   margin: 0;
-  background: #000;
+  background: var(--bg-deep);
   color: var(--text);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
@@ -64,6 +119,12 @@ a {
   text-decoration: none;
 }
 
+/* 键盘焦点：只在键盘操作时出现，鼠标点击不弹环 */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* 通用文本按钮 / 主按钮 */
 .btn {
   display: inline-flex;
@@ -72,11 +133,11 @@ a {
   gap: 6px;
   height: 44px;
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.3px;
-  transition: transform 0.16s ease, background 0.16s ease;
+  transition: transform var(--dur-fast) var(--ease-out), background var(--dur) var(--ease-out);
 }
 
 .btn:active {
@@ -89,7 +150,7 @@ a {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #ff3b5c, #ff2d55 55%, #e11d4a);
+  background: var(--accent-grad);
   color: #fff;
   box-shadow: 0 10px 24px rgba(255, 45, 85, 0.28);
 }
@@ -98,6 +159,16 @@ a {
   background: rgba(255, 255, 255, 0.1);
   color: var(--text);
   border: 1px solid var(--line);
+}
+
+/* 按压基元：卡片 / 剧集格 / 列表行统一挂这个类（P14-02 起逐页套用） */
+.tap {
+  transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out);
+}
+
+.tap:active {
+  transform: scale(0.97);
+  filter: brightness(1.08);
 }
 
 /* 骨架屏 */
@@ -125,4 +196,16 @@ a {
 ::-webkit-scrollbar {
   width: 0;
   height: 0;
+}
+
+/* 动效降级：前庭敏感的用户不该被骨架屏和位移动画晃到 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

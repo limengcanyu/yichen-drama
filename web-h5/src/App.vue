@@ -80,9 +80,24 @@ function goLogin() {
   width: 100%;
   max-width: 480px;
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--bg-grad);
   position: relative;
   overflow-x: hidden;
+}
+
+/* 细噪点：挂在手机壳上而不是 body，宽屏时不会铺到壳外；
+   fixed 让它只绘制视口，长页面滚动时纹理不跟着内容拉伸 */
+.screen::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  margin: 0 auto;
+  max-width: 480px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: var(--noise);
+  background-size: 140px 140px;
 }
 
 .screen.with-tab {
