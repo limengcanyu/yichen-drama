@@ -1,15 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
+// 首页是首屏，直接进主包；其余页面按路由拆包，第一次进某个页面才拉它那一份代码
 import HomeView from '../pages/HomeView.vue'
-import DramaView from '../pages/DramaView.vue'
-import PlayView from '../pages/PlayView.vue'
-import LoginView from '../pages/LoginView.vue'
-import MeView from '../pages/MeView.vue'
-import WalletView from '../pages/WalletView.vue'
-import SearchView from '../pages/SearchView.vue'
-import RankingView from '../pages/RankingView.vue'
-import TheaterView from '../pages/TheaterView.vue'
-import LegalView from '../pages/LegalView.vue'
-import AboutView from '../pages/AboutView.vue'
+
+const DramaView = () => import('../pages/DramaView.vue')
+const PlayView = () => import('../pages/PlayView.vue')
+const LoginView = () => import('../pages/LoginView.vue')
+const MeView = () => import('../pages/MeView.vue')
+const WalletView = () => import('../pages/WalletView.vue')
+const SearchView = () => import('../pages/SearchView.vue')
+const RankingView = () => import('../pages/RankingView.vue')
+const TheaterView = () => import('../pages/TheaterView.vue')
+const LegalView = () => import('../pages/LegalView.vue')
+const AboutView = () => import('../pages/AboutView.vue')
 
 export const router = createRouter({
   history: createWebHistory(),

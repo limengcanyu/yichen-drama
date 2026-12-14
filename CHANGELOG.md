@@ -1420,6 +1420,8 @@ CSS 有个坑：Vitest 默认把 CSS 全桩成空串，`import theme from '../th
 
 回归结果：后端 455 条（251 条门控跳过）、H5 251 条、后台 165 条、两侧 lint + `vue-tsc` + 生产构建全过，`全部通过 ✔`。
 
+观众端 H5 的首屏瘦了一圈：路由改成按页拆包（首页留主包，详情、播放、钱包、搜索等各成一个 chunk），`vue`/`vue-router`/`pinia` 单独抽成 vendor 块。首屏 JS 从 205KB 降到 132KB（gzip 75.1KB → 52.8KB），CSS 从 66KB 降到 13.5KB（gzip 11.8KB → 3.9KB），合计 gzip 后 86.9KB → 56.7KB。hls.js 本来就是播放页动态引入的 600KB 独立包，首屏一直不下它，顺手把 `chunkSizeWarningLimit` 调到 700 消掉那条无意义的告警。另外补了 favicon（内联 SVG）、`theme-color` 和 description，省掉一次 `/favicon.ico` 的 404。
+
 README 的演示动图重录了一版：旧图还是 P14 之前的视觉，现在是「首页 → 首页滚动 → 详情 → 详情滚动 → 播放 → 选集抽屉」六帧淡入淡出，320×549 / 8fps / 8.6 秒，1.3MB → 963KB。用的是内置浏览器 884×916 视口下 480px 栏宽的截图裁切，不带浏览器边框，也不带自动化指针。
 
 P14 是完整阶段，按小版本发：`v1.5.0`，发版说明 `docs/release-notes/v1.5.0.md`。后台 `package.json` 与 lock 一起提到 1.5.0（上一版发 1.4.1 时 lock 漏改，还停在 1.4.0）。
