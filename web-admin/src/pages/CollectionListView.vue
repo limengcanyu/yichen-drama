@@ -147,7 +147,7 @@ onMounted(load)
 
       <div class="table-wrap" ref="wrap">
         <el-table v-loading="loading" :data="rows" class="table" row-key="id" :height="height">
-          <el-table-column label="专题" min-width="206">
+          <el-table-column label="专题" min-width="186">
             <template #default="{ row }">
               <div class="collection">
                 <div class="cover" :class="`cover-tone-${coverTone(row.name)}`">
@@ -162,14 +162,14 @@ onMounted(load)
             </template>
           </el-table-column>
 
-          <el-table-column label="成员" width="92">
+          <el-table-column label="成员" width="80">
             <template #default="{ row }">
               <span v-if="row.dramaCount > 0" class="count">{{ row.dramaCount }} 部</span>
               <span v-else class="count is-empty">还没有剧</span>
             </template>
           </el-table-column>
 
-          <el-table-column label="状态" width="88">
+          <el-table-column label="状态" width="82">
             <template #default="{ row }">
               <span class="status" :class="`is-${collectionStatus(row.status).type}`">
                 <i />
@@ -178,7 +178,7 @@ onMounted(load)
             </template>
           </el-table-column>
 
-          <el-table-column label="更新时间" min-width="104">
+          <el-table-column label="更新时间" min-width="96">
             <template #default="{ row }">
               <el-tooltip :content="formatTime(row.updatedAt)" placement="top">
                 <span class="time">{{ relativeTime(row.updatedAt) }}</span>

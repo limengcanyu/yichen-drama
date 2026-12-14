@@ -173,7 +173,7 @@ onMounted(async () => {
 
       <div class="table-wrap" ref="wrap">
         <el-table v-loading="loading" :data="rows" class="table" row-key="id" :height="height">
-        <el-table-column label="剧集" min-width="180">
+        <el-table-column label="剧集" min-width="172">
           <template #default="{ row }">
             <div class="drama">
               <div class="cover" :class="`cover-tone-${coverTone(row.title)}`">
@@ -190,7 +190,7 @@ onMounted(async () => {
           </template>
         </el-table-column>
 
-        <el-table-column label="分集" min-width="110">
+        <el-table-column label="分集" min-width="104">
           <template #default="{ row }">
             <div class="eps">
               <span class="eps-num"><b>{{ row.readyEpisodes }}</b> / {{ row.totalEpisodes }} 集</span>
@@ -204,7 +204,7 @@ onMounted(async () => {
           </template>
         </el-table-column>
 
-        <el-table-column label="状态" width="84">
+        <el-table-column label="状态" width="82">
           <template #default="{ row }">
             <span class="status" :class="`is-${dramaStatus(row.status).type}`">
               <i />
@@ -228,6 +228,7 @@ onMounted(async () => {
                 编辑
               </el-button>
               <el-button
+                v-if="row.status !== 0"
                 size="small"
                 class="ops-btn ops-btn--neutral"
                 @click="router.push(`/dramas/${row.id}/insight`)"

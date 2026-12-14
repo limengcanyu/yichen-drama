@@ -74,8 +74,8 @@ describe('后台视觉系统', () => {
     // 操作列按钮组左对齐：行与行之间按钮左边缘要齐
     expect(css).toMatch(/\.ops\s*\{[^}]*justify-content: flex-start/)
     // Element 相邻按钮的 12px margin 会和 flex gap 叠加：上架按钮被 tooltip 的 span 包着，
-    // 不带这段 margin，就会比下架偏右。必须清零。
-    expect(css).toMatch(/\.ops \.el-button \+ \.el-button\s*\{[^}]*margin-left: 0/)
+    // 用 `+` 选不中它后面的「删除」，残留的 margin 正好把四个按钮挤到第二行。必须对所有按钮清零。
+    expect(css).toMatch(/\.ops \.el-button\s*\{[^}]*margin-left: 0/)
     expect(css).toMatch(/\.ops\s*\{[^}]*gap: 5px/)
   })
 

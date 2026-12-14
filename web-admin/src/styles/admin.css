@@ -18,7 +18,9 @@
 
   --yc-ink: #1b2130;
   --yc-ink-2: #4c5566;
-  --yc-ink-3: #8b94a6;
+  /* 次要文字：在 #fff 上 4.8:1、在 --yc-surface-2 上 4.6:1，12px 也能读清；
+     原 #8b94a6 只有 3.05:1，整屏说明文发灰 */
+  --yc-ink-3: #6a7588;
 
   --yc-primary: #3f5fe0;
   --yc-primary-weak: #eef2ff;
@@ -365,6 +367,9 @@ body {
 
 .el-table th.el-table__cell {
   background: rgba(248, 250, 252, 0.72);
+  /* 表头是结构性标签，和正文的「说明文」同色会让每张表都软塌塌的；
+     升一档到 ink-2（#f8fafc 上 6.6:1），一眼能分出表头与表体 */
+  color: var(--yc-ink-2);
   font-weight: 600;
   font-size: 12px;
 }
@@ -485,7 +490,9 @@ body {
 
 /* Element 默认给相邻按钮加 12px 左边距，和 flex gap 叠加后间距会忽宽忽窄；
    上架按钮被 tooltip 的 span 包着时不带这段 margin，位置就比下架偏右。统一清零，只留 gap。 */
-.ops .el-button + .el-button {
+/* 用「所有按钮」而不是相邻选择器：上架按钮外面套了 tooltip 的 span，
+   `+` 选不中它后面的「删除」，那 12px 会残留下来，四个按钮正好被挤到第二行。 */
+.ops .el-button {
   margin-left: 0;
 }
 

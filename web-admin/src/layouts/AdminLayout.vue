@@ -264,6 +264,12 @@ async function logout() {
   justify-content: center;
 }
 
+/* 折叠态图标外面还包着一层 tooltip 触发层，它自带 20px 左右 padding，
+   48px 的条目里图标就比中线右偏 4.5px。48 − 图标 18 = 30，左右各 15 正好居中。 */
+.aside.collapsed .menu :deep(.el-menu-tooltip__trigger) {
+  padding: 0 15px !important;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -320,11 +326,13 @@ async function logout() {
 }
 
 .menu :deep(.el-menu-item-group__title) {
-  padding: 14px 20px 6px;
+  padding: 14px 18px 6px;
   font-size: 11px;
   line-height: 1;
-  letter-spacing: 0.08em;
-  color: #5d6778;
+  /* 中文加 0.08em 字距会散架，收 0.02em 只留一点呼吸 */
+  letter-spacing: 0.02em;
+  font-weight: 600;
+  color: #8a95a8;
 }
 
 .group-head {
@@ -362,7 +370,8 @@ async function logout() {
   height: 40px;
   line-height: 40px;
   margin: 2px 10px;
-  padding-left: 12px !important;
+  /* 16 + 图标 17 + 间距 10 = 53，与品牌名（16+28+10=54）基本对齐 */
+  padding-left: 16px !important;
   gap: 10px;
   border-radius: var(--yc-radius-sm);
   font-size: 13px;

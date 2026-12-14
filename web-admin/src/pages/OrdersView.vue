@@ -243,11 +243,11 @@ onMounted(() => {
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="下单时间" min-width="130">
-              <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
+            <el-table-column label="下单时间" min-width="138">
+              <template #default="{ row }"><span class="col-time">{{ formatTime(row.createdAt) }}</span></template>
             </el-table-column>
-            <el-table-column label="支付时间" min-width="130">
-              <template #default="{ row }">{{ formatTime(row.paidAt) }}</template>
+            <el-table-column label="支付时间" min-width="138">
+              <template #default="{ row }"><span class="col-time">{{ formatTime(row.paidAt) }}</span></template>
             </el-table-column>
             <el-table-column prop="channelNo" label="渠道流水号" min-width="110" show-overflow-tooltip />
             <template #empty>
@@ -500,5 +500,28 @@ onMounted(() => {
   font-size: 12px;
   color: var(--yc-ink-2);
   letter-spacing: -0.2px;
+}
+
+/* 时间列不折行：130 宽时「2026-12-14 18:52」会断成两行，横向滚到边界就只剩两列孤零零的数字 */
+.col-time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 8 列在窄窗口必然横滑，右缘给一道渐隐——被裁掉的列是「还有内容」而不是「字被切坏」 */
+.table-wrap {
+  position: relative;
+}
+
+.table-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.96) 60%);
+  pointer-events: none;
+  z-index: 2;
 }
 </style>
