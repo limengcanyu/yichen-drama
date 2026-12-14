@@ -9,9 +9,9 @@
 ![Node](https://img.shields.io/badge/Node-20%2B-green)
 
 <p align="center">
-  <img src="docs/images/demo.gif" width="300" alt="首页 → 剧详情 → 播放 → 选集" />
+  <img src="docs/images/demo.gif" width="300" alt="首页 → 专题 → 剧详情 → 播放" />
 </p>
-<p align="center"><sub>首页推荐 → 剧集详情与选集 → 单窗口播放（红果式单播放窗口，不是上下滑信息流）→ 选集与自动连播</sub></p>
+<p align="center"><sub>首页（题材 chips 下是运营专题位）→ 专题页按运营顺序排剧 → 剧集详情与选集 → 单窗口播放（红果式单播放窗口，不是上下滑信息流）</sub></p>
 
 <p align="center">
   <img src="docs/images/admin-dashboard.png" width="820" alt="运营后台数据看板" />

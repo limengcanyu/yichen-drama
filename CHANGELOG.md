@@ -1594,3 +1594,9 @@ H5 只读两个：`GET /api/v1/content/collections`（上架专题 + `dramaCount
 - 375×812 dpr2（Edge CDP）：`scrollWidth === innerWidth === 375`，卡带 `scrollWidth 438 / clientWidth 375`（确实能滑），首页入口带顶 259 / 高 127，第一张剧集卡顶 432——首屏仍整行看到剧集卡
 
 测试：新增 `CollectionRail.test.ts` 6 条（顺序与文案、封面兜底、跳转、空数组不渲染、请求失败静默、单专题照常显示），`cards.style.test.ts` 10→13 条（两页都挂入口、`--edge-fade` 与 96px、卡上不复读「专题」）；H5 **259 → 268 条**，后端补一条 `coverDramaId` 断言（464 条不变），`./scripts/check.sh` 全绿，设计稿 **87 份**。
+
+---
+
+P15 是完整阶段，按小版本发：`v1.6.0`「专题与运营编排」，发版说明 `docs/release-notes/v1.6.0.md`。后台 `package.json` 与 lock 一起提到 1.6.0；`docs/images/demo.gif` 重录成「首页（含专题位）→ 专题页 → 详情 → 播放」，320×569 / 8fps / 5.9s / 945KB。
+
+发版这一版顺手补了本地演示片源：`./scripts/seed_media.sh 9304` 走真实链路（票据 → 直传 → 登记转码 → Worker 转码）造两集样片，否则「选集」是空的——`seed_demo.sql` 只写元数据，不写对象存储里的视频。
