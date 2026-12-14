@@ -35,6 +35,10 @@ describe('剧集列表操作列', () => {
     expect(src).toContain('ops-btn ops-btn--danger-solid') // 删除
   })
 
+  it('操作列左对齐，按钮组不随行伸缩左右摇摆', () => {
+    expect(src).toContain('label="操作" width="264" fixed="right" align="left"')
+  })
+
   it('上架禁用时说清原因', () => {
     expect(src).toContain('还没有转码完成的分集，不能上架')
     expect(src).toMatch(/:disabled="row\.readyEpisodes === 0"/)

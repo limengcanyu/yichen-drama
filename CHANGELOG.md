@@ -979,6 +979,7 @@ P13-01 统一了 token，但页面还是「散」的：顶栏只有账号、没�
 - 上架在无转码完成分集时禁用，并给出 tooltip 说明原因；三种危险动作保留原有确认弹窗
 - 操作列 140 → 264，剧集列 250 → 190，整表列宽合计 806
 - 顺手修了一个 hover 隐患：四个语义变体之前只改 `color`，hover 时会被基础类的主色变量刷成蓝字，现已各自覆盖 `--el-button-hover-text-color`
+- 操作列按钮组改左对齐（`.ops` 的 `justify-content: flex-start`，剧集页 `align="left"`）：上线行 3 个、草稿行 4 个，右对齐时左边缘参差，左对齐后每行起手位置一致
 
 **列宽自适应**
 
@@ -1085,4 +1086,4 @@ P13-05 降到 10 条后，10 条在用户屏幕上只占面板上半截，下半
 - `<el-table>` 跨行书写时按行注入 `:height` 容易漏，操作日志页第一轮就没绑上（表高 1162 顶出面板），靠「表格高是否等于容器高」这条实测才抓到
 - flex 链上任何一层漏 `min-height: 0`，表格都会按内容高度撑开，`overflow: hidden` 形同虚设
 
-测试：新增 `useTableFill.test.ts` 4 条（初值降级、量高、隐藏时保留旧值、卸载断开监听），`listPageSize.test.ts` 重写为 5 条（默认 20 条、`page-sizes` 含 20、`page--fill` + `table-wrap` + `:height`、填充样式存在、单表列宽合计 ≤ 1000），`admin.test.ts` 追加 1 条按钮质感守卫、`DramaListView.ops.test.ts` 新增 4 条操作列守卫，后台 157 条全绿。
+测试：新增 `useTableFill.test.ts` 4 条（初值降级、量高、隐藏时保留旧值、卸载断开监听），`listPageSize.test.ts` 重写为 5 条（默认 20 条、`page-sizes` 含 20、`page--fill` + `table-wrap` + `:height`、填充样式存在、单表列宽合计 ≤ 1000），`admin.test.ts` 追加 1 条按钮质感守卫、`DramaListView.ops.test.ts` 新增 5 条操作列守卫（含左对齐），后台 158 条全绿。

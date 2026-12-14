@@ -71,6 +71,8 @@ describe('后台视觉系统', () => {
     }
     // 禁用态要退回素色，不能保留 hover 的抬升
     expect(css).toMatch(/\.el-button\.ops-btn\.is-disabled\s*\{[^}]*transform: none/)
+    // 操作列按钮组左对齐：行与行之间按钮左边缘要齐
+    expect(css).toMatch(/\.ops\s*\{[^}]*justify-content: flex-start/)
   })
 
   it('旧的硬编码色值没有回流', () => {
