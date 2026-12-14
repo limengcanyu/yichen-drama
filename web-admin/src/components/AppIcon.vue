@@ -25,6 +25,11 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 16 })
       <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
       <path d="M7.5 4.5v15M16.5 4.5v15M2.5 9.5h5M2.5 14.5h5M16.5 9.5h5M16.5 14.5h5" />
     </g>
+    <g v-else-if="name === 'layers'">
+      <path d="M12 3.5 3.5 8l8.5 4.5L20.5 8 12 3.5Z" />
+      <path d="M3.5 12.5 12 17l8.5-4.5" />
+      <path d="M3.5 16.5 12 21l8.5-4.5" />
+    </g>
     <g v-else-if="name === 'orders'">
       <path d="M6 3.5h9l3 3v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z" />
       <path d="M14.5 3.5V7H18M8.5 11h7M8.5 14.5h7M8.5 18h4" />

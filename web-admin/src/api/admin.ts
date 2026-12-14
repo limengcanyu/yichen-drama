@@ -1,5 +1,7 @@
 import { downloadFile, request } from './http'
 import type {
+  AdminCollectionBrief,
+  AdminCollectionDetail,
   AdminAccount,
   AdminAuditLog,
   AuditQuery,
@@ -12,6 +14,7 @@ import type {
   AdminEpisode,
   AdminMe,
   Category,
+  CollectionForm,
   DashboardData,
   DramaInsightData,
   FunnelData,
@@ -242,4 +245,35 @@ export function repairPartitions() {
     url: '/api/v1/admin/play-log/partitions/repair',
     method: 'post',
   })
+}
+
+// ---- P15 专题 ----
+
+export function listCollections(params: { status?: number; keyword?: string; page: number; size: number }) {
+  return request<PageResult<AdminCollectionBrief>>({ url: '/api/v1/admin/collections', params })
+}
+
+export function getCollection(id: number) {
+  return request<AdminCollectionDetail>({ url: `/api/v1/admin/collections/${id}` })
+}
+
+export function createCollection(form: CollectionForm) {
+  return request<{ id: number }>({ url: '/api/v1/admin/collections', method: 'POST', data: form })
+}
+
+export function updateCollection(id: number, form: CollectionForm) {
+  return request<void>({ url: `/api/v1/admin/collections/${id}`, method: 'PUT', data: form })
+}
+
+/** 整表替换：数组顺序就是专题顺序。 */
+export function replaceCollectionItems(id: number, dramaIds: number[]) {
+  return request<void>({ url: `/api/v1/admin/collections/${id}/items`, method: 'PUT', data: { dramaIds } })
+}
+
+export function setCollectionStatus(id: number, status: number) {
+  return request<void>({ url: `/api/v1/admin/collections/${id}/status`, method: 'PUT', data: { status } })
+}
+
+export function deleteCollection(id: number) {
+  return request<void>({ url: `/api/v1/admin/collections/${id}`, method: 'DELETE' })
 }

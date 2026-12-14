@@ -24,6 +24,8 @@ import com.yichen.drama.content.service.CoverUrlFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,6 +40,8 @@ import java.util.stream.Collectors;
  */
 @Service
 public class AdminCollectionService {
+
+    private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
 
     /** 一个专题最多几部剧：超出这个数专题页就不是「一屏看完」了。 */
     private static final int MAX_ITEMS = 30;
@@ -91,7 +95,7 @@ public class AdminCollectionService {
                             collection.getSummary(), collection.getStatus() == null ? 0 : collection.getStatus(),
                             collection.getCoverDramaId(), memberIds.size(),
                             cover == null ? null : coverUrlFactory.of(cover.getCoverKey()),
-                            collection.getUpdatedAt());
+                            toMillis(collection.getUpdatedAt()));
                 })
                 .toList();
         return PageResult.of(list, result.getTotal(), page, size);
@@ -282,5 +286,9 @@ public class AdminCollectionService {
     /** 审计 detail 是手拼 JSON，字符串里只可能来自运营输入，引号要转义。 */
     private String quote(String value) {
         return "\"" + (value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"")) + "\"";
+    }
+
+    private static Long toMillis(LocalDateTime time) {
+        return time == null ? null : time.atZone(ZONE).toInstant().toEpochMilli();
     }
 }

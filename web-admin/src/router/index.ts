@@ -25,6 +25,18 @@ const router = createRouter({
           component: () => import('../pages/DramaInsightView.vue'),
           meta: { title: '剧集数据' },
         },
+        {
+          path: 'collections',
+          name: 'collections',
+          component: () => import('../pages/CollectionListView.vue'),
+          meta: { title: '专题管理' },
+        },
+        {
+          path: 'collections/:id(\\d+)',
+          name: 'collection-edit',
+          component: () => import('../pages/CollectionEditView.vue'),
+          meta: { title: '专题编辑' },
+        },
         { path: 'orders', name: 'orders', component: () => import('../pages/OrdersView.vue'), meta: { title: '订单与流水' } },
         { path: 'dashboard', name: 'dashboard', component: () => import('../pages/DashboardView.vue'), meta: { title: '数据看板' } },
         {

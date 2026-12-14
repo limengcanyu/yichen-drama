@@ -18,7 +18,14 @@ const NAV_CLOSED_KEY = 'yc.admin.navClosedGroups'
 
 /** 侧栏分组：顺序即展示顺序，adminOnly 的组只对能管账号的角色出现 */
 const navGroups: NavGroup[] = [
-  { key: 'content', title: '内容', items: [{ path: '/dramas', icon: 'film', label: '剧集管理' }] },
+  {
+    key: 'content',
+    title: '内容',
+    items: [
+      { path: '/dramas', icon: 'film', label: '剧集管理' },
+      { path: '/collections', icon: 'layers', label: '专题管理' },
+    ],
+  },
   { key: 'trade', title: '交易', items: [{ path: '/orders', icon: 'orders', label: '订单与流水' }] },
   {
     key: 'data',

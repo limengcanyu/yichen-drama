@@ -423,3 +423,40 @@ export interface AdminPartition {
   healthy: boolean
   checkedAt: number
 }
+
+export interface AdminCollectionBrief {
+  id: number
+  name: string
+  summary?: string
+  status: number
+  coverDramaId?: number | null
+  dramaCount: number
+  coverUrl?: string
+  updatedAt?: number
+}
+
+export interface AdminCollectionItem {
+  dramaId: number
+  title: string
+  subtitle?: string
+  coverUrl?: string
+  /** 成员剧的当前状态：0 草稿 1 上线 2 下线。下架后后台仍能看到这一行。 */
+  dramaStatus: number
+  sort: number
+}
+
+export interface AdminCollectionDetail {
+  id: number
+  name: string
+  summary?: string
+  coverDramaId?: number | null
+  sort: number
+  status: number
+  items: AdminCollectionItem[]
+}
+
+export interface CollectionForm {
+  name: string
+  summary?: string
+  coverDramaId?: number | null
+}
