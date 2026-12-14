@@ -37,11 +37,16 @@ describe('剧集卡与页面头部', () => {
     expect(theater).not.toMatch(/\.badge\s*\{[^}]*bottom:\s*6px/)
   })
 
-  it('热度写法统一：SVG 火苗 + 金色数字，不再用 emoji', () => {
-    expect(ranking).toContain('<svg')
-    expect(ranking).not.toContain('🔥')
-    expect(ranking).toMatch(/\.heat\s*\{[^}]*var\(--gold\)/)
-    expect(home).toMatch(/\.heat\s*\{[^}]*var\(--gold\)/)
+  it('热度写法统一：全站只有一份 HeatTag，页面不再各画火苗', () => {
+    const tag = read('../components/HeatTag.vue')
+    expect(tag).toMatch(/\.heat\s*\{[^}]*var\(--gold\)/)
+    expect(tag).toContain('<svg')
+    for (const page of [home, ranking]) {
+      expect(page).toContain('<HeatTag')
+      expect(page).not.toContain('🔥')
+      // 页面只留定位，不再自己写颜色和火苗
+      expect(page).not.toMatch(/\.heat\s*\{[^}]*--gold/)
+    }
   })
 
   it('三页吸顶头部都透出底色并模糊，不再写死 --bg', () => {

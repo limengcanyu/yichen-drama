@@ -2,7 +2,14 @@
 import { computed, ref } from 'vue'
 import { posterSources } from '../utils/poster'
 
-const props = defineProps<{ dramaId: number; title: string; coverUrl?: string; ratio?: '9:16' | '3:4' | '16:9' }>()
+const props = defineProps<{
+  dramaId: number
+  title: string
+  coverUrl?: string
+  ratio?: '9:16' | '3:4' | '16:9'
+  /** card：卡片里的封面（轻遮罩）；hero：详情页整幅大图（重遮罩，页面别再叠一层） */
+  shade?: 'card' | 'hero'
+}>()
 
 const broken = ref(false)
 // 演示数据没有 cover_key 时用本地兜底图（有 WebP 版本）；真实运营封面走 coverUrl
@@ -13,7 +20,7 @@ const showImage = computed(() => !broken.value)
 </script>
 
 <template>
-  <div class="poster" :data-ratio="ratio ?? '3:4'">
+  <div class="poster" :data-ratio="ratio ?? '3:4'" :data-shade="shade ?? 'card'">
     <picture v-if="showImage">
       <source v-if="webpSrc" :srcset="webpSrc" type="image/webp" />
       <img :src="src" :alt="title" loading="lazy" @error="broken = true" />
@@ -21,7 +28,8 @@ const showImage = computed(() => !broken.value)
     <div v-else class="fallback">
       <span>{{ title.slice(0, 1) }}</span>
     </div>
-    <!-- 统一遮罩：顶部压一点给角标，底部压一段给热度 / 标题（P14-02） -->
+    <!-- 统一遮罩：顶部压一点给角标，底部压一段给热度 / 标题（P14-02）；
+         hero 变体压得更重，详情页的标题和底栏要压在图上读得清（P14-03） -->
     <div class="veil" aria-hidden="true"></div>
   </div>
 </template>
@@ -46,6 +54,18 @@ const showImage = computed(() => !broken.value)
     rgba(0, 0, 0, 0) 22%,
     rgba(0, 0, 0, 0) 62%,
     rgba(0, 0, 0, 0.5) 100%
+  );
+}
+
+.poster[data-shade="hero"] .veil {
+  /* 详情页的标题压在整幅图下缘，那一段必须接近 --bg，否则白字读不清 */
+  background: linear-gradient(
+    180deg,
+    rgba(8, 8, 10, 0.5) 0%,
+    rgba(8, 8, 10, 0.1) 24%,
+    rgba(8, 8, 10, 0.55) 62%,
+    rgba(8, 8, 10, 0.96) 88%,
+    #08080a 100%
   );
 }
 

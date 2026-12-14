@@ -10,6 +10,7 @@ import type { DramaBrief, DramaDetail, DramaProgress, Episode } from '../api/typ
 import { useAuthStore } from '../stores/auth'
 import { useFavoriteToggle } from '../composables/useFavoriteToggle'
 import PosterCover from '../components/PosterCover.vue'
+import HeatTag from '../components/HeatTag.vue'
 
 const props = defineProps<{ dramaId: string }>()
 const router = useRouter()
@@ -168,8 +169,13 @@ watch(
 
     <template v-else-if="drama">
       <div class="hero">
-        <PosterCover :drama-id="drama.id" :title="drama.title" :cover-url="drama.coverUrl" ratio="9:16" />
-        <div class="hero-shade"></div>
+        <PosterCover
+          :drama-id="drama.id"
+          :title="drama.title"
+          :cover-url="drama.coverUrl"
+          ratio="9:16"
+          shade="hero"
+        />
       </div>
 
       <section class="body">
@@ -179,11 +185,11 @@ watch(
         <div class="chips">
           <span class="pill">全 {{ drama.totalEpisodes }} 集</span>
           <span class="pill">{{ freeCount }} 集免费</span>
-          <span class="pill hot">🔥 {{ drama.heat }}</span>
+          <span class="pill hot"><HeatTag :value="drama.heat" size="md" /></span>
         </div>
 
+        <!-- 后端没有 description 字段，没有就不占位，也不编一句所有剧共用的文案 -->
         <p v-if="drama.description" class="desc">{{ drama.description }}</p>
-        <p v-else class="desc">落魄千金与冷面总裁的一纸婚约，从互相试探到并肩破局。</p>
 
         <div class="section-head">
           <h2>选集</h2>
@@ -221,7 +227,7 @@ watch(
           <span class="tip">同类型的高热剧</span>
         </div>
         <div class="rel-row">
-          <article v-for="d in related" :key="d.id" class="rel-card" @click="openRelated(d.id)">
+          <article v-for="d in related" :key="d.id" class="rel-card tap" @click="openRelated(d.id)">
             <div class="rel-cover">
               <PosterCover :drama-id="d.id" :title="d.title" :cover-url="d.coverUrl" ratio="3:4" />
               <span class="rel-badge">{{ d.totalEpisodes }} 集全</span>
@@ -310,14 +316,6 @@ watch(
   border-radius: 0;
 }
 
-.hero-shade {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, rgba(8, 8, 10, 0.55) 0%, rgba(8, 8, 10, 0) 28%),
-    linear-gradient(0deg, var(--bg) 2%, rgba(8, 8, 10, 0.75) 22%, rgba(8, 8, 10, 0) 55%);
-}
-
 .body {
   position: relative;
   margin-top: -56px;
@@ -355,7 +353,10 @@ watch(
 }
 
 .pill.hot {
-  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
   border-color: rgba(255, 192, 70, 0.28);
   background: rgba(255, 192, 70, 0.1);
 }
@@ -405,7 +406,10 @@ watch(
   align-items: center;
   justify-content: center;
   gap: 3px;
-  transition: all 0.16s ease;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .ep:active {
@@ -474,12 +478,19 @@ watch(
 .rel-row {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 108px;
-  gap: 12px;
+  grid-auto-columns: 104px;
+  gap: 10px;
   overflow-x: auto;
   padding-bottom: 6px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  /* 两端渐隐落在留白上，首尾卡片的名字不被裁 */
+  padding-left: 12px;
+  padding-right: 12px;
+  margin-left: -12px;
+  margin-right: -12px;
+  mask-image: var(--edge-fade);
+  -webkit-mask-image: var(--edge-fade);
 }
 
 .rel-row::-webkit-scrollbar {
@@ -495,23 +506,21 @@ watch(
   position: relative;
   border-radius: var(--radius-m);
   overflow: hidden;
-  transition: transform 0.15s ease;
-}
-
-.rel-card:active .rel-cover {
-  transform: scale(0.97);
 }
 
 .rel-badge {
   position: absolute;
+  top: 6px;
   left: 6px;
-  bottom: 6px;
-  padding: 2px 6px;
-  border-radius: 6px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
   font-size: 10px;
+  font-weight: 600;
   color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .rel-card h3 {
@@ -519,6 +528,8 @@ watch(
   font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
+  /* 留够两行：一行的剧名与两行的剧名下面，副标题才在同一条基线上 */
+  min-height: 2.7em;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -542,7 +553,7 @@ watch(
   width: 100%;
   max-width: 480px;
   padding: 12px 16px calc(14px + var(--safe-bottom));
-  background: linear-gradient(180deg, rgba(8, 8, 10, 0), rgba(8, 8, 10, 0.92) 42%);
+  background: var(--foot-bg);
 }
 
 .cta-hint {

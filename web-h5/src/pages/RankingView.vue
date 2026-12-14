@@ -3,8 +3,8 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getRankings } from '../api/content'
 import { useRanking } from '../composables/useRanking'
-import { heatLabel } from '../utils/heat'
 import PosterCover from '../components/PosterCover.vue'
+import HeatTag from '../components/HeatTag.vue'
 
 const router = useRouter()
 
@@ -98,14 +98,7 @@ onBeforeUnmount(() => ranking.dispose())
           <p class="sub">{{ item.drama.subtitle || '易宸短剧出品' }}</p>
           <p class="tags">
             <span>{{ item.drama.totalEpisodes }} 集全</span>
-            <span class="heat">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M12 2s4.5 4.2 4.5 8.2c0 1.4-.6 2.4-1.5 3 .3-2-.6-3.6-1.8-4.8.2 2.4-1 4-2.4 5.2-1 .9-1.8 2-1.8 3.4 0 2 1.6 3.6 3.9 3.6 3 0 5.1-2.3 5.1-5.4C18 8.7 12 2 12 2z"
-                />
-              </svg>
-              {{ heatLabel(item.drama.heat) }}
-            </span>
+            <HeatTag :value="item.drama.heat" />
           </p>
         </div>
         <button class="play" aria-label="播放" @click.stop="openDrama(item.drama.id)">
@@ -256,20 +249,6 @@ onBeforeUnmount(() => ranking.dispose())
   gap: 10px;
   font-size: 11px;
   color: var(--text-2);
-}
-
-.heat {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--gold);
-}
-
-.heat svg {
-  width: 11px;
-  height: 11px;
-  fill: var(--gold);
-  filter: drop-shadow(0 0 5px rgba(255, 192, 70, 0.4));
 }
 
 .play {

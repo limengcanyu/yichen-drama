@@ -69,8 +69,9 @@
   /* 纹理：140×140 的 feTurbulence 平铺，无外部请求 */
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
 
-  /* 组合：吸顶头部与横向容器两端渐隐（P14-02） */
+  /* 组合：吸顶头部、底部操作条与横向容器两端渐隐（P14-02 / P14-03） */
   --head-bg: linear-gradient(180deg, rgba(11, 11, 16, 0.82) 0%, rgba(11, 11, 16, 0.55) 70%, rgba(11, 11, 16, 0) 100%);
+  --foot-bg: linear-gradient(180deg, rgba(11, 11, 16, 0) 0%, rgba(11, 11, 16, 0.88) 38%, rgba(11, 11, 16, 0.98) 100%);
   --edge-fade: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
 
   --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;

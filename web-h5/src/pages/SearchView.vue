@@ -5,7 +5,7 @@ import { listDramas, searchDramas } from '../api/content'
 import { useSearch } from '../composables/useSearch'
 import type { DramaBrief } from '../api/types'
 import PosterCover from '../components/PosterCover.vue'
-import { heatLabel } from '../utils/heat'
+import HeatTag from '../components/HeatTag.vue'
 import { clearSearchHistory, pushSearchHistory, readSearchHistory } from '../utils/searchHistory'
 
 const router = useRouter()
@@ -169,13 +169,7 @@ onBeforeUnmount(() => {
         <div class="cover">
           <PosterCover :drama-id="d.id" :title="d.title" :cover-url="d.coverUrl" ratio="3:4" />
           <span class="badge">{{ d.totalEpisodes }} 集</span>
-          <div class="shade"></div>
-          <p class="heat">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 2s4.5 4.2 4.5 8.2c0 1.4-.6 2.4-1.5 3 .3-2-.6-3.6-1.8-4.8.2 2.4-1 4-2.4 5.2-1 .9-1.8 2-1.8 3.4 0 2 1.6 3.6 3.9 3.6 3 0 5.1-2.3 5.1-5.4C18 8.7 12 2 12 2z" />
-            </svg>
-            {{ heatLabel(d.heat) }}
-          </p>
+          <HeatTag class="heat" :value="d.heat" />
         </div>
         <h2 class="title">{{ d.title }}</h2>
         <p class="sub">{{ d.subtitle || '易宸短剧出品' }}</p>
@@ -205,13 +199,7 @@ onBeforeUnmount(() => {
             <div class="cover">
               <PosterCover :drama-id="d.id" :title="d.title" :cover-url="d.coverUrl" ratio="3:4" />
               <span class="badge">{{ d.totalEpisodes }} 集全</span>
-              <div class="shade"></div>
-              <p class="heat">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 2s4.5 4.2 4.5 8.2c0 1.4-.6 2.4-1.5 3 .3-2-.6-3.6-1.8-4.8.2 2.4-1 4-2.4 5.2-1 .9-1.8 2-1.8 3.4 0 2 1.6 3.6 3.9 3.6 3 0 5.1-2.3 5.1-5.4C18 8.7 12 2 12 2z" />
-                </svg>
-                {{ heatLabel(d.heat) }}
-              </p>
+              <HeatTag class="heat" :value="d.heat" />
             </div>
             <h2 class="title">{{ d.title }}</h2>
             <p class="sub">{{ d.subtitle || '易宸短剧出品' }}</p>
@@ -427,29 +415,17 @@ onBeforeUnmount(() => {
   color: #fff;
 }
 
-.shade {
-  position: absolute;
-  inset: auto 0 0;
-  height: 56%;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.72));
-  pointer-events: none;
-}
-
+/* 位置由页面给，字号与配色交给 HeatTag */
 .heat {
   position: absolute;
   left: 8px;
   bottom: 7px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 
 .heat svg {
   width: 12px;
   height: 12px;
-  fill: var(--gold);
 }
 
 .title {
