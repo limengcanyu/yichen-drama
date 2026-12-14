@@ -1,14 +1,90 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import AppIcon from '../components/AppIcon.vue'
 import { useAdminAuthStore } from '../stores/adminAuth'
 import { canManageAccounts } from '../utils/adminRules'
 
+type NavItem = { path: string; icon: string; label: string }
+type NavGroup = { key: string; title: string; items: NavItem[]; adminOnly?: boolean }
+
 const route = useRoute()
 const router = useRouter()
 const auth = useAdminAuthStore()
+
+const NAV_COLLAPSE_KEY = 'yc.admin.navCollapsed'
+const NAV_CLOSED_KEY = 'yc.admin.navClosedGroups'
+
+/** 侧栏分组：顺序即展示顺序，adminOnly 的组只对能管账号的角色出现 */
+const navGroups: NavGroup[] = [
+  { key: 'content', title: '内容', items: [{ path: '/dramas', icon: 'film', label: '剧集管理' }] },
+  { key: 'trade', title: '交易', items: [{ path: '/orders', icon: 'orders', label: '订单与流水' }] },
+  {
+    key: 'data',
+    title: '数据',
+    items: [
+      { path: '/dashboard', icon: 'chart', label: '数据看板' },
+      { path: '/users/segments', icon: 'users', label: '用户分群' },
+      { path: '/play-logs', icon: 'play', label: '播放明细' },
+    ],
+  },
+  {
+    key: 'system',
+    title: '系统',
+    adminOnly: true,
+    items: [
+      { path: '/audit-logs', icon: 'list', label: '操作日志' },
+      { path: '/admins', icon: 'shield', label: '账号管理' },
+    ],
+  },
+]
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+
+function readClosed(): Record<string, boolean> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(NAV_CLOSED_KEY) || '{}')
+    return raw && typeof raw === 'object' ? raw : {}
+  } catch {
+    return {}
+  }
+}
+
+// 折叠态与分组收起状态都留在本地：后台是天天开的工具，刷新不该重置布局
+const collapsed = ref(readFlag(NAV_COLLAPSE_KEY))
+const closedGroups = ref<Record<string, boolean>>(readClosed())
+
+watch(collapsed, (value) => localStorage.setItem(NAV_COLLAPSE_KEY, value ? '1' : '0'))
+watch(
+  closedGroups,
+  (value) => localStorage.setItem(NAV_CLOSED_KEY, JSON.stringify(value)),
+  { deep: true },
+)
+
+function toggleGroup(key: string) {
+  closedGroups.value = { ...closedGroups.value, [key]: !closedGroups.value[key] }
+}
+
+function groupHasActive(group: NavGroup) {
+  return group.items.some((item) => active.value.startsWith(item.path))
+}
+
+/** 手动收起 + 不含当前页才算真收起；当前页所在组始终展开 */
+function isGroupClosed(group: NavGroup) {
+  return Boolean(closedGroups.value[group.key]) && !groupHasActive(group)
+}
+
+const groups = computed(() =>
+  navGroups.filter((group) => !group.adminOnly || canManageAccounts(auth.user?.role)),
+)
+const flatItems = computed(() => groups.value.flatMap((group) => group.items))
 
 const active = computed(() => {
   if (route.path.startsWith('/dramas')) return '/dramas'
@@ -45,60 +121,63 @@ async function logout() {
 
 <template>
   <el-container class="layout">
-    <el-aside width="216px" class="aside">
+    <el-aside :width="collapsed ? '64px' : '216px'" class="aside" :class="{ collapsed }">
       <div class="brand">
         <span class="brand-mark">易</span>
-        <span class="brand-text">
+        <span v-if="!collapsed" class="brand-text">
           <span class="brand-name">易宸短剧</span>
           <span class="brand-sub">运营后台</span>
         </span>
       </div>
 
       <el-scrollbar class="nav">
-        <el-menu :default-active="active" router class="menu">
-          <el-menu-item-group title="内容">
-            <el-menu-item index="/dramas">
-              <AppIcon name="film" :size="17" />
-              <span>剧集管理</span>
+        <el-menu
+          :default-active="active"
+          router
+          :collapse="collapsed"
+          :collapse-transition="false"
+          class="menu"
+        >
+          <template v-if="collapsed">
+            <el-menu-item v-for="item in flatItems" :key="item.path" :index="item.path">
+              <AppIcon :name="item.icon" :size="18" />
+              <template #title>{{ item.label }}</template>
             </el-menu-item>
-          </el-menu-item-group>
+          </template>
 
-          <el-menu-item-group title="交易">
-            <el-menu-item index="/orders">
-              <AppIcon name="orders" :size="17" />
-              <span>订单与流水</span>
-            </el-menu-item>
-          </el-menu-item-group>
-
-          <el-menu-item-group title="数据">
-            <el-menu-item index="/dashboard">
-              <AppIcon name="chart" :size="17" />
-              <span>数据看板</span>
-            </el-menu-item>
-            <el-menu-item index="/users/segments">
-              <AppIcon name="users" :size="17" />
-              <span>用户分群</span>
-            </el-menu-item>
-            <el-menu-item index="/play-logs">
-              <AppIcon name="play" :size="17" />
-              <span>播放明细</span>
-            </el-menu-item>
-          </el-menu-item-group>
-
-          <el-menu-item-group v-if="canManageAccounts(auth.user?.role)" title="系统">
-            <el-menu-item index="/audit-logs">
-              <AppIcon name="list" :size="17" />
-              <span>操作日志</span>
-            </el-menu-item>
-            <el-menu-item index="/admins">
-              <AppIcon name="shield" :size="17" />
-              <span>账号管理</span>
-            </el-menu-item>
-          </el-menu-item-group>
+          <template v-else>
+            <el-menu-item-group v-for="group in groups" :key="group.key">
+              <template #title>
+                <button
+                  class="group-head"
+                  type="button"
+                  :aria-expanded="!isGroupClosed(group)"
+                  @click="toggleGroup(group.key)"
+                >
+                  <span>{{ group.title }}</span>
+                  <AppIcon
+                    class="group-chev"
+                    :class="{ closed: isGroupClosed(group) }"
+                    name="chevron"
+                    :size="14"
+                  />
+                </button>
+              </template>
+              <el-menu-item
+                v-for="item in group.items"
+                v-show="!isGroupClosed(group)"
+                :key="item.path"
+                :index="item.path"
+              >
+                <AppIcon :name="item.icon" :size="17" />
+                <template #title>{{ item.label }}</template>
+              </el-menu-item>
+            </el-menu-item-group>
+          </template>
         </el-menu>
       </el-scrollbar>
 
-      <div class="aside-foot">
+      <div v-if="!collapsed" class="aside-foot">
         <span class="env"><span class="env-dot" />本地环境</span>
         <span class="build">v{{ appVersion }}</span>
       </div>
@@ -106,10 +185,22 @@ async function logout() {
 
     <el-container>
       <el-header height="56px" class="header">
-        <div class="crumb">
-          <span class="crumb-root">运营后台</span>
-          <span class="crumb-sep">/</span>
-          <strong class="crumb-now">{{ pageTitle }}</strong>
+        <div class="header-left">
+          <el-tooltip :content="collapsed ? '展开菜单' : '收起菜单'" placement="bottom">
+            <button
+              class="icon-btn fold-btn"
+              type="button"
+              :aria-label="collapsed ? '展开菜单' : '收起菜单'"
+              @click="collapsed = !collapsed"
+            >
+              <AppIcon name="panel" :size="17" />
+            </button>
+          </el-tooltip>
+          <div class="crumb">
+            <span class="crumb-root">运营后台</span>
+            <span class="crumb-sep">/</span>
+            <strong class="crumb-now">{{ pageTitle }}</strong>
+          </div>
         </div>
         <div class="account">
           <span class="avatar">{{ initial }}</span>
@@ -144,6 +235,19 @@ async function logout() {
   /* 侧栏用近实深色：深色玻璃透出浅色背景只会发灰，且与 el-main 同级 blur 会触发绘制问题 */
   background: rgba(14, 20, 32, 0.94);
   border-right: 1px solid rgba(255, 255, 255, 0.06);
+  /* 不做 width 过渡：内置浏览器（软件渲染）下 transition 会停在起始值，宽度直接跳变更稳 */
+  overflow: hidden;
+}
+
+.aside.collapsed .brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.aside.collapsed .menu :deep(.el-menu-item) {
+  margin: 4px 8px;
+  padding: 0 !important;
+  justify-content: center;
 }
 
 .brand {
@@ -207,6 +311,36 @@ async function logout() {
   line-height: 1;
   letter-spacing: 0.08em;
   color: #5d6778;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.group-head:hover {
+  color: #9aa6bb;
+}
+
+.group-chev {
+  color: #7b8698;
+  transition: transform 0.18s;
+}
+
+.group-chev.closed {
+  transform: rotate(-90deg);
 }
 
 .menu :deep(.el-menu-item) {
@@ -286,6 +420,16 @@ async function logout() {
   background: rgba(255, 255, 255, 0.94);
   border-bottom: 1px solid rgba(15, 23, 42, 0.06);
   padding: 0 24px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fold-btn {
+  margin-left: -6px;
 }
 
 .crumb {

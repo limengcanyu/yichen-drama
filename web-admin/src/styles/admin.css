@@ -100,9 +100,10 @@ body {
 /* ---------- 页面骨架 ---------- */
 
 .page {
-  max-width: 1440px;
+  /* 宽屏下不再限宽居中：侧栏与表格之间的大片留白主要是这条 max-width 造成的 */
+  max-width: 1680px;
   margin: 0 auto;
-  padding: var(--yc-page-pad);
+  padding: 20px var(--yc-page-pad) 32px;
 }
 
 .page-head {
@@ -235,7 +236,7 @@ body {
 /* ---------- 面板 ---------- */
 
 .panel {
-  padding: 18px;
+  padding: 16px;
   margin-bottom: 16px;
   /* 面板只做「半透明白」，不做 blur：el-table 的 fixed 列依赖 transform 基准，
      祖先一旦有 transform / backdrop-filter，固定列就会和其它列叠在一起 */

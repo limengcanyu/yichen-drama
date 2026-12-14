@@ -94,6 +94,10 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 16 })
     <g v-else-if="name === 'chevron'">
       <path d="M6 9l6 6 6-6" />
     </g>
+    <g v-else-if="name === 'panel'">
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <path d="M9.5 4.5v15" />
+    </g>
   </svg>
 </template>
 

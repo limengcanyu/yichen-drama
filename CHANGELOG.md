@@ -120,6 +120,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 - P13-01 后台视觉系统
 - P13-02 后台质感细化
 - P13-03 玻璃质感
+- P13-04 侧栏导航折叠与版心
 
 **D 文档与工具链**
 
@@ -971,3 +972,30 @@ P13-01 统一了 token，但页面还是「散」的：顶栏只有账号、没�
 - `@supports not (backdrop-filter: blur(1px))` 降级：卡片 96% 白、面板 97% 白
 
 测试：追加 2 条样式守卫（玻璃 token 与降级齐全且 blur 元素带合成层、表格内部不出现 `backdrop-filter`）+ 登录页 4 条材质守卫（自动填充色与底色同值、填充文字仍浅色、输入框不用半透明底、左右 padding 交给 `input`），后台 136 条全绿；`vue-tsc` / `eslint` / `npm run build` 通过。
+
+### P13-04 侧栏导航折叠与版心
+
+侧栏从 P13-02 起就是固定 216px 的单列菜单，分组只有标题文字，看得见点不动。宽屏上还有另一层问题：`.page` 定宽 1440 居中，1792 屏两侧各留 68px，加页面 padding 一共 92px，表格看着像缩在中间。这轮让侧栏两级折叠，版心让步。
+
+**侧栏折叠**
+
+- 顶栏最左加折叠按钮（`panel` 图标），侧栏 216px ↔ 64px，`el-menu` 走自带 `collapse` 模式：折叠态 item 只留图标、`#title` 进 tooltip、当前项仍是蓝色胶囊 + 左侧主色条
+- 折叠状态写 `localStorage['yc.admin.navCollapsed']`，刷新保持上次选择
+
+**分组收起**
+
+- 导航数据从写死的模板改成 `navGroups` 数组（key / title / items / adminOnly），模板按组渲染
+- 分组标题换 `el-menu-item-group` 的 `#title` 插槽：`button` + `aria-expanded` + 14px chevron，点击收起该组，箭头旋转 -90°
+- 收起状态写 `localStorage['yc.admin.navClosedGroups']`；当前页所在组不可收起（`isGroupClosed` = 手动收起 && 不含当前页），否则高亮项会消失
+
+**版心**
+
+- `.page` 版心 1440 → 1680，`padding` 改 `20px 24px 32px`；`.panel` 内边距 18 → 16
+- 884 视口下订单表可见列从 6 列扩到 7 列（多出「下单时间」）；1792 屏不再有居中留白
+
+**踩到并修掉的坑**
+
+- `el-aside` 上加 `transition: width 0.2s`，内置浏览器（软件渲染）下点折叠按钮后 `--el-aside-width` 已变 64px，`getComputedStyle().width` 却还停在 216px，要刷新才对。去掉过渡后 216↔64 稳定切换
+- 分组 chevron 12px 在 11px 标题旁细到看不出展开/收起，放大到 14px 并把颜色从 `#5d6778` 提到 `#7b8698`
+
+测试：新增 `AdminLayout.nav.test.ts` 6 条导航守卫（折叠宽度与 `:collapse` 绑定、两个 localStorage key 的写入、分组标题是带 `aria-expanded` 的按钮、当前组不收起、折叠态保留 `#title`、`.page` 不再限宽 1440），后台 142 条全绿；`vue-tsc` / `eslint` / `npm run build` 通过。
