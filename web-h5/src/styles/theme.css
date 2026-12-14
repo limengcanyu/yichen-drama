@@ -42,6 +42,8 @@
   --accent-hi: #ff3b5c;
   --accent-deep: #e11d4a;
   --accent-soft: rgba(255, 45, 85, 0.14);
+  /* 压在 --accent-soft 底上的浅粉文字（提示条、错误条） */
+  --accent-ink: #ffb3c1;
   --accent-grad: linear-gradient(135deg, var(--accent-hi), var(--accent) 55%, var(--accent-deep));
   --gold: #ffc046;
   --gold-soft: rgba(255, 192, 70, 0.1);

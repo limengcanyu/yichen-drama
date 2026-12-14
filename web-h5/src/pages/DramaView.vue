@@ -560,7 +560,7 @@ watch(
   margin-bottom: 8px;
   font-size: 12px;
   line-height: 1.45;
-  color: #ffb3c1;
+  color: var(--accent-ink);
 }
 
 .cta-row {

@@ -173,31 +173,71 @@ onMounted(load)
 
 <template>
   <main class="me">
+    <header class="top">
+      <div class="head">
+        <h1 class="title">我的</h1>
+        <p class="hint">追剧、历史、金币都在这儿</p>
+      </div>
+    </header>
+
     <section v-if="auth.loggedIn" class="profile">
       <div class="avatar">{{ initial }}</div>
       <div class="who">
         <p class="nick">{{ auth.user?.nickname ?? '易宸用户' }}</p>
         <p class="phone">{{ maskedPhone }}</p>
       </div>
-      <button class="logout" @click="logout">退出</button>
+      <button class="logout tap" @click="logout">退出</button>
     </section>
 
     <section v-else class="guest">
-      <div class="avatar guest-avatar">?</div>
+      <div class="avatar guest-avatar">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="9" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path
+            d="M5.6 19a6.8 6.8 0 0 1 12.8 0"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
       <p class="guest-title">登录后记录观看进度</p>
       <p class="guest-sub">换设备也能接着看，追剧不掉线</p>
       <button class="btn btn-primary" @click="goLogin">手机号登录</button>
     </section>
 
     <template v-if="auth.loggedIn">
-      <button class="wallet-card" @click="router.push('/wallet')">
-        <span class="wallet-icon">🪙</span>
+      <button class="wallet-card tap" @click="router.push('/wallet')">
+        <span class="wallet-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7" />
+            <path
+              d="M12 7.6v8.8M9.6 10.2h4.8M9.6 13.4h4.8"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+            />
+          </svg>
+        </span>
         <span class="wallet-main">
           <span class="wallet-label">我的金币</span>
           <span class="wallet-sub">解锁剧集，永久可看</span>
         </span>
         <span class="wallet-value">{{ balance ?? '—' }}</span>
-        <span class="wallet-arrow">›</span>
+        <span class="wallet-arrow">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9.5 6l6 6-6 6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
       </button>
 
       <div class="tabs" role="tablist">
@@ -237,7 +277,12 @@ onMounted(load)
       </p>
 
       <div v-else-if="tab === 'history' && history.length" class="list">
-        <button v-for="item in history" :key="`${item.dramaId}-${item.episodeNo}`" class="item" @click="open(item)">
+        <button
+          v-for="item in history"
+          :key="`${item.dramaId}-${item.episodeNo}`"
+          class="item tap"
+          @click="open(item)"
+        >
           <div class="thumb">
             <PosterCover :drama-id="item.dramaId" :title="item.title" :cover-url="item.coverUrl" ratio="3:4" />
           </div>
@@ -257,7 +302,7 @@ onMounted(load)
         </button>
         <button
           v-if="history.length < histTotal"
-          class="more"
+          class="more tap"
           :disabled="histMoreLoading"
           @click="loadMoreHistory"
         >
@@ -267,7 +312,27 @@ onMounted(load)
       </div>
 
       <div v-else-if="tab === 'history'" class="empty">
-        <div class="empty-icon">🍿</div>
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect
+              x="3.2"
+              y="5.4"
+              width="17.6"
+              height="13.2"
+              rx="2.4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+            <path d="M7.6 5.4v13.2M16.4 5.4v13.2" stroke="currentColor" stroke-width="1.2" />
+            <circle cx="5.4" cy="8.6" r=".85" fill="currentColor" />
+            <circle cx="5.4" cy="12" r=".85" fill="currentColor" />
+            <circle cx="5.4" cy="15.4" r=".85" fill="currentColor" />
+            <circle cx="18.6" cy="8.6" r=".85" fill="currentColor" />
+            <circle cx="18.6" cy="12" r=".85" fill="currentColor" />
+            <circle cx="18.6" cy="15.4" r=".85" fill="currentColor" />
+          </svg>
+        </div>
         <p>还没有观看记录</p>
         <button class="btn btn-ghost" @click="router.push('/')">去挑一部</button>
       </div>
@@ -290,7 +355,7 @@ onMounted(load)
 
         <div v-else-if="favorites.length" class="fav-grid">
           <div v-for="item in favorites" :key="item.dramaId" class="fav-card">
-            <button class="fav-main" @click="openFavorite(item)">
+            <button class="fav-main tap" @click="openFavorite(item)">
               <div class="fav-cover">
                 <PosterCover
                   :drama-id="item.dramaId"
@@ -307,7 +372,17 @@ onMounted(load)
         </div>
 
         <div v-else class="empty">
-          <div class="empty-icon">🔖</div>
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M7 4.5h10A1.5 1.5 0 0 1 18.5 6v13.4l-6.5-4.2-6.5 4.2V6A1.5 1.5 0 0 1 7 4.5z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
           <p>还没有追剧，去挑一部吧</p>
           <button class="btn btn-ghost" @click="router.push('/')">去逛逛</button>
         </div>
@@ -335,13 +410,22 @@ onMounted(load)
   margin-top: 12px;
   padding: 14px 16px;
   border-radius: var(--radius-m);
-  background: linear-gradient(120deg, rgba(255, 192, 70, 0.14), var(--surface));
-  border: 1px solid rgba(255, 192, 70, 0.22);
+  background: linear-gradient(120deg, var(--gold-soft), var(--surface));
+  border: 1px solid rgba(255, 192, 70, 0.18);
   text-align: left;
 }
 
 .wallet-icon {
-  font-size: 18px;
+  display: flex;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  color: var(--gold);
+}
+
+.wallet-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .wallet-main {
@@ -370,21 +454,58 @@ onMounted(load)
 }
 
 .wallet-arrow {
-  font-size: 18px;
+  display: flex;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
   color: var(--muted);
 }
 
+.wallet-arrow svg {
+  width: 100%;
+  height: 100%;
+}
+
 .me {
-  padding: 22px 16px 30px;
+  padding: 0 14px 30px;
+}
+
+/* 与首页/剧场/榜单同款吸顶头 */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 14px 0 10px;
+  background: var(--head-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.title {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .profile {
   display: flex;
   align-items: center;
   gap: 14px;
+  margin-top: 4px;
   padding: 18px;
   border-radius: var(--radius-l);
-  background: linear-gradient(135deg, rgba(255, 45, 85, 0.16), var(--surface));
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
   border: 1px solid var(--line);
 }
 
@@ -399,8 +520,8 @@ onMounted(load)
   font-size: 16px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, #ff3b5c, #b3163c);
-  box-shadow: 0 8px 20px rgba(255, 45, 85, 0.28);
+  background: var(--accent-grad);
+  box-shadow: var(--elev-2);
 }
 
 .who {
@@ -423,15 +544,18 @@ onMounted(load)
 .logout {
   flex: 0 0 auto;
   padding: 7px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   color: var(--text-2);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-glass);
   border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .guest {
-  padding: 30px 20px;
+  margin-top: 4px;
+  padding: 28px 20px;
   border-radius: var(--radius-l);
   text-align: center;
   background: var(--surface);
@@ -447,6 +571,11 @@ onMounted(load)
   color: var(--muted);
   box-shadow: none;
   margin-bottom: 6px;
+}
+
+.guest-avatar svg {
+  width: 26px;
+  height: 26px;
 }
 
 .guest-title {
@@ -472,18 +601,20 @@ onMounted(load)
   gap: 5px;
   height: 34px;
   padding: 0 15px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 14px;
   color: var(--muted);
   background: var(--surface);
   border: 1px solid var(--line);
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
 }
 
 .tab.active {
-  color: var(--text);
+  color: #fff;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--accent-grad);
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(255, 45, 85, 0.24);
 }
 
 .tab-count {
@@ -492,7 +623,7 @@ onMounted(load)
 }
 
 .tab.active .tab-count {
-  color: var(--text-2);
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .fav-wrap {
@@ -506,7 +637,7 @@ onMounted(load)
   border-radius: var(--radius-s);
   background: var(--accent-soft);
   border: 1px solid rgba(255, 45, 85, 0.24);
-  color: #ffb3c1;
+  color: var(--accent-ink);
   font-size: 12px;
 }
 
@@ -557,12 +688,13 @@ onMounted(load)
   right: 8px;
   height: 22px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 11px;
   color: var(--gold);
-  background: rgba(8, 8, 10, 0.72);
-  border: 1px solid rgba(255, 192, 70, 0.4);
-  backdrop-filter: blur(6px);
+  background: var(--surface-glass);
+  border: 1px solid var(--line-strong);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .list {
@@ -580,12 +712,6 @@ onMounted(load)
   background: var(--surface);
   border: 1px solid var(--line);
   text-align: left;
-  transition: transform 0.16s ease, background 0.16s ease;
-}
-
-.item:active {
-  transform: scale(0.99);
-  background: var(--surface-2);
 }
 
 .more {
@@ -596,10 +722,6 @@ onMounted(load)
   background: var(--surface);
   color: var(--text);
   font-size: 13px;
-}
-
-.more:active {
-  background: var(--surface-2);
 }
 
 .more:disabled {
@@ -619,7 +741,7 @@ onMounted(load)
 }
 
 .thumb :deep(.poster) {
-  border-radius: 10px;
+  border-radius: var(--radius-s);
 }
 
 .info {
@@ -644,7 +766,7 @@ onMounted(load)
 .progress {
   margin-top: 8px;
   height: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.1);
   overflow: hidden;
 }
@@ -652,14 +774,14 @@ onMounted(load)
 .progress span {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ff3b5c, #ff2d55);
+  border-radius: var(--radius-pill);
+  background: var(--accent-grad);
 }
 
 .time {
   margin-top: 6px;
   font-size: 10px;
-  color: #5f5f68;
+  color: var(--muted);
 }
 
 .play {
@@ -670,9 +792,11 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  background: var(--surface-glass);
   border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .play svg {
@@ -682,14 +806,14 @@ onMounted(load)
 
 .line {
   height: 11px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   margin-bottom: 8px;
 }
 
 .thumb.skeleton {
   width: 62px;
   aspect-ratio: 3 / 4;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
 }
 
 .state {
@@ -702,6 +826,7 @@ onMounted(load)
 .retry {
   margin-left: 6px;
   color: var(--accent);
+  font-size: 13px;
 }
 
 .empty {
@@ -716,8 +841,14 @@ onMounted(load)
 }
 
 .empty-icon {
-  font-size: 30px;
-  opacity: 0.7;
+  width: 44px;
+  height: 44px;
+  color: var(--ink-ghost);
+}
+
+.empty-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .legal-links {
@@ -744,7 +875,7 @@ onMounted(load)
   margin-top: 10px;
   text-align: center;
   font-size: 10px;
-  color: #44444c;
+  color: var(--ink-ghost);
   letter-spacing: 0.6px;
 }
 </style>
