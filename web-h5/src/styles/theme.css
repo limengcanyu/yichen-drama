@@ -54,6 +54,7 @@
   --success: #4ade80;
   /* 出错、危险操作（注销、充值失败） */
   --danger: #ff6b83;
+  --danger-soft: rgba(255, 107, 131, 0.16);
 
   /* 圆角 */
   --radius-xs: 6px;

@@ -20,6 +20,13 @@ const countdown = ref(0)
 let timer: number | undefined
 
 const phoneValid = computed(() => /^1[3-9]\d{9}$/.test(phone.value.trim()))
+// 失焦才判错：边输边红会让第一次输入的用户以为一直在出错
+const phoneTouched = ref(false)
+const phoneBad = computed(() => phoneTouched.value && phone.value.trim() !== '' && !phoneValid.value)
+
+function blurPhone() {
+  phoneTouched.value = true
+}
 const canSubmit = computed(() => phoneValid.value && code.value.trim().length >= 4 && !submitting.value)
 const redirect = computed(() => (route.query.redirect as string) || '/')
 
@@ -39,6 +46,11 @@ function startCountdown(seconds: number) {
     countdown.value -= 1
     if (countdown.value <= 0) window.clearInterval(timer)
   }, 1000)
+}
+
+function onPhoneInput() {
+  if (!phoneBad.value) return
+  phoneTouched.value = false
 }
 
 async function requestCode() {
@@ -107,7 +119,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
     <section class="form">
       <label class="field">
         <span class="label">手机号</span>
-        <div class="input-wrap">
+        <div class="input-wrap" :class="{ bad: phoneBad }">
           <span class="prefix">+86</span>
           <input
             v-model="phone"
@@ -115,6 +127,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
             maxlength="11"
             placeholder="请输入手机号"
             autocomplete="tel"
+            @blur="blurPhone"
+            @input="onPhoneInput"
           />
         </div>
       </label>
@@ -129,7 +143,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
             placeholder="6 位数字验证码"
             autocomplete="one-time-code"
           />
-          <button class="code-btn" :disabled="countdown > 0 || sending" @click.prevent="requestCode">
+          <button class="code-btn tap" :disabled="countdown > 0 || sending" @click.prevent="requestCode">
             {{ countdown > 0 ? `${countdown}s 后重发` : sending ? '发送中' : '获取验证码' }}
           </button>
         </div>
@@ -137,7 +151,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 
       <div class="agree" :class="{ warn: agreeWarn }">
         <button
-          class="check"
+          class="check tap"
           :class="{ on: agreed }"
           role="checkbox"
           :aria-checked="agreed"
@@ -154,8 +168,13 @@ onBeforeUnmount(() => window.clearInterval(timer))
         </p>
       </div>
 
-      <p v-if="error" class="error">{{ error }}</p>
-      <p v-else-if="tip" class="tip">{{ tip }}</p>
+      <p
+        class="hint-line"
+        :class="error || phoneBad ? 'is-error' : tip ? 'is-tip' : ''"
+        aria-live="polite"
+      >
+        {{ error || (phoneBad ? '手机号格式不对，需要 11 位数字' : tip) || '' }}
+      </p>
 
       <button class="btn btn-primary submit" :disabled="!canSubmit" @click="submit">
         {{ submitting ? '登录中…' : '登录 / 注册' }}
@@ -166,23 +185,37 @@ onBeforeUnmount(() => window.clearInterval(timer))
 
 <style scoped>
 .login {
+  position: relative;
   min-height: 100vh;
-  padding: 18px 22px 40px;
-  background:
-    radial-gradient(circle at 20% 0%, rgba(255, 45, 85, 0.22), transparent 46%),
-    radial-gradient(circle at 90% 18%, rgba(90, 110, 255, 0.16), transparent 42%),
-    var(--bg);
+  padding: 14px 16px calc(40px + var(--safe-bottom));
+}
+
+/* 品牌页额外的一束光：压在 --bg-grad 之上，只用 --accent-soft，不再自己配色 */
+.login::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 320px;
+  pointer-events: none;
+  background: radial-gradient(70% 100% at 30% 0%, var(--accent-soft), transparent 70%);
 }
 
 .icon {
-  width: 34px;
-  height: 34px;
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  background: var(--surface-glass);
   border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .icon svg {
@@ -191,23 +224,24 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .brand {
-  margin-top: 44px;
+  position: relative;
+  margin-top: 54px;
 }
 
 .mark {
   display: inline-block;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 2px;
   color: #fff;
-  background: linear-gradient(135deg, #ff3b5c, #e11d4a);
-  box-shadow: 0 8px 22px rgba(255, 45, 85, 0.32);
+  background: var(--accent-grad);
+  box-shadow: 0 8px 22px var(--accent-soft);
 }
 
 .brand h1 {
-  margin-top: 18px;
+  margin-top: 16px;
   font-size: 27px;
   font-weight: 800;
   letter-spacing: 0.5px;
@@ -221,10 +255,11 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .form {
-  margin-top: 40px;
+  position: relative;
+  margin-top: 32px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .field {
@@ -244,20 +279,38 @@ onBeforeUnmount(() => window.clearInterval(timer))
   align-items: center;
   gap: 10px;
   height: 52px;
-  padding: 0 16px;
+  padding: 0 14px;
   border-radius: var(--radius-m);
-  background: var(--surface);
+  background: var(--surface-2);
   border: 1px solid var(--line);
-  transition: border-color 0.18s ease;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
 }
 
 .input-wrap:focus-within {
-  border-color: rgba(255, 45, 85, 0.55);
-  background: var(--surface-2);
+  border-color: var(--accent);
+  background: var(--surface-3);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* 错误态靠「淡红底 + 红描边」区分于焦点态（焦点是亮描边 + 外环）：
+   --danger 与 --accent 同为红系，只换描边颜色用户分不出来 */
+.input-wrap.bad,
+.input-wrap.bad:focus-within {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  box-shadow: none;
+}
+
+.input-wrap.bad .prefix {
+  color: var(--danger);
+  border-right-color: var(--danger-soft);
 }
 
 .prefix {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-2);
   padding-right: 10px;
   border-right: 1px solid var(--line);
@@ -276,37 +329,59 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .input-wrap input::placeholder {
-  color: #5c5c66;
+  color: var(--ink-ghost);
   font-size: 14px;
   letter-spacing: 0;
 }
 
 .code-btn {
   flex: 0 0 auto;
-  font-size: 13px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid transparent;
+  white-space: nowrap;
 }
 
 .code-btn:disabled {
   color: var(--muted);
+  background: transparent;
+  border-color: var(--line);
 }
 
-.error {
+.hint-line {
+  min-height: 17px;
+  margin-top: -4px;
   font-size: 12px;
-  color: #ff7a90;
+  line-height: 17px;
+  color: transparent;
 }
 
-.tip {
-  font-size: 12px;
-  color: #4ade80;
+.hint-line.is-error {
+  color: var(--danger);
+}
+
+.hint-line.is-tip {
+  color: var(--success);
 }
 
 .submit {
   width: 100%;
   height: 50px;
-  margin-top: 6px;
+  margin-top: 2px;
   font-size: 16px;
+}
+
+/* 禁用态不用半透明红：那会让主按钮看起来「坏了」 */
+.submit:disabled {
+  color: var(--muted);
+  background: var(--surface-2);
+  box-shadow: none;
+  opacity: 1;
 }
 
 .agree {
@@ -334,6 +409,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .check.on {
   background: var(--accent);
   border-color: var(--accent);
+  box-shadow: 0 2px 8px var(--accent-soft);
 }
 
 .check svg {
@@ -342,8 +418,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .agree.warn .check {
-  border-color: #ff7a90;
-  box-shadow: 0 0 0 3px rgba(255, 45, 85, 0.16);
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
 }
 
 .agree-text {
