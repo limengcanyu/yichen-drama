@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 接口冒烟：后端跑起来之后执行，走一遍真实主链路。
 #   ./scripts/smoke.sh
-# 前置：deploy 依赖已启动、后端 8080 在跑、演示数据存在（缺了会提示）。
+# 前置：deploy 依赖已启动、后端 8080 在跑、演示数据存在、演示片源已就绪（缺了会提前说清楚）。
 # 特性：每次用随机手机号注册，重复执行不会互相干扰，也不污染已有账号。
 set -uo pipefail
 
@@ -54,6 +54,22 @@ if [[ "$code" != "200" ]]; then
   exit 1
 fi
 green "  ✓ 后端健康"
+
+# 片源就绪探测：seed_demo.sql 只写元数据，不写对象存储里的视频。
+# 不先查这一项，后面的上报进度 / 解锁付费集 / 余额会连着报 409 与数字对不上，看着像接口坏了。
+code=$(api GET /api/v1/play/9301/episodes/1)
+if [[ "$code" == "409" ]]; then
+  red "  演示片源未就绪（9301 第 1 集还在待转码）"
+  echo "先跑：./scripts/seed_media.sh        # 走真实链路生成样片并等 Worker 转码"
+  echo "只想补一部：./scripts/seed_media.sh 9301"
+  exit 1
+fi
+if [[ "$code" == "404" ]]; then
+  red "  演示数据缺失（9301 剧不存在）"
+  echo "先灌种子：mysql ... < scripts/seed_demo.sql（或 ./scripts/seed_all.sh）"
+  exit 1
+fi
+green "  ✓ 演示片源就绪"
 
 echo "== 观众端主链路 =="
 PHONE="139$(printf '%08d' $((RANDOM * RANDOM % 100000000)))"
