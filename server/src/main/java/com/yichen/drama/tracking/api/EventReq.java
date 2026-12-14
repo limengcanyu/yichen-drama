@@ -14,6 +14,8 @@ public record EventReq(
         String name,
         @Min(value = 0, message = "dramaId 不能为负")
         Long dramaId,
+        @Min(value = 0, message = "collectionId 不能为负")
+        Long collectionId,
         @Min(value = 0, message = "episodeNo 不能为负")
         Integer episodeNo,
         @Size(max = 32, message = "page 过长")

@@ -33,10 +33,37 @@ TABLES = [
     ("运营", "banner_slot", "运营位", "P4", "idx_banner_slot_position", "首页轮播与推荐位"),
     ("运营", "audit_log", "操作审计", "P4", "只插入", "后台敏感操作留痕"),
     ("埋点", "play_log", "播放明细", "P4", "按月分区，只插入", "完播率与内容分析"),
+    ("埋点", "app_event", "前端行为埋点", "P10", "idx_event_name_time 等三条；白名单事件", "曝光与点击，P16 起带专题维度"),
+    ("运营", "collection", "专题", "P15", "idx_collection_status_sort", "运营编排的一组剧，与 category 区别见 P15-01"),
+    ("运营", "collection_item", "专题成员", "P15", "uk_item_collection_drama；idx_item_collection_sort", "专题内顺序与成员，整表替换"),
 ]
 
 # 字段明细：表名, 字段, 类型, 允许空, 默认值, 中文含义, 索引/约束, 备注
 FIELDS = [
+    # app_event（P10-02 建，P16-01 加 collection_id）
+    ("app_event", "id", "BIGINT UNSIGNED", "否", "自增", "主键", "PK", ""),
+    ("app_event", "uid", "BIGINT UNSIGNED", "否", "0", "用户 ID", "idx_event_uid_time", "0 = 未登录也上报"),
+    ("app_event", "name", "VARCHAR(32)", "否", "-", "事件名", "idx_event_name_time", "白名单 7 个，见 EventService.ALLOWED"),
+    ("app_event", "drama_id", "BIGINT UNSIGNED", "否", "0", "剧 ID", "idx_event_drama_time", "0 = 与剧无关"),
+    ("app_event", "collection_id", "BIGINT UNSIGNED", "否", "0", "专题 ID", "idx_event_collection_time", "P16-01 新增；0 = 与专题无关"),
+    ("app_event", "episode_no", "INT", "否", "0", "集号", "", "0 = 不在具体集上"),
+    ("app_event", "page", "VARCHAR(32)", "否", "", "上报页面", "", "home / theater / detail / play / collection / wallet"),
+    ("app_event", "created_at", "DATETIME(3)", "否", "CURRENT_TIMESTAMP(3)", "发生时间", "三条 idx_event_*_time 的次列", "不分区，量级远小于 play_log"),
+    # collection（P15-01）
+    ("collection", "id", "BIGINT UNSIGNED", "否", "自增", "主键", "PK", ""),
+    ("collection", "name", "VARCHAR(32)", "否", "-", "专题名", "", "如「先婚后爱」"),
+    ("collection", "summary", "VARCHAR(120)", "是", "NULL", "一句话文案", "", "H5 专题页副标题"),
+    ("collection", "cover_drama_id", "BIGINT UNSIGNED", "是", "NULL", "封面取哪部剧", "", "空则取排第一的成员"),
+    ("collection", "sort", "INT", "否", "0", "专题间顺序", "idx_collection_status_sort", "小的在前"),
+    ("collection", "status", "TINYINT", "否", "0", "状态", "idx_collection_status_sort", "0 草稿 1 上架"),
+    ("collection", "created_at", "DATETIME(3)", "否", "当前时间", "创建时间", "", ""),
+    ("collection", "updated_at", "DATETIME(3)", "否", "当前时间", "更新时间", "", "ON UPDATE 自动刷新"),
+    # collection_item（P15-01）
+    ("collection_item", "id", "BIGINT UNSIGNED", "否", "自增", "主键", "PK", ""),
+    ("collection_item", "collection_id", "BIGINT UNSIGNED", "否", "-", "专题 ID", "uk_item_collection_drama", ""),
+    ("collection_item", "drama_id", "BIGINT UNSIGNED", "否", "-", "剧 ID", "uk_item_collection_drama", "同一专题内不重复"),
+    ("collection_item", "sort", "INT", "否", "0", "专题内顺序", "idx_item_collection_sort", "整表替换时按 10 递增"),
+    ("collection_item", "created_at", "DATETIME(3)", "否", "当前时间", "入列时间", "", ""),
     # app_user
     # play_record（P3-01）
     ("play_record", "id", "BIGINT UNSIGNED", "否", "自增", "主键", "PK", ""),

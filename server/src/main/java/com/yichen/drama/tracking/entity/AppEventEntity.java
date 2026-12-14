@@ -15,6 +15,8 @@ public class AppEventEntity {
     private Long uid;
     private String name;
     private Long dramaId;
+    /** 专题 ID，0 表示与专题无关；只有 collection_* 三个事件会填 */
+    private Long collectionId;
     private Integer episodeNo;
     private String page;
     private LocalDateTime createdAt;
@@ -49,6 +51,14 @@ public class AppEventEntity {
 
     public void setDramaId(Long dramaId) {
         this.dramaId = dramaId;
+    }
+
+    public Long getCollectionId() {
+        return collectionId;
+    }
+
+    public void setCollectionId(Long collectionId) {
+        this.collectionId = collectionId;
     }
 
     public Integer getEpisodeNo() {

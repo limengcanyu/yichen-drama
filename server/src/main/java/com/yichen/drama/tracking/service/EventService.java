@@ -18,9 +18,14 @@ import java.util.Set;
 @Service
 public class EventService {
 
-    /** 四个事件各有明确用途，新增一个必须同时改后台漏斗口径，不能随手加。 */
+    /**
+     * 七个事件各有明确用途，新增一个必须同时改后台口径，不能随手加。
+     * 前四个是单剧付费墙漏斗（P10-02），后三个是专题效果（P16）。
+     * 这份白名单与 H5 的 TrackName 是同一份约定，改一边必须改另一边（D-89）。
+     */
     public static final Set<String> ALLOWED = Set.of(
-            "detail_view", "paywall_show", "unlock_click", "recharge_click");
+            "detail_view", "paywall_show", "unlock_click", "recharge_click",
+            "collection_show", "collection_view", "collection_click");
 
     private static final int NAME_MAX = 32;
     private static final int PAGE_MAX = 32;
@@ -43,6 +48,7 @@ public class EventService {
         event.setUid(uid == null ? 0L : uid);
         event.setName(name);
         event.setDramaId(req.dramaId() == null ? 0L : req.dramaId());
+        event.setCollectionId(req.collectionId() == null ? 0L : req.collectionId());
         event.setEpisodeNo(req.episodeNo() == null ? 0 : req.episodeNo());
         event.setPage(page == null ? "" : page);
         event.setCreatedAt(LocalDateTime.now());

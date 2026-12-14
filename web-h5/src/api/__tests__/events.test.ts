@@ -27,13 +27,31 @@ describe('trackEvent 埋点', () => {
     expect(url).toBe('/api/v1/events')
     expect(init.method).toBe('POST')
     expect(init.keepalive).toBe(true)
-    expect(bodyOf(0)).toEqual({ name: 'paywall_show', dramaId: 9301, episodeNo: 2, page: 'play' })
+    expect(bodyOf(0)).toEqual({
+      name: 'paywall_show',
+      collectionId: 0,
+      dramaId: 9301,
+      episodeNo: 2,
+      page: 'play',
+    })
   })
 
   it('缺省字段补 0 与空串，后端不必处理 null', () => {
     trackEvent('detail_view', { dramaId: 9301 })
 
-    expect(bodyOf(0)).toEqual({ name: 'detail_view', dramaId: 9301, episodeNo: 0, page: '' })
+    expect(bodyOf(0)).toEqual({ name: 'detail_view', collectionId: 0, dramaId: 9301, episodeNo: 0, page: '' })
+  })
+
+  it('专题事件带上 collectionId，剧维度留 0', () => {
+    trackEvent('collection_show', { collectionId: 9401, page: 'home' })
+
+    expect(bodyOf(0)).toEqual({
+      name: 'collection_show',
+      collectionId: 9401,
+      dramaId: 0,
+      episodeNo: 0,
+      page: 'home',
+    })
   })
 
   it('未登录不带 Authorization，登录后带 Bearer', () => {
