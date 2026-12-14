@@ -460,3 +460,43 @@ export interface CollectionForm {
   summary?: string
   coverDramaId?: number | null
 }
+
+/** 专题效果（P16-02）：次数含匿名，人数只算登录；playUsers 是「点过也看过」的交集。 */
+export interface CollectionInsightSummary {
+  shows: number
+  views: number
+  clicks: number
+  showUsers: number
+  viewUsers: number
+  clickUsers: number
+  playUsers: number
+  showToView: number
+  viewToClick: number
+  clickToPlay: number
+}
+
+export interface CollectionDailyPoint {
+  date: string
+  shows: number
+  views: number
+  clicks: number
+}
+
+export interface CollectionMemberInsight {
+  dramaId: number
+  title: string
+  clicks: number
+  clickUsers: number
+  playedUsers: number
+  clickToPlay: number
+}
+
+export interface CollectionInsightData {
+  days: number
+  id: number
+  name: string
+  status: number
+  summary: CollectionInsightSummary
+  daily: CollectionDailyPoint[]
+  members: CollectionMemberInsight[]
+}

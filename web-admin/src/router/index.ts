@@ -32,6 +32,12 @@ const router = createRouter({
           meta: { title: '专题管理' },
         },
         {
+          path: 'collections/:id(\\d+)/insight',
+          name: 'collection-insight',
+          component: () => import('../pages/CollectionInsightView.vue'),
+          meta: { title: '专题数据' },
+        },
+        {
           path: 'collections/:id(\\d+)',
           name: 'collection-edit',
           component: () => import('../pages/CollectionEditView.vue'),

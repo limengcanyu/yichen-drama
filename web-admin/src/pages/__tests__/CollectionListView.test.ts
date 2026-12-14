@@ -82,6 +82,15 @@ describe('专题列表页', () => {
     expect(opsOf(1)).not.toContain('下架')
   })
 
+  it('每行都有「效果」入口，跳到该专题的数据页', async () => {
+    const wrapper = await mountView()
+    const ops = wrapper.findAll('.el-table__body tr')[0].findAll('.ops button')
+    const entry = ops.find((btn) => btn.text() === '效果')
+    expect(entry).toBeTruthy()
+    await entry!.trigger('click')
+    expect(routerMock.push).toHaveBeenCalledWith('/collections/9401/insight')
+  })
+
   it('成员为 0 时上架按钮禁用，别等后端回 30007', async () => {
     const wrapper = await mountView([{ ...draft, dramaCount: 0 }])
     const publish = wrapper.findAll('button').find((btn) => btn.text() === '上架')
