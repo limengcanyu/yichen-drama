@@ -37,7 +37,7 @@ onBeforeUnmount(() => theater.dispose())
       </div>
     </header>
 
-    <CollectionRail />
+    <CollectionRail page="theater" />
 
     <p v-if="theater.error.value" class="state">
       {{ theater.error.value }}

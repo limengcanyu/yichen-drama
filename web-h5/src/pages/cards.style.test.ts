@@ -101,7 +101,7 @@ describe('P15-03 专题页沿用同一套卡', () => {
 describe('P15-04 首页与剧场的专题入口', () => {
   it('两页都挂了同一份入口组件，入口不会被后续重构悄悄丢掉', () => {
     expect(home).toContain('<CollectionRail />')
-    expect(theater).toContain('<CollectionRail />')
+    expect(theater).toContain('<CollectionRail page="theater" />')
     // 首页放在题材 chips 之下、排序行之上（D-72）
     expect(home.indexOf('<CollectionRail />')).toBeGreaterThan(home.indexOf('class="cats"'))
     expect(home.indexOf('<CollectionRail />')).toBeLessThan(home.indexOf('class="sorts"'))

@@ -8,10 +8,14 @@ vi.mock('../api/content', () => ({
   getCollection: vi.fn()
 }))
 
+vi.mock('../api/events', () => ({ trackEvent: vi.fn() }))
+
 const contentApi = await import('../api/content')
 const { ApiError } = await import('../api/http')
 
 const getCollectionMock = vi.mocked(contentApi.getCollection)
+const eventsApi = await import('../api/events')
+const trackMock = vi.mocked(eventsApi.trackEvent)
 
 const Blank = { template: '<div />' }
 
@@ -99,5 +103,35 @@ describe('H5 专题页', () => {
     await flushPromises()
     expect(getCollectionMock).toHaveBeenCalledTimes(2)
     expect(wrapper.findAll('.card')).toHaveLength(3)
+  })
+
+  it('拿到专题内容后报一次进入，带 collectionId 与页面名', async () => {
+    getCollectionMock.mockResolvedValue(detail)
+    await mountView()
+
+    expect(trackMock).toHaveBeenCalledTimes(1)
+    expect(trackMock).toHaveBeenCalledWith('collection_view', { collectionId: 9401, page: 'collection' })
+  })
+
+  it('专题下架不报进入：用户没看到内容，不能算一次有效进入', async () => {
+    getCollectionMock.mockRejectedValue(new ApiError(30006, 404, '专题不存在或已下架'))
+    await mountView()
+    expect(trackMock).not.toHaveBeenCalled()
+  })
+
+  it('点剧卡先报点击再跳转，点击带剧 id', async () => {
+    getCollectionMock.mockResolvedValue(detail)
+    const { wrapper, router } = await mountView()
+    trackMock.mockClear()
+
+    await wrapper.findAll('.card')[0].trigger('click')
+    await flushPromises()
+
+    expect(trackMock).toHaveBeenCalledWith('collection_click', {
+      collectionId: 9401,
+      dramaId: 9304,
+      page: 'collection'
+    })
+    expect(router.currentRoute.value.path).toBe('/drama/9304')
   })
 })

@@ -8,6 +8,15 @@ vi.mock('../api/content', () => ({
   listCollections: vi.fn()
 }))
 
+vi.mock('../api/events', () => ({ trackEvent: vi.fn() }))
+
+vi.mock('../utils/collectionExposure', () => ({
+  createCollectionShowWatcher: vi.fn(() => ({ observe: observeMock, disconnect: disconnectMock }))
+}))
+
+const observeMock = vi.fn()
+const disconnectMock = vi.fn()
+
 const contentApi = await import('../api/content')
 const listCollectionsMock = vi.mocked(contentApi.listCollections)
 
@@ -35,6 +44,35 @@ async function mountRail() {
 describe('H5 专题入口横滑带', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('加载后把每张卡的 id 交给曝光 watcher，卸载时断开', async () => {
+    listCollectionsMock.mockResolvedValue(two)
+    const { wrapper } = await mountRail()
+
+    expect(observeMock).toHaveBeenCalledTimes(2)
+    const ids = observeMock.mock.calls.map((call) => call[1])
+    expect(ids).toEqual([9401, 9402])
+
+    wrapper.unmount()
+    expect(disconnectMock).toHaveBeenCalled()
+  })
+
+  it('首页与剧场各用各的 page，曝光才能分清是哪一屏', async () => {
+    listCollectionsMock.mockResolvedValue(two)
+    await mountRail()
+    const exposure = await import('../utils/collectionExposure')
+    expect(vi.mocked(exposure.createCollectionShowWatcher)).toHaveBeenLastCalledWith('home')
+
+    // 剧场页显式传 page="theater"
+    const router2 = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', name: 'home', component: Blank }]
+    })
+    await router2.push('/')
+    mount(CollectionRail, { props: { page: 'theater' }, global: { plugins: [router2] } })
+    await flushPromises()
+    expect(vi.mocked(exposure.createCollectionShowWatcher)).toHaveBeenLastCalledWith('theater')
   })
 
   it('按接口顺序渲染专题名、一句话与成员数', async () => {

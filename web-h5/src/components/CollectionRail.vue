@@ -1,14 +1,28 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { listCollections } from '../api/content'
+import { createCollectionShowWatcher, type ShowWatcher } from '../utils/collectionExposure'
 import PosterCover from './PosterCover.vue'
 import type { CollectionBrief } from '../api/types'
+
+const props = withDefaults(defineProps<{ page?: string }>(), { page: 'home' })
 
 const router = useRouter()
 
 /** 空数组就不渲染整块：入口是附赠内容，没有专题时首页不该多一条空标题（D-71） */
 const collections = ref<CollectionBrief[]>([])
+
+/** 卡片 50% 可见 + 停留 1 秒才算曝光（P16-04，D-103） */
+const rail = ref<HTMLElement>()
+let watcher: ShowWatcher | undefined
+
+function watchExposure() {
+  watcher?.disconnect()
+  watcher = createCollectionShowWatcher(props.page)
+  const cards = rail.value?.querySelectorAll<HTMLElement>('[data-collection-id]') ?? []
+  cards.forEach((el) => watcher?.observe(el, Number(el.dataset.collectionId)))
+}
 
 function open(id: number) {
   void router.push(`/collection/${id}`)
@@ -23,8 +37,13 @@ async function load() {
   }
 }
 
-onMounted(() => {
-  void load()
+onMounted(async () => {
+  await load()
+  watchExposure()
+})
+
+onBeforeUnmount(() => {
+  watcher?.disconnect()
 })
 </script>
 
@@ -35,8 +54,14 @@ onMounted(() => {
       <span class="band-hint">运营精选</span>
     </div>
 
-    <div class="rail">
-      <button v-for="c in collections" :key="c.id" class="ccard tap" @click="open(c.id)">
+    <div ref="rail" class="rail">
+      <button
+        v-for="c in collections"
+        :key="c.id"
+        class="ccard tap"
+        :data-collection-id="c.id"
+        @click="open(c.id)"
+      >
         <span class="thumb">
           <PosterCover :drama-id="c.coverDramaId" :title="c.name" :cover-url="c.coverUrl" ratio="3:4" />
         </span>

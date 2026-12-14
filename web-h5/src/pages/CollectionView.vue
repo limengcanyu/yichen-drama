@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getCollection } from '../api/content'
+import { trackEvent } from '../api/events'
 import { ApiError } from '../api/http'
 import PosterCover from '../components/PosterCover.vue'
 import HeatTag from '../components/HeatTag.vue'
@@ -28,6 +29,8 @@ function goHome() {
 }
 
 function openDrama(id: number) {
+  // 先报再跳：trackEvent 的 fetch 带 keepalive，路由切换不会掐断（D-107）
+  trackEvent('collection_click', { collectionId: Number(props.id), dramaId: id, page: 'collection' })
   void router.push(`/drama/${id}`)
 }
 
@@ -37,6 +40,8 @@ async function load() {
   gone.value = false
   try {
     detail.value = await getCollection(Number(props.id))
+    // 进入算在「拿到内容」之后：下架（30006）与加载失败时用户没看到东西（D-106）
+    trackEvent('collection_view', { collectionId: Number(props.id), page: 'collection' })
   } catch (e) {
     if (e instanceof ApiError && e.code === 30006) {
       detail.value = undefined
