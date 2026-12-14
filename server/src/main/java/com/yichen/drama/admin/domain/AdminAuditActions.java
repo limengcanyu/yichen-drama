@@ -20,6 +20,12 @@ public final class AdminAuditActions {
             Map.entry("episode.upload", "上传源片"),
             Map.entry("episode.online", "恢复分集"),
             Map.entry("episode.offline", "下架分集"),
+            Map.entry("collection.create", "新建专题"),
+            Map.entry("collection.update", "编辑专题"),
+            Map.entry("collection.items", "调整专题成员"),
+            Map.entry("collection.publish", "上架专题"),
+            Map.entry("collection.offline", "下架专题"),
+            Map.entry("collection.delete", "删除专题"),
             Map.entry("ADMIN_CREATE", "新建账号"),
             Map.entry("ADMIN_STATUS", "启用/停用账号"),
             Map.entry("ADMIN_ROLE", "修改角色"),
@@ -29,6 +35,7 @@ public final class AdminAuditActions {
     private static final Map<String, String> TARGETS = Map.of(
             "drama", "剧",
             "episode", "分集",
+            "collection", "专题",
             "admin", "后台账号",
             "admin_user", "后台账号",
             "APP_USER", "观众用户");

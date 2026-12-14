@@ -1,4 +1,4 @@
--- 本地演示数据：3 分类 / 6 部剧（1 部草稿）/ 13 集
+-- 本地演示数据：3 分类 / 6 部剧（1 部草稿）/ 13 集 / 3 个专题（1 个草稿）
 -- 用法：./scripts/seed_all.sh          （推荐：灌元数据后自动生成样片并转码，剧集变成可播）
 --      或只灌元数据：docker exec -i yc-mysql mysql -uroot -proot_pwd --default-character-set=utf8mb4 yichen_drama < scripts/seed_demo.sql
 -- 注意：
@@ -7,6 +7,8 @@
 --      只灌这里、不跑 seed_media.sh 时，页面能打开但点播放会提示「这一集还在转码」——
 --      这是真实状态，不是 bug。
 
+DELETE FROM collection_item;
+DELETE FROM collection;
 DELETE FROM episode;
 DELETE FROM drama;
 DELETE FROM category;
@@ -39,3 +41,19 @@ INSERT INTO episode (drama_id, no, title, duration_sec, free, coin_price, status
   (9306, 1, '第一集 三声铃响', 0, 1, 0, 0, NULL),
   (9306, 2, '第二集 无人接听', 0, 0, 30, 0, NULL),
   (9306, 3, '第三集 回拨', 0, 0, 30, 0, NULL);
+
+-- 专题：运营手排的顺序，不是算法排的。9403 是草稿专题，观众端看不到。
+-- 成员只放已上线的剧（9303 是草稿，不进专题）；封面取封面剧的首图，没有单独图片资产。
+INSERT INTO collection (id, name, summary, cover_drama_id, sort, status) VALUES
+  (9401, '先婚后爱', '先说结婚，后说爱你', 9304, 10, 1),
+  (9402, '逆袭爽剧', '三分钟一反转，爽到最后一集', 9302, 20, 1),
+  (9403, '深夜悬疑', '关灯再看，别回头', 9306, 30, 0);
+
+INSERT INTO collection_item (collection_id, drama_id, sort) VALUES
+  (9401, 9304, 10),
+  (9401, 9301, 20),
+  (9401, 9305, 30),
+  (9402, 9302, 10),
+  (9402, 9301, 20),
+  (9403, 9306, 10),
+  (9403, 9302, 20);

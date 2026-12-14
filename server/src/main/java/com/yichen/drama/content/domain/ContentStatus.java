@@ -22,4 +22,8 @@ public final class ContentStatus {
     /** category.status */
     public static final int CATEGORY_ENABLED = 1;
     public static final int CATEGORY_DISABLED = 2;
+
+    /** collection.status */
+    public static final int COLLECTION_DRAFT = 0;
+    public static final int COLLECTION_PUBLISHED = 1;
 }

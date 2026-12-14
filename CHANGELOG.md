@@ -137,6 +137,10 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 - P14-05-04 搜索页
 - P14 收尾：全站回归与样式守卫读文件方式
 
+**P15 专题与编排**
+
+- P15-01 专题数据与接口
+
 **D 文档与工具链**
 
 - D-01 设计稿索引
@@ -1470,3 +1474,44 @@ P14 是完整阶段，按小版本发：`v1.5.0`，发版说明 `docs/release-no
 
 测试：新增 `src/pages/search.style.test.ts` 8 条（吸顶头同款、返回钮同款、焦点态同登录页、角标与首页逐项一致、空态非 emoji、骨架屏不重复、按压统一、圆角与行高对齐），H5 **251 条**全绿；`npm run build` 通过。
 
+### P15-01 专题数据与接口
+
+**为什么先做数据**
+
+专题和分类是两条轴：分类回答「这剧是什么」，跟着剧走；专题回答「这次推什么」，跟着运营活动走。同一部剧可以进多个专题，顺序也由人定。所以不复用 `category`，新开两张表。
+
+**表结构（V17）**
+
+- `collection`：`name` / `summary` / `cover_drama_id` / `sort` / `status`（0 草稿 1 上架）
+- `collection_item`：`collection_id` / `drama_id` / `sort`，唯一键 `uk_item_collection_drama` 挡重复成员，`idx_item_collection_sort` 撑排序
+
+**接口**
+
+H5 只读两个：`GET /api/v1/content/collections`（上架专题 + `dramaCount`）、`GET /api/v1/content/collections/{id}`（成员剧按运营顺序）。
+
+后台七个：列表（可按状态、关键词筛）、详情（含下架剧，带 `dramaStatus`）、新建、改基本信息、整表替换成员、上下架、删除。六个动作全部进 `admin_audit_log`（`collection.create/update/items/publish/offline/delete`）。
+
+**取舍**
+
+- 成员只收**已上线**的剧（D-47）：塞草稿剧进去，观众点开就是空详情，不如在保存时拦住；报错还带剧名，运营知道该先上线哪部
+- `PUT /items` 整表替换（D-48）：前端重排就是重发一个数组，不用算「插到第几位」
+- 上架前必须至少 1 部成员（D-49）→ `30007`；空专题卡在首页就是事故现场
+- 封面优先取 `cover_drama_id`，为空回落到排第一的成员（D-46）；专题不新增图片资产
+- 成员全部下架的专题，H5 列表直接不返回（D-54）
+- 删除只给超管（D-53），和删剧同一口径；删专题级联删成员行（D-50）
+- 列表 `dramaCount` 用三条查询在内存里聚合（D-51），不在循环里查剧
+- 两个 H5 接口都不分页（D-52），成员上限 30 由保存时校验兜住
+
+**实测**
+
+`curl` 走了一遍全流程：`9401 先婚后爱` 详情顺序 `[9304, 9301, 9305]` 与种子一致；空专题上架 → `409 / 30007`；把草稿剧 9303 当成员 → `400 / 10001`「只能选已上线的剧集：未上线试播剧」；存两部成员后上架，H5 列表立刻从 2 个变 3 个；删除后台 200、H5 立刻看不到。
+
+演示数据补了 3 个专题：`9401 先婚后爱`（3 部）、`9402 逆袭爽剧`（2 部）上架，`9403 深夜悬疑` 草稿态留给后台演示。
+
+测试：新增 `CollectionApiIntegrationTest` 4 条 + `AdminCollectionIntegrationTest` 5 条（`-Dyc.it.db=true` 连真 MySQL），后端 **455 → 464 条**；`./scripts/check.sh` 全绿（后端 464 / H5 251 / 后台 165），设计稿 **84 份**。
+
+**踩到的坑**
+
+- `@EnabledIfSystemProperty` 的属性叫 `matches`，写成 `value = "true"` 编译直接失败，报错信息是「找不到符号 value()」，看着像整个注解不存在
+- 旧的后端进程收到 SIGTERM 不退出（优雅停机卡在连接池），新的 `spring-boot:run` 抢不到 8080 就退了，于是 `curl /collections` 一直 `10004`——看着像路由没注册。`kill -9` 后正常
+- `seed_demo.sql` 开头必须先 `DELETE FROM collection_item; DELETE FROM collection;`，否则重灌种子后成员行变成指向新剧的孤儿数据

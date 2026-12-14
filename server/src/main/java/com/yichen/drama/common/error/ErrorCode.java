@@ -32,6 +32,8 @@ public enum ErrorCode {
     EPISODE_NOT_FOUND(30003, "分集不存在", HttpStatus.NOT_FOUND),
     EPISODE_OFFLINE(30004, "该集已下架", HttpStatus.NOT_FOUND),
     EPISODE_LOCKED(30005, "该集未解锁", HttpStatus.FORBIDDEN),
+    COLLECTION_NOT_FOUND(30006, "专题不存在或已下架", HttpStatus.NOT_FOUND),
+    COLLECTION_EMPTY(30007, "专题里还没有剧集，先选几部再上架", HttpStatus.CONFLICT),
 
     BALANCE_NOT_ENOUGH(40001, "金币不足", HttpStatus.BAD_REQUEST),
     ORDER_NOT_FOUND(40002, "订单不存在", HttpStatus.NOT_FOUND),
