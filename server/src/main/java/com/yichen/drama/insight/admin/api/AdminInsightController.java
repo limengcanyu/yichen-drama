@@ -5,6 +5,7 @@ import com.yichen.drama.admin.service.AdminUserPhoneService;
 import com.yichen.drama.common.api.PageResult;
 import com.yichen.drama.common.api.Result;
 import com.yichen.drama.insight.admin.api.AdminPlayLogResp;
+import com.yichen.drama.insight.admin.service.AdminCollectionInsightService;
 import com.yichen.drama.insight.admin.service.AdminDashboardService;
 import com.yichen.drama.insight.admin.service.AdminDramaInsightService;
 import com.yichen.drama.insight.admin.service.AdminFunnelService;
@@ -38,6 +39,7 @@ public class AdminInsightController {
     private final AdminDashboardService dashboardService;
     private final AdminDramaInsightService dramaInsightService;
     private final AdminFunnelService funnelService;
+    private final AdminCollectionInsightService collectionInsightService;
     private final AdminPlayLogQueryService playLogQueryService;
     private final AdminSegmentService segmentService;
     private final AdminSegmentMemberService segmentMemberService;
@@ -47,6 +49,7 @@ public class AdminInsightController {
     public AdminInsightController(AdminInsightService insightService, AdminDashboardService dashboardService,
                                   AdminDramaInsightService dramaInsightService,
                                   AdminFunnelService funnelService,
+                                  AdminCollectionInsightService collectionInsightService,
                                   AdminPlayLogQueryService playLogQueryService,
                                   AdminSegmentService segmentService,
                                   AdminSegmentMemberService segmentMemberService,
@@ -56,6 +59,7 @@ public class AdminInsightController {
         this.dashboardService = dashboardService;
         this.dramaInsightService = dramaInsightService;
         this.funnelService = funnelService;
+        this.collectionInsightService = collectionInsightService;
         this.playLogQueryService = playLogQueryService;
         this.segmentService = segmentService;
         this.segmentMemberService = segmentMemberService;
@@ -73,6 +77,19 @@ public class AdminInsightController {
     public Result<DramaInsightResp> dramaInsight(@PathVariable long id,
                                                  @RequestParam(required = false) Integer days) {
         return Result.ok(dramaInsightService.load(id, days));
+    }
+
+    /** 专题效果一览（P16-02）：所有专题按区间聚合，含草稿，按进入次数倒序。 */
+    @GetMapping("/collections/insight")
+    public Result<List<CollectionOverviewResp>> collectionOverview(@RequestParam(required = false) Integer days) {
+        return Result.ok(collectionInsightService.overview(days));
+    }
+
+    /** 单个专题效果：曝光 → 进入 → 点剧 → 播放，弱归因口径见 P16-02。 */
+    @GetMapping("/collections/{id}/insight")
+    public Result<CollectionInsightResp> collectionInsight(@PathVariable long id,
+                                                           @RequestParam(required = false) Integer days) {
+        return Result.ok(collectionInsightService.load(id, days));
     }
 
     /** 单剧付费墙漏斗：严格交集口径，见 P10-02。 */
