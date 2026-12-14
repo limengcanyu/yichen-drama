@@ -4,10 +4,14 @@ import { fetchDashboard } from '../api/admin'
 import type { DailyPoint, DashboardData } from '../api/types'
 import { axisLabels, chartPoints, kpiMoney, niceMax, percent, smoothPath } from '../utils/dashboard'
 import AppIcon from '../components/AppIcon.vue'
+import { useTableFill } from '../composables/useTableFill'
 
 const days = ref(7)
 const loading = ref(false)
 const data = ref<DashboardData | null>(null)
+
+/** 榜单面板占剩余高度的一部分，表格拿到像素高度才会切成「表头固定 + 行内滚」 */
+const { wrap: rankWrap, height: rankHeight } = useTableFill()
 
 const CHART_WIDTH = 600
 const CHART_HEIGHT = 160
@@ -73,7 +77,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div v-loading="loading" class="page">
+  <div v-loading="loading" class="page page--fill page--dashboard">
     <div class="page-head">
       <div>
         <h2>数据看板</h2>
@@ -137,7 +141,7 @@ onMounted(load)
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel panel-chart">
       <div class="panel-head">
         <div>
           <h3>趋势</h3>
@@ -204,34 +208,40 @@ onMounted(load)
       </template>
     </div>
 
-    <div class="panel">
+    <div class="panel panel-rank">
       <div class="panel-head">
         <div>
           <h3>热剧榜</h3>
           <p class="muted">近 {{ days }} 天按播放次数排序</p>
         </div>
       </div>
-      <el-table v-if="data?.topDramas.length" :data="data.topDramas" class="rank-table">
-        <el-table-column label="#" width="56">
-          <template #default="{ $index }">
-            <span class="rank" :class="{ top: $index < 3 }">{{ $index + 1 }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="title" label="剧名" min-width="160" show-overflow-tooltip />
-        <el-table-column label="播放次数" width="100" align="right">
-          <template #default="{ row }">{{ row.plays }}</template>
-        </el-table-column>
-        <el-table-column label="播放集数" width="100" align="right">
-          <template #default="{ row }">{{ row.episodes }}</template>
-        </el-table-column>
-        <el-table-column label="完播次数" width="100" align="right">
-          <template #default="{ row }">{{ row.finishes }}</template>
-        </el-table-column>
-        <el-table-column label="解锁集数" width="100" align="right">
-          <template #default="{ row }">{{ row.unlocks }}</template>
-        </el-table-column>
-      </el-table>
-      <el-empty v-else description="区间内还没有播放数据" />
+      <div ref="rankWrap" class="table-wrap">
+        <el-table
+          :data="data?.topDramas ?? []"
+          :height="rankHeight"
+          class="rank-table"
+          empty-text="区间内还没有播放数据"
+        >
+          <el-table-column label="#" width="56">
+            <template #default="{ $index }">
+              <span class="rank" :class="{ top: $index < 3 }">{{ $index + 1 }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="title" label="剧名" min-width="160" show-overflow-tooltip />
+          <el-table-column label="播放次数" width="100" align="right">
+            <template #default="{ row }">{{ row.plays }}</template>
+          </el-table-column>
+          <el-table-column label="播放集数" width="100" align="right">
+            <template #default="{ row }">{{ row.episodes }}</template>
+          </el-table-column>
+          <el-table-column label="完播次数" width="100" align="right">
+            <template #default="{ row }">{{ row.finishes }}</template>
+          </el-table-column>
+          <el-table-column label="解锁集数" width="100" align="right">
+            <template #default="{ row }">{{ row.unlocks }}</template>
+          </el-table-column>
+        </el-table>
+      </div>
     </div>
   </div>
 </template>
@@ -247,7 +257,9 @@ onMounted(load)
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-@media (max-width: 900px) {
+/* 900 以下就塌成两列会让六张卡变成三行、多占 150px 高，锁高页面直接被挤到溢出；
+   820 宽三列每张 256 仍放得下，所以断点压到 760 */
+@media (max-width: 760px) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -292,7 +304,8 @@ onMounted(load)
 .axis {
   position: relative;
   width: 72px;
-  height: 160px;
+  /* 图高跟着视口走：大屏不把曲线拉长，小屏也保住两条刻度线之间的可读距离 */
+  height: clamp(150px, 18vh, 230px);
   flex: none;
   color: var(--yc-ink-3);
   font-size: 11px;
@@ -318,7 +331,7 @@ onMounted(load)
 .plot {
   position: relative;
   flex: 1;
-  height: 160px;
+  height: clamp(150px, 18vh, 230px);
   cursor: crosshair;
 }
 
@@ -445,7 +458,7 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 160px;
+  height: clamp(150px, 18vh, 230px);
   color: var(--yc-ink-3);
   font-size: 13px;
   background: repeating-linear-gradient(0deg, var(--yc-surface), var(--yc-surface) 39px, var(--yc-surface-2) 40px);
@@ -469,9 +482,5 @@ onMounted(load)
 .rank.top {
   color: var(--yc-primary);
   background: var(--yc-primary-weak);
-}
-
-.rank-table :deep(.el-table__cell) {
-  padding: 10px 0;
 }
 </style>

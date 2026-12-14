@@ -283,6 +283,26 @@ body {
   margin-bottom: 0;
 }
 
+/* 看板页填充（P13-07）：四块高度结构固定，锁高不裁内容 */
+.page--fill.page--dashboard > .panel {
+  margin-bottom: 12px;
+}
+
+.page--fill.page--dashboard > .panel:last-child {
+  margin-bottom: 0;
+}
+
+/* 趋势面板不参与分配：图高由 clamp 跟着视口走，否则大屏上曲线被纵向拉长、小屏上压成一条 */
+.page--fill.page--dashboard > .panel.panel-chart {
+  flex: 0 0 auto;
+}
+
+/* 榜单吃掉剩下的高度，表头固定、表体自己滚；170 以下只剩表头，读不出榜单 */
+.page--fill.page--dashboard > .panel.panel-rank {
+  flex: 1 1 auto;
+  min-height: 170px;
+}
+
 /* ---------- 面板 ---------- */
 
 .panel {
