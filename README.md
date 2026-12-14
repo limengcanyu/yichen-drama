@@ -20,7 +20,7 @@
   <img src="docs/images/admin-dramas.png" width="404" alt="剧集管理" />
   <img src="docs/images/admin-segments.png" width="404" alt="用户分群" />
 </p>
-<p align="center"><sub>运营后台：数据看板、剧集管理、付费用户分群；深色侧栏与统一的设计 token，订单流水、播放明细、操作日志同一套观感</sub></p>
+<p align="center"><sub>运营后台：数据看板、剧集管理、付费用户分群；深色侧栏与统一的设计 token，列表页表格内部滚动、行高统一，订单流水、播放明细、操作日志同一套观感</sub></p>
 
 > 仓库内**没有任何真实剧集**。所有封面与演示片段都是自制 / AI 生成的，可以安全分发，不会收到版权投诉。
 
