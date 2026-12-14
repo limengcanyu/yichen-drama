@@ -177,3 +177,20 @@ export interface RechargeOrder {
   createdAt: number
   paidAt?: number
 }
+
+export interface CollectionBrief {
+  id: number
+  name: string
+  summary?: string
+  coverUrl?: string
+  /** 可见成员数（成员剧下架的不算） */
+  dramaCount: number
+}
+
+export interface CollectionDetail {
+  id: number
+  name: string
+  summary?: string
+  /** 已按运营顺序给全，成员上限 30 */
+  dramas: DramaBrief[]
+}

@@ -10,6 +10,7 @@ const WalletView = () => import('../pages/WalletView.vue')
 const SearchView = () => import('../pages/SearchView.vue')
 const RankingView = () => import('../pages/RankingView.vue')
 const TheaterView = () => import('../pages/TheaterView.vue')
+const CollectionView = () => import('../pages/CollectionView.vue')
 const LegalView = () => import('../pages/LegalView.vue')
 const AboutView = () => import('../pages/AboutView.vue')
 
@@ -22,6 +23,7 @@ export const router = createRouter({
     { path: '/play/:dramaId/:episodeNo', name: 'play', component: PlayView, props: true },
     { path: '/search', name: 'search', component: SearchView },
     { path: '/theater', name: 'theater', component: TheaterView },
+    { path: '/collection/:id', name: 'collection', component: CollectionView, props: true },
     { path: '/rankings', name: 'rankings', component: RankingView },
     { path: '/login', name: 'login', component: LoginView },
     { path: '/me', name: 'me', component: MeView },

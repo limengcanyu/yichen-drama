@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import home from './HomeView.vue?raw'
 import theater from './TheaterView.vue?raw'
 import ranking from './RankingView.vue?raw'
+import collection from './CollectionView.vue?raw'
 import poster from '../components/PosterCover.vue?raw'
 import heatTag from '../components/HeatTag.vue?raw'
 import theme from '../styles/theme.css?raw'
@@ -24,7 +25,7 @@ describe('剧集卡与页面头部', () => {
   })
 
   it('三页角标统一为玻璃胶囊', () => {
-    for (const page of [home, theater]) {
+    for (const page of [home, theater, collection]) {
       expect(page).toMatch(/\.badge\s*\{[^}]*var\(--radius-pill\)/)
       expect(page).toMatch(/\.badge\s*\{[^}]*var\(--surface-glass\)/)
     }
@@ -73,5 +74,25 @@ describe('剧集卡与页面头部', () => {
     expect(home).not.toContain('.card:active .cover')
     expect(home).toMatch(/\.chip\.on\s*\{[^}]*var\(--accent-grad\)/)
     expect(ranking).toMatch(/\.row:active\s*\{[^}]*var\(--surface-2\)/)
+  })
+})
+describe('P15-03 专题页沿用同一套卡', () => {
+  it('角标、热度、封面都复用，不另画一套', () => {
+    expect(collection).toContain('<PosterCover')
+    expect(collection).toContain('<HeatTag')
+    expect(collection).toMatch(/\.badge\s*\{[^}]*var\(--radius-pill\)/)
+    expect(collection).toMatch(/\.badge\s*\{[^}]*var\(--surface-glass\)/)
+    expect(collection).not.toContain('🔥')
+  })
+
+  it('两列网格与吸顶头部和首页一致', () => {
+    expect(collection).toMatch(/\.grid\s*\{[^}]*grid-template-columns:\s*repeat\(2, 1fr\)/)
+    expect(collection).toMatch(/\.top\s*\{[^}]*var\(--head-bg\)/)
+    expect(collection).toMatch(/\.top\s*\{[^}]*backdrop-filter:\s*blur/)
+  })
+
+  it('下架专题走空态，不给 404 白屏', () => {
+    expect(collection).toContain("'这个专题已下线'")
+    expect(collection).toContain('回首页')
   })
 })

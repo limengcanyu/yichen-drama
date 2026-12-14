@@ -1,5 +1,14 @@
 import { request } from './http'
-import type { Category, DramaBrief, DramaDetail, PageResult, RankingsResult, TheaterResult } from './types'
+import type {
+  Category,
+  CollectionBrief,
+  CollectionDetail,
+  DramaBrief,
+  DramaDetail,
+  PageResult,
+  RankingsResult,
+  TheaterResult
+} from './types'
 
 export function listCategories(): Promise<Category[]> {
   return request<Category[]>('/api/v1/content/categories')
@@ -57,4 +66,14 @@ export function getRelatedDramas(dramaId: number, limit = 6): Promise<DramaBrief
   const query = new URLSearchParams()
   query.set('limit', String(limit))
   return request<DramaBrief[]>(`/api/v1/content/dramas/${dramaId}/related?${query.toString()}`)
+}
+
+/** 专题列表：只含上架专题，按运营顺序（P15-01） */
+export function listCollections(): Promise<CollectionBrief[]> {
+  return request<CollectionBrief[]>('/api/v1/content/collections')
+}
+
+/** 专题详情：下架或不存在时后端回 30006 */
+export function getCollection(collectionId: number): Promise<CollectionDetail> {
+  return request<CollectionDetail>(`/api/v1/content/collections/${collectionId}`)
 }
