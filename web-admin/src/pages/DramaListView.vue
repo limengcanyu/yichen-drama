@@ -16,12 +16,14 @@ import { formatTime, relativeTime } from '../utils/format'
 import { coverTone } from '../utils/cover'
 import { useAdminAuthStore } from '../stores/adminAuth'
 import AppIcon from '../components/AppIcon.vue'
+import { useTableFill } from '../composables/useTableFill'
 
 const router = useRouter()
 const auth = useAdminAuthStore()
+const { wrap, height } = useTableFill()
 const isSuper = computed(() => auth.user?.role === 'SUPER_ADMIN')
 
-const query = reactive({ status: undefined as number | undefined, keyword: '', page: 1, size: 10 })
+const query = reactive({ status: undefined as number | undefined, keyword: '', page: 1, size: 20 })
 const rows = ref<DramaBrief[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -146,7 +148,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page--fill">
     <div class="page-head">
       <div>
         <h2>剧集管理</h2>
@@ -158,7 +160,7 @@ onMounted(async () => {
       </el-button>
     </div>
 
-    <div class="panel">
+    <div class="panel panel-fill">
       <div class="toolbar">
         <el-input
           v-model="query.keyword"
@@ -181,7 +183,8 @@ onMounted(async () => {
         <el-button @click="reset">重置</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" class="table" row-key="id">
+      <div class="table-wrap" ref="wrap">
+        <el-table v-loading="loading" :data="rows" class="table" row-key="id" :height="height">
         <el-table-column label="剧集" min-width="280">
           <template #default="{ row }">
             <div class="drama">
@@ -268,7 +271,8 @@ onMounted(async () => {
         <template #empty>
           <el-empty description="还没有剧，先新建一部" />
         </template>
-      </el-table>
+        </el-table>
+      </div>
 
       <div class="pager">
         <el-pagination
@@ -338,7 +342,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   width: 40px;
-  height: 48px;
+  height: 54px;
   flex: none;
   overflow: hidden;
   border-radius: var(--yc-radius-sm);

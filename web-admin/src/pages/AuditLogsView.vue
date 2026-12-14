@@ -4,7 +4,9 @@ import { listAdmins, listAuditLogs } from '../api/admin'
 import type { AdminAccount, AdminAuditLog } from '../api/types'
 import { formatTime } from '../utils/format'
 import { ACTIONS, TARGET_TYPES, actionText, detailParts, detailText, targetText } from '../utils/audit'
+import { useTableFill } from '../composables/useTableFill'
 
+const { wrap, height } = useTableFill()
 const query = reactive({
   adminId: undefined as number | undefined,
   action: '',
@@ -12,7 +14,7 @@ const query = reactive({
   keyword: '',
   range: [] as string[],
   page: 1,
-  size: 10,
+  size: 20,
 })
 
 const rows = ref<AdminAuditLog[]>([])
@@ -85,7 +87,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page--fill">
     <div class="page-head">
       <div>
         <h2>操作日志</h2>
@@ -93,7 +95,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel panel-fill">
       <div class="toolbar">
         <el-select v-model="query.adminId" placeholder="全部操作人" clearable filterable style="width: 150px">
           <el-option
@@ -128,7 +130,9 @@ onMounted(() => {
         <el-button @click="reset">重置</el-button>
       </div>
 
+      <div class="table-wrap" ref="wrap">
       <el-table
+        :height="height"
         v-loading="loading"
         :data="rows"
         row-class-name="clickable"
@@ -156,6 +160,7 @@ onMounted(() => {
           <el-empty description="没有符合条件的操作记录" />
         </template>
       </el-table>
+      </div>
 
       <el-pagination
         class="pager"

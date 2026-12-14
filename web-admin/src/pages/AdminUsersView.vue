@@ -10,6 +10,7 @@ import {
 } from '../api/admin'
 import type { AdminAccount } from '../api/types'
 import { useAdminAuthStore } from '../stores/adminAuth'
+import { useTableFill } from '../composables/useTableFill'
 import {
   canDisable,
   checkPassword,
@@ -21,10 +22,11 @@ import {
 } from '../utils/adminRules'
 import { formatTime } from '../utils/format'
 
+const { wrap, height } = useTableFill()
 const auth = useAdminAuthStore()
 const actorId = computed(() => auth.user?.id)
 
-const query = reactive({ keyword: '', role: undefined as string | undefined, status: undefined as number | undefined, page: 1, size: 10 })
+const query = reactive({ keyword: '', role: undefined as string | undefined, status: undefined as number | undefined, page: 1, size: 20 })
 const rows = ref<AdminAccount[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -179,7 +181,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page--fill">
     <div class="page-head">
       <div>
         <h2>账号管理</h2>
@@ -188,7 +190,7 @@ onMounted(load)
       <el-button type="primary" @click="openCreate">新建账号</el-button>
     </div>
 
-    <div class="panel">
+    <div class="panel panel-fill">
       <div class="toolbar">
         <el-input
           v-model="query.keyword"
@@ -210,7 +212,8 @@ onMounted(load)
         <el-button @click="reset">重置</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows">
+      <div class="table-wrap" ref="wrap">
+      <el-table :height="height" v-loading="loading" :data="rows">
         <el-table-column label="用户名" min-width="130">
           <template #default="{ row }">
             <span>{{ row.username }}</span>
@@ -263,6 +266,7 @@ onMounted(load)
           <el-empty description="还没有账号" />
         </template>
       </el-table>
+      </div>
 
       <div class="pager">
         <el-pagination

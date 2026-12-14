@@ -237,6 +237,46 @@ body {
   color: var(--yc-ink-3);
 }
 
+/* 列表页：内容区不滚，表格自己滚，分页固定在面板底部（P13-06） */
+.page--fill {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.page--fill > .panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 0;
+  overflow: hidden;
+}
+
+.page--fill .table-wrap {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 带 el-tabs 的列表页：标签容器与面板都要撑满，否则 pane 量不到高度 */
+.page--fill .el-tabs {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.page--fill .el-tabs__content {
+  flex: 1;
+  min-height: 0;
+}
+
+.page--fill .el-tab-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 /* 页面里最后一块面板贴底，省掉一段用不上的下边距 */
 .page > .panel:last-child {
   margin-bottom: 0;

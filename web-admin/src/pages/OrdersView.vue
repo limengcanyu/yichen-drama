@@ -4,8 +4,13 @@ import { listCoinFlows, listOrders, listReconcileDiffs, listReconcileRuns } from
 import type { AdminDiff, AdminFlow, AdminOrder, AdminRun } from '../api/types'
 import { formatTime } from '../utils/format'
 import { bizTypeLabel, diffStatus, diffTypeLabel, money, orderStatus, signedCoins } from '../utils/insight'
+import { useTableFill } from '../composables/useTableFill'
 
 const tab = ref<'orders' | 'flows' | 'diffs'>('orders')
+
+const { wrap: orderWrap, height: orderHeight } = useTableFill()
+const { wrap: flowWrap, height: flowHeight } = useTableFill()
+const { wrap: diffWrap, height: diffHeight } = useTableFill()
 
 // 三个页签各自持有筛选与分页，切换页签不丢已输入的条件
 const orderQuery = reactive({
@@ -14,7 +19,7 @@ const orderQuery = reactive({
   keyword: '',
   range: [] as string[],
   page: 1,
-  size: 10,
+  size: 20,
 })
 const orderRows = ref<AdminOrder[]>([])
 const orderTotal = ref(0)
@@ -25,7 +30,7 @@ const flowQuery = reactive({
   bizType: '',
   range: [] as string[],
   page: 1,
-  size: 10,
+  size: 20,
 })
 const flowRows = ref<AdminFlow[]>([])
 const flowTotal = ref(0)
@@ -36,7 +41,7 @@ const diffQuery = reactive({
   status: undefined as number | undefined,
   type: '',
   page: 1,
-  size: 10,
+  size: 20,
 })
 const diffRows = ref<AdminDiff[]>([])
 const diffTotal = ref(0)
@@ -171,7 +176,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page--fill">
     <div class="page-head">
       <div>
         <h2>订单与流水</h2>
@@ -179,7 +184,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="panel tabs-panel">
+    <div class="panel tabs-panel panel-fill">
       <el-tabs v-model="tab">
         <el-tab-pane label="充值订单" name="orders">
           <div class="toolbar">
@@ -212,7 +217,8 @@ onMounted(() => {
             <el-button @click="resetOrders">重置</el-button>
           </div>
 
-          <el-table v-loading="orderLoading" :data="orderRows">
+          <div class="table-wrap" ref="orderWrap">
+          <el-table :height="orderHeight" v-loading="orderLoading" :data="orderRows">
             <el-table-column prop="orderNo" label="订单号" min-width="150" show-overflow-tooltip />
             <el-table-column label="用户" width="172">
               <template #default="{ row }">{{ userCell(row.uid, row.phone) }}</template>
@@ -244,6 +250,7 @@ onMounted(() => {
               <el-empty description="没有符合条件的订单" />
             </template>
           </el-table>
+          </div>
 
           <el-pagination
             class="pager"
@@ -283,7 +290,8 @@ onMounted(() => {
             <el-button @click="resetFlows">重置</el-button>
           </div>
 
-          <el-table v-loading="flowLoading" :data="flowRows">
+          <div class="table-wrap" ref="flowWrap">
+          <el-table :height="flowHeight" v-loading="flowLoading" :data="flowRows">
             <el-table-column label="时间" width="160">
               <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
             </el-table-column>
@@ -311,6 +319,7 @@ onMounted(() => {
               <el-empty description="没有符合条件的流水" />
             </template>
           </el-table>
+          </div>
 
           <el-pagination
             class="pager"
@@ -365,7 +374,8 @@ onMounted(() => {
             <el-button @click="resetDiffs">重置</el-button>
           </div>
 
-          <el-table v-loading="diffLoading" :data="diffRows">
+          <div class="table-wrap" ref="diffWrap">
+          <el-table :height="diffHeight" v-loading="diffLoading" :data="diffRows">
             <el-table-column prop="bizDate" label="业务日" width="100" />
             <el-table-column label="类型" min-width="190">
               <template #default="{ row }">{{ diffTypeLabel(row.diffType, row.typeLabel) }}</template>
@@ -394,6 +404,7 @@ onMounted(() => {
               <el-empty description="这一天没有对账差异" />
             </template>
           </el-table>
+          </div>
 
           <el-pagination
             class="pager"

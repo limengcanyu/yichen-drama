@@ -10,6 +10,7 @@ import {
 } from '../api/admin'
 import type { AdminPartition, AdminPlayLog, DramaBrief } from '../api/types'
 import { canManageAccounts } from '../utils/adminRules'
+import { useTableFill } from '../composables/useTableFill'
 import { formatTime } from '../utils/format'
 import { useAdminAuthStore } from '../stores/adminAuth'
 import {
@@ -22,6 +23,7 @@ import {
   type DateRange,
 } from '../utils/playLogQuery'
 
+const { wrap, height } = useTableFill()
 const filters = reactive({
   dramaId: undefined as number | undefined,
   uid: undefined as number | undefined,
@@ -29,7 +31,7 @@ const filters = reactive({
   range: recentRange() as DateRange,
 })
 const page = ref(1)
-const size = ref(10)
+const size = ref(20)
 const rows = ref<AdminPlayLog[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -179,7 +181,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page--fill">
     <div class="page-head">
       <div>
         <h2>播放明细</h2>
@@ -217,7 +219,7 @@ onMounted(() => {
       </template>
     </el-alert>
 
-    <div class="panel">
+    <div class="panel panel-fill">
       <div class="toolbar">
         <el-select
           v-model="filters.dramaId"
@@ -254,7 +256,8 @@ onMounted(() => {
         <el-button class="export-btn" :loading="exporting" @click="download">导出 CSV</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" empty-text="该范围内没有播放记录">
+      <div class="table-wrap" ref="wrap">
+      <el-table :height="height" v-loading="loading" :data="rows" empty-text="该范围内没有播放记录">
         <el-table-column label="开始时间" width="170">
           <template #default="{ row }">{{ formatTime(row.startedAt) }}</template>
         </el-table-column>
@@ -282,6 +285,7 @@ onMounted(() => {
           <template #default="{ row }">{{ formatTime(row.lastAt) }}</template>
         </el-table-column>
       </el-table>
+      </div>
 
       <el-pagination
         class="pager"

@@ -122,6 +122,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 - P13-03 玻璃质感
 - P13-04 侧栏导航折叠与版心
 - P13-05 内容区固定与每页条数
+- P13-06 表格内部滚动与 20 条一屏
 
 **D 文档与工具链**
 
@@ -1031,3 +1032,38 @@ P13-01 统一了 token，但页面还是「散」的：顶栏只有账号、没�
 - flex 子项不加 `min-height: 0` 时，内容会把容器顶出视口，`overflow: hidden` 完全不生效
 
 测试：追加 3 条（壳层锁高与 `.page` 滚动归属、5 个列表页默认 10 条且不再出现 20、`page-sizes` 从 10 起），后台 145 条全绿；`vue-tsc` / `eslint` / `npm run build` 通过。
+
+### P13-06 表格内部滚动与 20 条一屏
+
+P13-05 降到 10 条后，10 条在用户屏幕上只占面板上半截，下半屏全空，而且内容区仍在滚。这轮把条数回 20，改让表格自己滚：页面高度锁死、表头固定、表体内部滚动、分页器钉在面板底部。
+
+**填充布局**
+
+- `.page--fill`：flex 列 + `overflow: hidden`，只在 5 个列表页使用；面板、`.table-wrap`、`el-tabs` / `el-tabs__content` / `el-tab-pane` 依次撑满
+- 新增 `composables/useTableFill.ts`：`ResizeObserver` 实测 `.table-wrap` 的 `clientHeight`，把像素高度交给 `el-table` 的 `height`——只有具体像素值才会让 el-table 切成「表头固定 + body 内滚」
+- 容器 `display: none`（订单页 tab 用 `v-show`）时 `clientHeight` 归 0，此时保留上一轮高度，避免切回来表格塌成表头一条
+- 订单页三个 tab 各一个实例（`orderWrap/orderHeight`、`flowWrap/flowHeight`、`diffWrap/diffHeight`），互不串高度
+
+**条数回 20**
+
+- 剧集 / 订单（三 tab）/ 播放明细 / 账号 / 操作日志默认 `size: 20`，`page-sizes` 保持 `[10, 20, 50]`
+- 剧集封面恢复 54 高（20 条不再需要为省高度压图）
+
+**实测（884×916 视口，面板可用宽 622）**
+
+| 页面 | 表格高 | 行数 | 表体内滚 | 内容区溢出 |
+| --- | --- | --- | --- | --- |
+| 订单（充值订单） | 556 | 20 | 589 | 0 |
+| 播放明细 | 531 | 20 | 345 | 0 |
+| 操作日志 | 625 | 20 | 537 | 0 |
+| 账号管理 | 643 | 1 | 0 | 0 |
+
+表体 `scrollTop = 300` 后表头不动，分页器「20 条/页」始终在面板底部；内容区 `scrollHeight - clientHeight` 全为 0。
+
+**踩到并修掉的坑**
+
+- 只给 `el-table` 写 CSS `height: 100%` 无效：el-table 内部按 `height` 是否有值判断是否切固定表头，百分比走不进那条分支，页面照旧整页滚
+- `<el-table>` 跨行书写时按行注入 `:height` 容易漏，操作日志页第一轮就没绑上（表高 1162 顶出面板），靠「表格高是否等于容器高」这条实测才抓到
+- flex 链上任何一层漏 `min-height: 0`，表格都会按内容高度撑开，`overflow: hidden` 形同虚设
+
+测试：新增 `useTableFill.test.ts` 4 条（初值降级、量高、隐藏时保留旧值、卸载断开监听），`listPageSize.test.ts` 重写为 4 条（默认 20 条、`page-sizes` 含 20、`page--fill` + `table-wrap` + `:height`、填充样式存在），后台 149 条全绿。
