@@ -482,6 +482,9 @@ body {
 
 /* 危险动作（停用、下架）：同一层底感换成警示色 */
 .el-button.ops-btn--danger {
+  --el-button-text-color: var(--yc-danger);
+  --el-button-hover-text-color: var(--yc-danger);
+  --el-button-active-text-color: var(--yc-danger);
   border-color: rgba(214, 69, 69, 0.2);
   background: linear-gradient(180deg, #fff4f4 0%, #fdeaea 100%);
   color: var(--yc-danger);
@@ -495,8 +498,11 @@ body {
     0 3px 8px rgba(214, 69, 69, 0.18);
 }
 
-/* 正向动作（启用、通过）：绿色底 */
+/* 正向动作（启用、上架）：绿色底 */
 .el-button.ops-btn--ok {
+  --el-button-text-color: #2f915a;
+  --el-button-hover-text-color: #2f915a;
+  --el-button-active-text-color: #2f915a;
   border-color: rgba(47, 145, 90, 0.22);
   background: linear-gradient(180deg, #f1fbf5 0%, #e6f7ee 100%);
   color: #2f915a;
@@ -510,8 +516,11 @@ body {
     0 3px 8px rgba(47, 145, 90, 0.18);
 }
 
-/* 中性动作（更多、重置密码）：灰蓝底，不与主操作抢视线 */
+/* 中性动作（查看数据、更多、重置密码）：灰蓝底，不与主操作抢视线 */
 .el-button.ops-btn--neutral {
+  --el-button-text-color: var(--yc-ink-2);
+  --el-button-hover-text-color: var(--yc-ink);
+  --el-button-active-text-color: var(--yc-ink);
   border-color: rgba(23, 32, 68, 0.12);
   background: linear-gradient(180deg, #f8fafc 0%, #f1f4f9 100%);
   color: var(--yc-ink-2);
@@ -524,6 +533,32 @@ body {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
     0 3px 8px rgba(23, 32, 68, 0.12);
+}
+
+/* 不可逆动作（删除）：实心红，和浅色胶囊拉开层级，手滑也不容易点错 */
+.el-button.ops-btn--danger-solid {
+  --el-button-text-color: #fff;
+  --el-button-hover-text-color: #fff;
+  --el-button-active-text-color: #fff;
+  border-color: rgba(198, 47, 47, 0.9);
+  background: linear-gradient(180deg, #e35757 0%, #d13c3c 100%);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 1px 2px rgba(198, 47, 47, 0.28);
+}
+
+.el-button.ops-btn--danger-solid:hover:not(.is-disabled) {
+  border-color: rgba(198, 47, 47, 1);
+  background: linear-gradient(180deg, #e96767 0%, #d84a4a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 3px 8px rgba(198, 47, 47, 0.32);
+}
+
+/* 危险操作与前排按钮之间留一点缝 */
+.ops .ops-btn--danger-solid {
+  margin-left: 2px;
 }
 
 /* ---------- 滚动条 ---------- */

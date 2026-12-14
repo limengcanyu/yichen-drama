@@ -37,11 +37,6 @@ const rules = {
   title: [{ required: true, message: '请输入剧名', trigger: 'blur' }],
 }
 
-interface RowCommand {
-  cmd: 'insight' | 'publish' | 'offline' | 'delete'
-  row: DramaBrief
-}
-
 function categoryName(id?: number) {
   if (!id) return '未分类'
   return categories.value.find((c) => c.id === id)?.name ?? '未分类'
@@ -134,13 +129,6 @@ async function doDelete(row: DramaBrief) {
   load()
 }
 
-function onCommand({ cmd, row }: RowCommand) {
-  if (cmd === 'insight') router.push(`/dramas/${row.id}/insight`)
-  else if (cmd === 'publish') doPublish(row)
-  else if (cmd === 'offline') doOffline(row)
-  else if (cmd === 'delete') doDelete(row)
-}
-
 onMounted(async () => {
   fetchCategories().then((list) => (categories.value = list)).catch(() => undefined)
   await load()
@@ -185,7 +173,7 @@ onMounted(async () => {
 
       <div class="table-wrap" ref="wrap">
         <el-table v-loading="loading" :data="rows" class="table" row-key="id" :height="height">
-        <el-table-column label="剧集" min-width="250">
+        <el-table-column label="剧集" min-width="190">
           <template #default="{ row }">
             <div class="drama">
               <div class="cover" :class="`cover-tone-${coverTone(row.title)}`">
@@ -233,41 +221,52 @@ onMounted(async () => {
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="140" fixed="right" align="right">
+        <el-table-column label="操作" width="264" fixed="right" align="right">
           <template #default="{ row }">
             <div class="ops">
-              <el-button size="small" class="ops-btn" @click="router.push(`/dramas/${row.id}`)">编辑</el-button>
-              <el-dropdown trigger="click" @command="onCommand">
-                <el-button
-                  size="small"
-                  class="ops-btn ops-btn--neutral ops-btn--icon"
-                  aria-label="更多操作"
-                >
-                  <AppIcon name="dots" :size="16" />
-                </el-button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item :command="{ cmd: 'insight', row }">查看数据</el-dropdown-item>
-                    <el-dropdown-item
-                      v-if="canPublish(row.status)"
-                      :command="{ cmd: 'publish', row }"
-                      :disabled="row.readyEpisodes === 0"
-                    >
-                      上架
-                    </el-dropdown-item>
-                    <el-dropdown-item v-if="canOffline(row.status)" :command="{ cmd: 'offline', row }">
-                      下架
-                    </el-dropdown-item>
-                    <el-dropdown-item
-                      v-if="isSuper && row.status !== 1"
-                      :command="{ cmd: 'delete', row }"
-                      divided
-                    >
-                      删除
-                    </el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
+              <el-button size="small" class="ops-btn" @click="router.push(`/dramas/${row.id}`)">
+                编辑
+              </el-button>
+              <el-button
+                size="small"
+                class="ops-btn ops-btn--neutral"
+                @click="router.push(`/dramas/${row.id}/insight`)"
+              >
+                查看数据
+              </el-button>
+              <el-tooltip
+                v-if="canPublish(row.status)"
+                :disabled="row.readyEpisodes > 0"
+                content="还没有转码完成的分集，不能上架"
+                placement="top"
+              >
+                <span>
+                  <el-button
+                    size="small"
+                    class="ops-btn ops-btn--ok"
+                    :disabled="row.readyEpisodes === 0"
+                    @click="doPublish(row)"
+                  >
+                    上架
+                  </el-button>
+                </span>
+              </el-tooltip>
+              <el-button
+                v-if="canOffline(row.status)"
+                size="small"
+                class="ops-btn ops-btn--danger"
+                @click="doOffline(row)"
+              >
+                下架
+              </el-button>
+              <el-button
+                v-if="isSuper && row.status !== 1"
+                size="small"
+                class="ops-btn ops-btn--danger-solid"
+                @click="doDelete(row)"
+              >
+                删除
+              </el-button>
             </div>
           </template>
         </el-table-column>
