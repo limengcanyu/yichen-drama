@@ -219,7 +219,11 @@ onMounted(() => {
 
           <div class="table-wrap" ref="orderWrap">
           <el-table :height="orderHeight" v-loading="orderLoading" :data="orderRows">
-            <el-table-column prop="orderNo" label="订单号" min-width="145" show-overflow-tooltip />
+            <el-table-column label="订单号" min-width="190" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span class="order-no">{{ row.orderNo }}</span>
+              </template>
+            </el-table-column>
             <el-table-column label="用户" min-width="140">
               <template #default="{ row }">{{ userCell(row.uid, row.phone) }}</template>
             </el-table-column>
@@ -488,5 +492,13 @@ onMounted(() => {
   margin-top: 10px;
   color: var(--yc-ink-3);
   font-size: 12px;
+}
+
+/* 订单号是 22 位的机器号：用等宽小字排，既能一行读完，也不会跟旁边的金额、状态抢注意力 */
+.order-no {
+  font-family: var(--yc-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  color: var(--yc-ink-2);
+  letter-spacing: -0.2px;
 }
 </style>

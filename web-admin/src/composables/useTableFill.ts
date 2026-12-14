@@ -21,6 +21,7 @@ export function useTableFill() {
   const wrap = ref<HTMLElement | null>(null)
   const height = ref(0)
   let observer: ResizeObserver | null = null
+  let timers: number[] = []
 
   function measure() {
     const el = wrap.value
@@ -35,11 +36,18 @@ export function useTableFill() {
     if (!wrap.value || typeof ResizeObserver === 'undefined') return
     observer = new ResizeObserver(measure)
     observer.observe(wrap.value)
+    // 分页条、筛选行都是表格的兄弟节点：它们出现或换行会把容器压矮，
+    // 只观察容器本身会漏掉这一拍，表格就按旧高度压到分页条上面（播放明细踩过）
+    if (wrap.value.parentElement) observer.observe(wrap.value.parentElement)
+    // 挂载那一帧兄弟节点可能还没排版，补量两次收敛
+    timers.push(window.setTimeout(measure, 0), window.setTimeout(measure, 120))
   })
 
   onBeforeUnmount(() => {
     observer?.disconnect()
     observer = null
+    timers.forEach((id) => clearTimeout(id))
+    timers = []
   })
 
   return { wrap, height }

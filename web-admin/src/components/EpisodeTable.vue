@@ -55,20 +55,20 @@ function uploadHint(episode: AdminEpisode) {
 
 <template>
   <el-table :data="episodes" class="episode-table">
-    <el-table-column prop="no" label="集号" width="70" />
-    <el-table-column label="标题" min-width="140">
+    <el-table-column prop="no" label="集号" width="56" />
+    <el-table-column label="标题" min-width="120">
       <template #default="{ row }">{{ row.title || `第 ${row.no} 集` }}</template>
     </el-table-column>
-    <el-table-column label="时长" width="90">
+    <el-table-column label="时长" width="76">
       <template #default="{ row }">{{ formatDuration(row.durationSec) }}</template>
     </el-table-column>
-    <el-table-column label="免费" width="80">
+    <el-table-column label="免费" width="76">
       <template #default="{ row }">
         <el-tag v-if="row.free" type="success" size="small">免费</el-tag>
         <span v-else class="price">{{ row.coinPrice }} 金币</span>
       </template>
     </el-table-column>
-    <el-table-column label="状态" width="120">
+    <el-table-column label="状态" width="96">
       <template #default="{ row }">
         <el-tooltip :disabled="!row.transcodeError" :content="row.transcodeError || ''">
           <el-tag :type="episodeStatus(row.status).type" size="small">
@@ -77,8 +77,9 @@ function uploadHint(episode: AdminEpisode) {
         </el-tooltip>
       </template>
     </el-table-column>
-    <el-table-column label="操作" width="290" fixed="right">
+    <el-table-column label="操作" width="216" fixed="right">
       <template #default="{ row }">
+        <div class="eps-ops">
         <el-button link type="primary" @click="emit('edit', row)">编辑</el-button>
         <el-tooltip :content="uploadHint(row)" :disabled="!uploadHint(row)">
           <span>
@@ -96,6 +97,7 @@ function uploadHint(episode: AdminEpisode) {
         <el-button v-if="row.status === 1" link type="danger" @click="toggle(row)">下架</el-button>
         <el-button v-else-if="row.status === 3" link type="success" @click="toggle(row)">恢复</el-button>
         <el-button v-if="canDelete && !dramaOnline" link type="danger" @click="remove(row)">删除</el-button>
+        </div>
       </template>
     </el-table-column>
     <template #empty>
@@ -108,5 +110,18 @@ function uploadHint(episode: AdminEpisode) {
 .price {
   font-size: 13px;
   color: #6b7280;
+}
+
+/* link 按钮默认只靠 12px 左边距分家，四种动作连排时会读成一串「编辑上传源片下架」；
+   统一用 flex gap，并按「改 / 传 / 状态」三段给稍大的间距 */
+.eps-ops {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.eps-ops .el-button + .el-button {
+  margin-left: 0;
 }
 </style>

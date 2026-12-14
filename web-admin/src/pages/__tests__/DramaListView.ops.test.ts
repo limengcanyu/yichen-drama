@@ -36,7 +36,8 @@ describe('剧集列表操作列', () => {
   })
 
   it('操作列左对齐，按钮组不随行伸缩左右摇摆', () => {
-    expect(src).toContain('label="操作" width="256" fixed="right" align="left"')
+    // 260 是实测宽度：草稿行四个按钮 216px + 间距 15px，244 会把「删除」挤到第二行
+    expect(src).toContain('label="操作" width="260" fixed="right" align="left"')
   })
 
   it('上架禁用时说清原因', () => {

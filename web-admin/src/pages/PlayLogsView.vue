@@ -258,31 +258,33 @@ onMounted(() => {
 
       <div class="table-wrap" ref="wrap">
       <el-table :height="height" v-loading="loading" :data="rows" empty-text="该范围内没有播放记录">
-        <el-table-column label="开始时间" min-width="140">
-          <template #default="{ row }">{{ formatTime(row.startedAt) }}</template>
-        </el-table-column>
-        <el-table-column label="剧名 / 集" min-width="190">
+        <el-table-column label="开始时间" min-width="150">
           <template #default="{ row }">
-            <span>{{ row.dramaTitle }}</span>
-            <span class="ep">第 {{ row.episodeNo }} 集</span>
+            <span class="started">{{ formatTime(row.startedAt) }}</span>
+            <span v-if="row.lastAt !== row.startedAt" class="reported">上报 {{ formatTime(row.lastAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="用户" min-width="140">
+        <el-table-column label="剧名 / 集" min-width="176">
+          <template #default="{ row }">
+            <span class="dl">
+              <span class="dl-title">{{ row.dramaTitle }}</span>
+              <span class="ep">第 {{ row.episodeNo }} 集</span>
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="用户" min-width="118">
           <template #default="{ row }">{{ userCell(row) }}</template>
         </el-table-column>
-        <el-table-column label="播放位置 / 时长" min-width="130" align="right">
+        <el-table-column label="播放位置 / 时长" min-width="110" align="right">
           <template #default="{ row }">
             <span class="mono">{{ secLabel(row.maxPositionSec) }} / {{ secLabel(row.durationSec) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="完播" width="76" align="center">
+        <el-table-column label="完播" width="64" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.finished" size="small" type="success">完播</el-tag>
             <span v-else class="muted">—</span>
           </template>
-        </el-table-column>
-        <el-table-column label="最近上报" min-width="140">
-          <template #default="{ row }">{{ formatTime(row.lastAt) }}</template>
         </el-table-column>
       </el-table>
       </div>
@@ -313,10 +315,41 @@ onMounted(() => {
   margin-left: 0;
 }
 
+.dl {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 剧名过长时截断，让「第 N 集」永远留在同一行：
+   两行折行会让这一列比别处高，行高节奏就断了 */
+.dl-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ep {
-  margin-left: 8px;
+  flex: 0 0 auto;
   color: var(--yc-ink-3);
   font-size: 12px;
+}
+
+/* 开始时间与「上报」合成一列：两列各占 140px 换来的信息量不值这个宽度，
+   窄窗口下还会把「完播」挤到看不见 */
+.started {
+  display: block;
+  white-space: nowrap;
+}
+
+.reported {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--yc-ink-3);
+  white-space: nowrap;
 }
 
 .mono {

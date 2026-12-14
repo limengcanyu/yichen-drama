@@ -145,7 +145,7 @@ onMounted(load)
       <div class="panel-head">
         <div>
           <h3>趋势</h3>
-          <p class="muted">充值金额看左轴，播放次数看右轴</p>
+          <p class="muted">充值金额看左轴（元），播放次数看右轴（次）</p>
         </div>
         <div class="legend">
           <span class="swatch revenue" />充值金额
@@ -196,7 +196,7 @@ onMounted(load)
           </div>
 
           <div class="axis axis-right">
-            <span style="top: 0">{{ playMax }}</span>
+            <span style="top: 0">{{ playMax }} 次</span>
             <span style="top: 50%">{{ Math.round(playMax / 2) }}</span>
             <span style="top: 100%">0</span>
           </div>

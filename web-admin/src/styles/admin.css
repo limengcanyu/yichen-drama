@@ -399,6 +399,34 @@ body {
   background: var(--yc-surface-2);
 }
 
+/* 固定列必须自带不透明底：面板是半透明白，固定列一旦继承透明底，横向滚动时下面几列
+   的文字会透出来，在窄窗口上表现成表头互相叠字（剧集管理、专题管理都踩过）。
+   再给一条左边线与淡阴影，让「钉住」这件事看得出来。 */
+.el-table .el-table-fixed-column--right.el-table__cell {
+  background: var(--yc-surface);
+  border-left: 1px solid var(--yc-border);
+  box-shadow: -10px 0 12px -12px rgba(23, 32, 68, 0.28);
+}
+
+.el-table th.el-table-fixed-column--right.el-table__cell {
+  background: var(--yc-surface-2);
+}
+
+.el-table__body tr:hover > td.el-table-fixed-column--right.el-table__cell {
+  background: var(--yc-surface);
+}
+
+/* 横向滚动条做可见：窄窗口下表格必然要横滑，默认细到看不见，等于有四列永远读不到 */
+.el-table .el-scrollbar__bar.is-horizontal {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.el-table .el-scrollbar__bar.is-horizontal .el-scrollbar__thumb {
+  background: var(--yc-border-strong);
+  opacity: 1;
+}
+
 /* ---------- 控件微调 ---------- */
 
 .el-button {
@@ -451,7 +479,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 5px;
+  flex-wrap: wrap;
+  gap: 5px 5px;
 }
 
 /* Element 默认给相邻按钮加 12px 左边距，和 flex gap 叠加后间距会忽宽忽窄；
