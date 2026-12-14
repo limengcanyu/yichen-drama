@@ -73,6 +73,10 @@ describe('后台视觉系统', () => {
     expect(css).toMatch(/\.el-button\.ops-btn\.is-disabled\s*\{[^}]*transform: none/)
     // 操作列按钮组左对齐：行与行之间按钮左边缘要齐
     expect(css).toMatch(/\.ops\s*\{[^}]*justify-content: flex-start/)
+    // Element 相邻按钮的 12px margin 会和 flex gap 叠加：上架按钮被 tooltip 的 span 包着，
+    // 不带这段 margin，就会比下架偏右。必须清零。
+    expect(css).toMatch(/\.ops \.el-button \+ \.el-button\s*\{[^}]*margin-left: 0/)
+    expect(css).toMatch(/\.ops\s*\{[^}]*gap: 5px/)
   })
 
   it('表格行高统一在 56（P13-06）', () => {

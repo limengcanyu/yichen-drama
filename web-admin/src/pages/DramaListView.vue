@@ -221,7 +221,7 @@ onMounted(async () => {
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="264" fixed="right" align="left">
+        <el-table-column label="操作" width="256" fixed="right" align="left">
           <template #default="{ row }">
             <div class="ops">
               <el-button size="small" class="ops-btn" @click="router.push(`/dramas/${row.id}`)">

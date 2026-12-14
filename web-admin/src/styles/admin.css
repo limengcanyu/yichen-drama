@@ -431,7 +431,13 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
+  gap: 5px;
+}
+
+/* Element 默认给相邻按钮加 12px 左边距，和 flex gap 叠加后间距会忽宽忽窄；
+   上架按钮被 tooltip 的 span 包着时不带这段 margin，位置就比下架偏右。统一清零，只留 gap。 */
+.ops .el-button + .el-button {
+  margin-left: 0;
 }
 
 .el-button.ops-btn {
@@ -563,11 +569,6 @@ body {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
     0 3px 8px rgba(198, 47, 47, 0.32);
-}
-
-/* 危险操作与前排按钮之间留一点缝 */
-.ops .ops-btn--danger-solid {
-  margin-left: 2px;
 }
 
 /* ---------- 滚动条 ---------- */
