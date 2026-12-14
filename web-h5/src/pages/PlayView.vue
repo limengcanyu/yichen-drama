@@ -115,6 +115,8 @@ const backdropStyle = computed(() => ({
   backgroundImage: `url("${drama.value?.coverUrl || `/covers/${dramaId.value}.jpg`}")`
 }))
 const timeText = computed(() => `${fmt(positionSec.value)} / ${fmt(durationSec.value)}`)
+/** 错误态的小字：传给播放器的原始原因，去掉与标题重复的「播放出错：」前缀 */
+const errorDetail = computed(() => message.value.replace(/^播放出错[：:]\s*/, ''))
 
 function fmt(sec: number) {
   const total = Math.max(0, Math.floor(sec))
@@ -642,7 +644,16 @@ onBeforeUnmount(() => {
           </p>
         </div>
         <button class="icon" :aria-label="muted ? '取消静音' : '静音'" @click="toggleMute">
-          {{ muted ? '🔇' : '🔊' }}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9.6h3.1L11.8 5.7v12.6L7.1 14.4H4z" />
+            <template v-if="muted">
+              <path d="M15.6 9.6l4.6 4.8M20.2 9.6l-4.6 4.8" />
+            </template>
+            <template v-else>
+              <path d="M15.4 9.4a3.9 3.9 0 0 1 0 5.2" />
+              <path d="M18 6.8a7.4 7.4 0 0 1 0 10.4" />
+            </template>
+          </svg>
         </button>
       </header>
 
@@ -656,7 +667,9 @@ onBeforeUnmount(() => {
         aria-label="播放"
         @click="togglePlay"
       >
-        <span>▶</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6.6v10.8L18 12z" fill="currentColor" />
+        </svg>
       </button>
 
       <div v-if="state === 'login'" class="glass">
@@ -700,7 +713,8 @@ onBeforeUnmount(() => {
             <path d="M12 9.6v4.2M12 16.8v.01" />
           </svg>
         </div>
-        <p class="glass-title">{{ message }}</p>
+        <p class="glass-title">这一集暂时播不了</p>
+        <p v-if="errorDetail" class="glass-detail">{{ errorDetail }}</p>
         <button class="btn btn-ghost" @click="goDetail">回详情页</button>
       </div>
 
@@ -721,7 +735,7 @@ onBeforeUnmount(() => {
         <div v-if="related.length" class="fin-rel">
           <p class="fin-label">猜你喜欢</p>
           <div class="fin-row">
-            <article v-for="d in related" :key="d.id" class="fin-card" @click="goDrama(d.id)">
+            <article v-for="d in related" :key="d.id" class="fin-card tap" @click="goDrama(d.id)">
               <div class="fin-cover">
                 <PosterCover :drama-id="d.id" :title="d.title" :cover-url="d.coverUrl" ratio="3:4" />
                 <span class="fin-badge">{{ d.totalEpisodes }} 集</span>
@@ -760,20 +774,46 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="rail">
-        <button class="rail-btn" @click="share">
-          <span class="rail-main">↗</span>
+        <button class="rail-btn tap" @click="share">
+          <span class="rail-main">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 15.4V4.6" />
+              <path d="M8.2 8.4 12 4.6l3.8 3.8" />
+              <path d="M5.4 15.4v3.4h13.2v-3.4" />
+            </svg>
+          </span>
           <em>分享</em>
         </button>
-        <button class="rail-btn" :class="{ on: fav.favorited.value }" @click="toggleFav">
-          <span class="rail-main">{{ fav.favorited.value ? '★' : '☆' }}</span>
+        <button class="rail-btn tap" :class="{ on: fav.favorited.value }" @click="toggleFav">
+          <span class="rail-main">
+            <svg viewBox="0 0 24 24">
+              <path
+                v-if="fav.favorited.value"
+                d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.6L6 20V5a1 1 0 0 1 1-1z"
+                fill="currentColor"
+              />
+              <path
+                v-else
+                d="M7 4.8h10a.8.8 0 0 1 .8.8v13.5l-5.8-3.5-5.8 3.5V5.6a.8.8 0 0 1 .8-.8z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
           <em>{{ fav.favorited.value ? '已追' : '追剧' }}</em>
         </button>
-        <button class="rail-btn" @click="sheetOpen = true">
-          <span class="rail-main">☰</span>
+        <button class="rail-btn tap" @click="sheetOpen = true">
+          <span class="rail-main">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="M5 7.5h14M5 12h14M5 16.5h9" />
+            </svg>
+          </span>
           <em>选集</em>
         </button>
-        <button class="rail-btn" @click="cycleSpeed">
-          <span class="rail-main">{{ speed }}×</span>
+        <button class="rail-btn tap" @click="cycleSpeed">
+          <span class="rail-main rail-speed">{{ speed }}×</span>
           <em>倍速</em>
         </button>
       </div>
@@ -932,11 +972,12 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  font-size: 15px;
   color: var(--text);
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background var(--dur-fast) var(--ease-out);
 }
 
 .icon svg {
@@ -1012,15 +1053,16 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
   color: #fff;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  backdrop-filter: blur(6px);
+  background: var(--surface-glass);
+  border: 1px solid var(--line-strong);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
-.play-hint span {
-  margin-left: 3px;
+.play-hint svg {
+  width: 26px;
+  height: 26px;
 }
 
 .glass {
@@ -1069,6 +1111,15 @@ onBeforeUnmount(() => {
   line-height: 1.6;
 }
 
+/* 技术原因：仍给排查看，但降级成小字 */
+.glass-detail {
+  margin-top: 2px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.34);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+}
+
 /* 锁集卡片顶部那行「剧名 · 第 N 集 / 共 M 集」 */
 .glass-kicker {
   font-size: 11px;
@@ -1111,7 +1162,7 @@ onBeforeUnmount(() => {
   max-width: 480px;
   align-items: stretch;
   text-align: left;
-  border-radius: 22px 22px 0 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
   border-bottom: none;
   padding: 20px 16px calc(18px + var(--safe-bottom));
   gap: 12px;
@@ -1151,11 +1202,17 @@ onBeforeUnmount(() => {
 .fin-row {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 96px;
+  grid-auto-columns: 104px;
   gap: 10px;
   overflow-x: auto;
   padding-bottom: 4px;
   scrollbar-width: none;
+  padding-left: 12px;
+  padding-right: 12px;
+  margin-left: -12px;
+  margin-right: -12px;
+  mask-image: var(--edge-fade);
+  -webkit-mask-image: var(--edge-fade);
 }
 
 .fin-row::-webkit-scrollbar {
@@ -1171,26 +1228,25 @@ onBeforeUnmount(() => {
   position: relative;
   border-radius: var(--radius-s);
   overflow: hidden;
-  transition: transform 0.15s ease;
-}
-
-.fin-card:active .fin-cover {
-  transform: scale(0.96);
 }
 
 .fin-badge {
   position: absolute;
+  top: 5px;
   left: 5px;
-  bottom: 5px;
-  padding: 1px 5px;
-  border-radius: 5px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
   font-size: 10px;
+  font-weight: 600;
   color: #fff;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
 }
 
 .fin-card h3 {
   margin-top: 6px;
+  min-height: 2.7em; /* 两行留位，一行的剧名与两行的底边对齐 */
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
@@ -1213,10 +1269,10 @@ onBeforeUnmount(() => {
   z-index: 5;
   transform: translate(-50%, -50%);
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
-  background: rgba(0, 0, 0, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--overlay);
+  border: 1px solid var(--line-strong);
   backdrop-filter: blur(8px);
 }
 
@@ -1245,12 +1301,23 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   font-size: 13px;
   font-weight: 600;
-  background: rgba(0, 0, 0, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.rail-main svg {
+  width: 19px;
+  height: 19px;
+}
+
+.rail-speed {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .rail-btn em {
@@ -1262,7 +1329,8 @@ onBeforeUnmount(() => {
 
 .rail-btn.on .rail-main {
   color: var(--accent);
-  border-color: rgba(255, 190, 90, 0.55);
+  border-color: rgba(255, 45, 85, 0.5);
+  background: rgba(255, 45, 85, 0.16);
 }
 
 .hint-top {
@@ -1277,11 +1345,13 @@ onBeforeUnmount(() => {
   transform: translateX(-50%);
   width: min(300px, calc(100% - 40px));
   padding: 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-l);
   text-align: center;
-  background: rgba(12, 12, 14, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 20, 24, 0.88);
+  border: 1px solid var(--line);
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--elev-3);
 }
 
 .next-title {
@@ -1370,7 +1440,27 @@ onBeforeUnmount(() => {
   position: relative;
   height: 2px;
   border-radius: 2px;
-  background: var(--accent);
+  background: var(--accent-grad);
+}
+
+/* thumb：手指按在 2px 的线上看不出抓住没有，给一个点；拖动时放大 */
+.progress span::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 8px rgba(0, 0, 0, 0.5);
+  transform: scale(1);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.progress.dragging span::after {
+  transform: scale(1.4);
 }
 
 .sheet-bar {
@@ -1381,10 +1471,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-m);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: #fff;
 }
 
@@ -1417,7 +1508,7 @@ onBeforeUnmount(() => {
 .unlock-sheet {
   width: 100%;
   padding: 10px 20px calc(22px + var(--safe-bottom));
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
   background: var(--surface);
   border-top: 1px solid var(--line-strong);
   box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.5);

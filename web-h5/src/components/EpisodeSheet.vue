@@ -52,7 +52,13 @@ function pickSpeed(value: number) {
           @click="pick(e.no)"
         >
           <span class="no">{{ e.no }}</span>
-          <span v-if="e.locked" class="lock">🔒 {{ e.coinPrice }}</span>
+          <span v-if="e.locked" class="lock">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7.6 10.4V8.2a4.4 4.4 0 0 1 8.8 0v2.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <rect x="5.4" y="10.4" width="13.2" height="8.6" rx="2.2" fill="currentColor" />
+            </svg>
+            {{ e.coinPrice }}
+          </span>
         </button>
       </div>
 
@@ -115,7 +121,7 @@ function pickSpeed(value: number) {
   display: flex;
   flex-direction: column;
   padding: 8px 16px calc(16px + var(--safe-bottom));
-  border-radius: 22px 22px 0 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
   background: var(--bg);
   border-top: 1px solid var(--line);
   box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.6);
@@ -125,7 +131,7 @@ function pickSpeed(value: number) {
   width: 36px;
   height: 4px;
   margin: 4px auto 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--line-strong);
 }
 
@@ -162,28 +168,54 @@ function pickSpeed(value: number) {
   justify-content: center;
   gap: 2px;
   height: 46px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   font-size: 14px;
   font-weight: 600;
   color: var(--text-2);
   background: var(--surface);
   border: 1px solid var(--line);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+/* 锁定集：底再暗一档，数字退到次要 */
+.cell.locked {
+  background: var(--surface-2);
+}
+
+.cell.locked .no {
+  color: var(--text-2);
+  opacity: 0.66;
 }
 
 .cell.on {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-grad);
+  border-color: transparent;
   color: #fff;
+  box-shadow: 0 6px 16px -8px rgba(255, 45, 85, 0.9);
 }
 
 .cell.locked .lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-size: 9px;
   font-weight: 500;
   color: var(--gold);
 }
 
+.cell.locked .lock svg {
+  width: 9px;
+  height: 9px;
+}
+
 .cell.on.locked .lock {
   color: #fff;
+}
+
+.cell.on .no {
+  opacity: 1;
 }
 
 .rows {
@@ -213,17 +245,21 @@ function pickSpeed(value: number) {
 
 .chips button {
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   color: var(--text-2);
   background: var(--surface);
   border: 1px solid var(--line);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
 .chips button.active {
   color: #fff;
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-grad);
+  border-color: transparent;
   font-weight: 600;
 }
 
@@ -231,9 +267,12 @@ function pickSpeed(value: number) {
   position: relative;
   width: 44px;
   height: 26px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   border: 1px solid var(--line);
+  transition:
+    background var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
 }
 
 .switch .dot {
@@ -244,6 +283,9 @@ function pickSpeed(value: number) {
   height: 18px;
   border-radius: 50%;
   background: var(--muted);
+  transition:
+    transform var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out);
 }
 
 .switch.on {
@@ -251,8 +293,9 @@ function pickSpeed(value: number) {
   border-color: var(--accent);
 }
 
+/* 位移走 transform：left 触发重排，而且原来根本没写过渡 */
 .switch.on .dot {
-  left: 21px;
+  transform: translateX(18px);
   background: var(--accent);
 }
 </style>
