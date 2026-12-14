@@ -214,16 +214,16 @@ onMounted(load)
 
       <div class="table-wrap" ref="wrap">
       <el-table :height="height" v-loading="loading" :data="rows">
-        <el-table-column label="用户名" min-width="130">
+        <el-table-column label="用户名" min-width="120">
           <template #default="{ row }">
             <span>{{ row.username }}</span>
             <el-tag v-if="isSelf(row, actorId)" size="small" type="info" class="self-tag">我</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="显示名" min-width="110">
+        <el-table-column label="显示名" min-width="100">
           <template #default="{ row }">{{ row.displayName || '—' }}</template>
         </el-table-column>
-        <el-table-column label="角色" width="150">
+        <el-table-column label="角色" min-width="130">
           <template #default="{ row }">
             <el-select
               :model-value="row.role"
@@ -235,17 +235,17 @@ onMounted(load)
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" width="84">
           <template #default="{ row }">
             <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
               {{ row.status === 1 ? '正常' : '停用' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="最近登录" width="160">
+        <el-table-column label="最近登录" min-width="140">
           <template #default="{ row }">{{ formatTime(row.lastLoginAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="165" fixed="right">
+        <el-table-column label="操作" width="150" fixed="right">
           <template #default="{ row }">
             <el-tooltip :disabled="!disableHint(row, actorId)" :content="disableHint(row, actorId)">
               <span>

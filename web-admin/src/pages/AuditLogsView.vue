@@ -138,24 +138,24 @@ onMounted(() => {
         row-class-name="clickable"
         @row-click="openDetail"
       >
-        <el-table-column label="时间" width="160">
+        <el-table-column label="时间" min-width="150">
           <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
         </el-table-column>
-        <el-table-column prop="adminName" label="操作人" width="130" show-overflow-tooltip />
-        <el-table-column label="动作" width="140">
+        <el-table-column prop="adminName" label="操作人" min-width="120" show-overflow-tooltip />
+        <el-table-column label="动作" min-width="130">
           <template #default="{ row }">
             <el-tag disable-transitions>{{ actionText(row) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="对象" width="120">
+        <el-table-column label="对象" min-width="110">
           <template #default="{ row }">{{ targetText(row) }}</template>
         </el-table-column>
-        <el-table-column label="说明" min-width="300">
+        <el-table-column label="说明" min-width="250">
           <template #default="{ row }">
             <span class="note" :title="detailText(row)">{{ detailText(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="ip" label="来源 IP" width="140" />
+        <el-table-column prop="ip" label="来源 IP" min-width="130" />
         <template #empty>
           <el-empty description="没有符合条件的操作记录" />
         </template>

@@ -48,4 +48,20 @@ describe('列表页填充', () => {
     }
     expect(css).toMatch(/\.page--fill\s*\{[^}]*overflow: hidden/)
   })
+
+  it('列宽总和收在 1000 以内，1280 屏不横向滚动', () => {
+    const widthOf = (src: string) =>
+      [...src.matchAll(/(?:min-)?width="(\d+)"/g)].reduce((sum, m) => sum + Number(m[1]), 0)
+    for (const name of LISTS) {
+      const src = read(name)
+      // 订单页三个 tab 各一张表，分段算，否则三张表相加必然超标
+      const panes = src.split('el-tab-pane')
+      const segments = panes.length > 1 ? panes : [src]
+      for (const seg of segments) {
+        const total = widthOf(seg)
+        if (!total) continue
+        expect(total, `${name} 单表列宽合计`).toBeLessThanOrEqual(1000)
+      }
+    }
+  })
 })

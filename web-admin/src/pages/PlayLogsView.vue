@@ -258,30 +258,30 @@ onMounted(() => {
 
       <div class="table-wrap" ref="wrap">
       <el-table :height="height" v-loading="loading" :data="rows" empty-text="该范围内没有播放记录">
-        <el-table-column label="开始时间" width="170">
+        <el-table-column label="开始时间" min-width="140">
           <template #default="{ row }">{{ formatTime(row.startedAt) }}</template>
         </el-table-column>
-        <el-table-column label="剧名 / 集" min-width="240">
+        <el-table-column label="剧名 / 集" min-width="190">
           <template #default="{ row }">
             <span>{{ row.dramaTitle }}</span>
             <span class="ep">第 {{ row.episodeNo }} 集</span>
           </template>
         </el-table-column>
-        <el-table-column label="用户" min-width="180">
+        <el-table-column label="用户" min-width="140">
           <template #default="{ row }">{{ userCell(row) }}</template>
         </el-table-column>
-        <el-table-column label="播放位置 / 时长" width="170" align="right">
+        <el-table-column label="播放位置 / 时长" min-width="130" align="right">
           <template #default="{ row }">
             <span class="mono">{{ secLabel(row.maxPositionSec) }} / {{ secLabel(row.durationSec) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="完播" width="90" align="center">
+        <el-table-column label="完播" width="76" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.finished" size="small" type="success">完播</el-tag>
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="最近上报" width="170">
+        <el-table-column label="最近上报" min-width="140">
           <template #default="{ row }">{{ formatTime(row.lastAt) }}</template>
         </el-table-column>
       </el-table>

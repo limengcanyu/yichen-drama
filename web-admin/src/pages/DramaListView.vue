@@ -185,7 +185,7 @@ onMounted(async () => {
 
       <div class="table-wrap" ref="wrap">
         <el-table v-loading="loading" :data="rows" class="table" row-key="id" :height="height">
-        <el-table-column label="剧集" min-width="280">
+        <el-table-column label="剧集" min-width="250">
           <template #default="{ row }">
             <div class="drama">
               <div class="cover" :class="`cover-tone-${coverTone(row.title)}`">
@@ -202,7 +202,7 @@ onMounted(async () => {
           </template>
         </el-table-column>
 
-        <el-table-column label="分集" width="160">
+        <el-table-column label="分集" min-width="140">
           <template #default="{ row }">
             <div class="eps">
               <span class="eps-num"><b>{{ row.readyEpisodes }}</b> / {{ row.totalEpisodes }} 集</span>
@@ -216,7 +216,7 @@ onMounted(async () => {
           </template>
         </el-table-column>
 
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" width="92">
           <template #default="{ row }">
             <span class="status" :class="`is-${dramaStatus(row.status).type}`">
               <i />
@@ -225,7 +225,7 @@ onMounted(async () => {
           </template>
         </el-table-column>
 
-        <el-table-column label="更新时间" width="130">
+        <el-table-column label="更新时间" min-width="120">
           <template #default="{ row }">
             <el-tooltip :content="formatTime(row.updatedAt)" placement="top">
               <span class="time">{{ relativeTime(row.updatedAt) }}</span>
@@ -233,7 +233,7 @@ onMounted(async () => {
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="150" fixed="right" align="right">
+        <el-table-column label="操作" width="140" fixed="right" align="right">
           <template #default="{ row }">
             <div class="ops">
               <el-button size="small" plain @click="router.push(`/dramas/${row.id}`)">编辑</el-button>
