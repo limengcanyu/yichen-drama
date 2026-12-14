@@ -8,6 +8,7 @@ import type { Category, DramaBrief, HistoryItem } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import PosterCover from '../components/PosterCover.vue'
 import HeatTag from '../components/HeatTag.vue'
+import CollectionRail from '../components/CollectionRail.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -170,6 +171,8 @@ onMounted(async () => {
         {{ c.name }}
       </button>
     </div>
+
+    <CollectionRail />
 
     <div class="sorts">
       <button :class="{ on: sort === 'hot' }" @click="pickSort('hot')">最热</button>

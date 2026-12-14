@@ -10,6 +10,7 @@ import home from './HomeView.vue?raw'
 import theater from './TheaterView.vue?raw'
 import ranking from './RankingView.vue?raw'
 import collection from './CollectionView.vue?raw'
+import rail from '../components/CollectionRail.vue?raw'
 import poster from '../components/PosterCover.vue?raw'
 import heatTag from '../components/HeatTag.vue?raw'
 import theme from '../styles/theme.css?raw'
@@ -94,5 +95,28 @@ describe('P15-03 专题页沿用同一套卡', () => {
   it('下架专题走空态，不给 404 白屏', () => {
     expect(collection).toContain("'这个专题已下线'")
     expect(collection).toContain('回首页')
+  })
+})
+
+describe('P15-04 首页与剧场的专题入口', () => {
+  it('两页都挂了同一份入口组件，入口不会被后续重构悄悄丢掉', () => {
+    expect(home).toContain('<CollectionRail />')
+    expect(theater).toContain('<CollectionRail />')
+    // 首页放在题材 chips 之下、排序行之上（D-72）
+    expect(home.indexOf('<CollectionRail />')).toBeGreaterThan(home.indexOf('class="cats"'))
+    expect(home.indexOf('<CollectionRail />')).toBeLessThan(home.indexOf('class="sorts"'))
+  })
+
+  it('入口卡带沿用两端渐隐，卡片高度压在 96px 不抢首屏', () => {
+    expect(rail).toMatch(/mask-image:\s*var\(--edge-fade\)/)
+    expect(rail).toMatch(/-webkit-mask-image:\s*var\(--edge-fade\)/)
+    expect(rail).toMatch(/\.ccard\s*\{[^}]*height:\s*96px/)
+    expect(rail).toMatch(/\.ccard\s*\{[^}]*flex:\s*0 0 200px/)
+  })
+
+  it('卡片上不重复「专题」二字，小标题说明一次就够', () => {
+    expect(rail).toContain('class="band-title"')
+    expect(rail).not.toContain('专题·')
+    expect(rail).not.toMatch(/class="name">专题/)
   })
 })

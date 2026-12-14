@@ -60,7 +60,7 @@ public class CollectionQueryService {
             }
             DramaEntity cover = pickCover(collection, dramas);
             list.add(new CollectionBriefResp(collection.getId(), collection.getName(), collection.getSummary(),
-                    cover == null ? null : coverUrlFactory.of(cover.getCoverKey()), dramas.size()));
+                    cover.getId(), coverUrlFactory.of(cover.getCoverKey()), dramas.size()));
         }
         return list;
     }

@@ -86,6 +86,8 @@ class CollectionApiIntegrationTest {
         assertThat(first.path("name").asText()).isEqualTo("先婚后爱");
         assertThat(first.path("summary").asText()).isEqualTo("一纸婚约藏不住");
         assertThat(first.path("dramaCount").asInt()).isEqualTo(2);
+        // 主视觉取排第一的成员剧，前端拿这个 id 复用剧集封面组件
+        assertThat(first.path("coverDramaId").asLong()).isEqualTo(DRAMA_B);
     }
 
     @Test

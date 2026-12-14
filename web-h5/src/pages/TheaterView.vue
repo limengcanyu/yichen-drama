@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { getTheater } from '../api/content'
 import { useTheater } from '../composables/useTheater'
 import PosterCover from '../components/PosterCover.vue'
+import CollectionRail from '../components/CollectionRail.vue'
 
 const router = useRouter()
 
@@ -35,6 +36,8 @@ onBeforeUnmount(() => theater.dispose())
         <p class="hint">按题材逛 · 一屏看全</p>
       </div>
     </header>
+
+    <CollectionRail />
 
     <p v-if="theater.error.value" class="state">
       {{ theater.error.value }}
@@ -109,6 +112,7 @@ onBeforeUnmount(() => theater.dispose())
   font-size: 21px;
   font-weight: 800;
   letter-spacing: 1px;
+  color: var(--text);
 }
 
 .hint {
@@ -130,6 +134,8 @@ onBeforeUnmount(() => theater.dispose())
 .section-title {
   font-size: 16px;
   font-weight: 700;
+  /* 和入口带一样显式给色：页面标题不要靠继承 */
+  color: var(--text);
 }
 
 .more {

@@ -182,6 +182,8 @@ export interface CollectionBrief {
   id: number
   name: string
   summary?: string
+  /** 主视觉用的成员剧，拿它复用 PosterCover（无 coverUrl 时走本地兜底图） */
+  coverDramaId: number
   coverUrl?: string
   /** 可见成员数（成员剧下架的不算） */
   dramaCount: number
