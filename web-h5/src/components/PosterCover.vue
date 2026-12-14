@@ -21,6 +21,8 @@ const showImage = computed(() => !broken.value)
     <div v-else class="fallback">
       <span>{{ title.slice(0, 1) }}</span>
     </div>
+    <!-- 统一遮罩：顶部压一点给角标，底部压一段给热度 / 标题（P14-02） -->
+    <div class="veil" aria-hidden="true"></div>
   </div>
 </template>
 
@@ -31,6 +33,20 @@ const showImage = computed(() => !broken.value)
   overflow: hidden;
   background: linear-gradient(160deg, #1d1d23, #0c0c0f);
   border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0) 22%,
+    rgba(0, 0, 0, 0) 62%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
 }
 
 .poster[data-ratio="9:16"] {

@@ -94,7 +94,9 @@ onBeforeUnmount(() => theater.dispose())
   top: 0;
   z-index: 20;
   padding: 14px 0 10px;
-  background: linear-gradient(180deg, var(--bg) 72%, rgba(8, 8, 10, 0));
+  background: var(--head-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .head {
@@ -150,6 +152,13 @@ onBeforeUnmount(() => theater.dispose())
   padding-bottom: 4px;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
+  /* 两端渐隐落在 padding 上，避免吃掉首尾卡片与剧名 */
+  padding-left: 14px;
+  padding-right: 14px;
+  margin-left: -14px;
+  margin-right: -14px;
+  mask-image: var(--edge-fade);
+  -webkit-mask-image: var(--edge-fade);
 }
 
 .rail::-webkit-scrollbar {
@@ -159,6 +168,11 @@ onBeforeUnmount(() => theater.dispose())
 .card {
   flex: 0 0 108px;
   scroll-snap-align: start;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.card:active {
+  transform: scale(0.97);
 }
 
 .cover {
@@ -167,14 +181,17 @@ onBeforeUnmount(() => theater.dispose())
 
 .badge {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
-  padding: 1px 6px;
-  border-radius: 999px;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
   font-size: 10px;
+  font-weight: 600;
   color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .name {

@@ -82,7 +82,9 @@ function goLogin() {
   min-height: 100vh;
   background: var(--bg-grad);
   position: relative;
-  overflow-x: hidden;
+  /* 用 clip 而不是 hidden：hidden 会把 .screen 变成滚动容器，
+     里面的 position: sticky 头部就永远不吸顶了 */
+  overflow-x: clip;
 }
 
 /* 细噪点：挂在手机壳上而不是 body，宽屏时不会铺到壳外；

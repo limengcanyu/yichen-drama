@@ -192,11 +192,10 @@ onMounted(async () => {
     </section>
 
     <section v-else class="grid">
-      <article v-for="d in dramas" :key="d.id" class="card" @click="openDrama(d.id)">
+      <article v-for="d in dramas" :key="d.id" class="card tap" @click="openDrama(d.id)">
         <div class="cover">
           <PosterCover :drama-id="d.id" :title="d.title" :cover-url="d.coverUrl" ratio="3:4" />
           <span class="badge">{{ d.totalEpisodes }} 集全</span>
-          <div class="shade"></div>
           <p class="heat">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 2s4.5 4.2 4.5 8.2c0 1.4-.6 2.4-1.5 3 .3-2-.6-3.6-1.8-4.8.2 2.4-1 4-2.4 5.2-1 .9-1.8 2-1.8 3.4 0 2 1.6 3.6 3.9 3.6 3 0 5.1-2.3 5.1-5.4C18 8.7 12 2 12 2z" />
@@ -235,7 +234,9 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 0 10px;
-  background: linear-gradient(180deg, var(--bg) 72%, rgba(8, 8, 10, 0));
+  background: var(--head-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .brand {
@@ -314,6 +315,13 @@ onMounted(async () => {
   overflow-x: auto;
   padding: 2px 0 12px;
   scrollbar-width: none;
+  /* 渐隐落在留白上，首尾 chip 不被裁 */
+  padding-left: 12px;
+  padding-right: 12px;
+  margin-left: -12px;
+  margin-right: -12px;
+  mask-image: var(--edge-fade);
+  -webkit-mask-image: var(--edge-fade);
 }
 
 /* 继续观看：搜索框与分类之间的一条宽卡，不跟下面的推荐网格抢注意力 */
@@ -413,10 +421,11 @@ onMounted(async () => {
 }
 
 .chip.on {
-  background: #fff;
-  color: #0b0b0e;
-  border-color: #fff;
+  background: var(--accent-grad);
+  color: #fff;
+  border-color: transparent;
   font-weight: 600;
+  box-shadow: 0 6px 18px rgba(255, 45, 85, 0.28);
 }
 
 .sorts {
@@ -465,31 +474,21 @@ onMounted(async () => {
   border-radius: var(--radius-m);
   overflow: hidden;
   box-shadow: var(--shadow-card);
-  transition: transform 0.22s ease;
-}
-
-.card:active .cover {
-  transform: scale(0.975);
-}
-
-.shade {
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 46%;
-  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.72));
 }
 
 .badge {
   position: absolute;
   top: 8px;
   left: 8px;
-  padding: 3px 7px;
-  border-radius: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
   font-size: 10px;
   font-weight: 600;
   color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .heat {
@@ -501,13 +500,15 @@ onMounted(async () => {
   gap: 3px;
   font-size: 11px;
   font-weight: 600;
-  color: #fff;
+  color: var(--gold);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 
 .heat svg {
   width: 12px;
   height: 12px;
   fill: var(--gold);
+  filter: drop-shadow(0 0 6px rgba(255, 192, 70, 0.45));
 }
 
 .title {
