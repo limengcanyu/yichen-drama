@@ -5,15 +5,9 @@
  * 所以守的不是某个像素值，而是「有没有接回令牌与基元」。
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const read = (p: string) => readFileSync(resolve(here, p), 'utf8')
-
-const me = read('./MeView.vue')
-const theme = read('../styles/theme.css')
+import me from './MeView.vue?raw'
+import theme from '../styles/theme.css?raw'
 
 describe('我的页', () => {
   it('补上了与其他三页同款的吸顶头', () => {

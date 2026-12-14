@@ -7,6 +7,9 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],
-    restoreMocks: true
+    restoreMocks: true,
+    // 样式守卫要读 theme.css 的原文：默认 vitest 把 CSS 全桩成空串，连 ?raw
+    // 一起吞掉。只放开这一支，组件测试里的样式行为保持不变。
+    css: { include: [/theme\.css/] }
   }
 })

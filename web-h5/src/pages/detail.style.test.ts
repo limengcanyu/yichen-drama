@@ -5,16 +5,13 @@
  * 接的是同一套 token。像素不测。
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const read = (p: string) => readFileSync(resolve(here, p), 'utf8')
-
-const detail = read('./DramaView.vue')
-const poster = read('../components/PosterCover.vue')
-const theme = read('../styles/theme.css')
+import detail from './DramaView.vue?raw'
+import home from './HomeView.vue?raw'
+import ranking from './RankingView.vue?raw'
+import search from './SearchView.vue?raw'
+import poster from '../components/PosterCover.vue?raw'
+import theme from '../styles/theme.css?raw'
 
 describe('详情页与选集', () => {
   it('hero 遮罩收进 PosterCover，页面不再自己盖一层', () => {
@@ -25,8 +22,7 @@ describe('详情页与选集', () => {
   })
 
   it('热度只有 HeatTag 一份，四个页面都引用它', () => {
-    for (const page of ['./DramaView.vue', './HomeView.vue', './RankingView.vue', './SearchView.vue']) {
-      const src = read(page)
+    for (const src of [detail, home, ranking, search]) {
       expect(src).toContain('<HeatTag')
       // 页面里不该再有内联火苗 path
       expect(src).not.toContain('M12 2s4.5 4.2 4.5 8.2')

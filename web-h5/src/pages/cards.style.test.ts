@@ -5,18 +5,14 @@
  * 横向容器渐隐、遮罩只在一处定义。具体像素不测。
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const read = (p: string) => readFileSync(resolve(here, p), 'utf8')
-
-const home = read('./HomeView.vue')
-const theater = read('./TheaterView.vue')
-const ranking = read('./RankingView.vue')
-const poster = read('../components/PosterCover.vue')
-const theme = read('../styles/theme.css')
+import home from './HomeView.vue?raw'
+import theater from './TheaterView.vue?raw'
+import ranking from './RankingView.vue?raw'
+import poster from '../components/PosterCover.vue?raw'
+import heatTag from '../components/HeatTag.vue?raw'
+import theme from '../styles/theme.css?raw'
+import app from '../App.vue?raw'
 
 describe('剧集卡与页面头部', () => {
   it('遮罩只在 PosterCover 里定义一次', () => {
@@ -38,9 +34,8 @@ describe('剧集卡与页面头部', () => {
   })
 
   it('热度写法统一：全站只有一份 HeatTag，页面不再各画火苗', () => {
-    const tag = read('../components/HeatTag.vue')
-    expect(tag).toMatch(/\.heat\s*\{[^}]*var\(--gold\)/)
-    expect(tag).toContain('<svg')
+    expect(heatTag).toMatch(/\.heat\s*\{[^}]*var\(--gold\)/)
+    expect(heatTag).toContain('<svg')
     for (const page of [home, ranking]) {
       expect(page).toContain('<HeatTag')
       expect(page).not.toContain('🔥')
@@ -69,7 +64,6 @@ describe('剧集卡与页面头部', () => {
   })
 
   it('.screen 不用 overflow-x: hidden，否则吸顶头部失效', () => {
-    const app = read('../App.vue')
     expect(app).toMatch(/\.screen\s*\{[^}]*overflow-x:\s*clip/)
     expect(app).not.toMatch(/\.screen\s*\{[^}]*overflow-x:\s*hidden/)
   })

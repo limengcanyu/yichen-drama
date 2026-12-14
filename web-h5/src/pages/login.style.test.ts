@@ -5,15 +5,9 @@
  * 「提示出现时布局不跳」。
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const read = (p: string) => readFileSync(resolve(here, p), 'utf8')
-
-const login = read('./LoginView.vue')
-const theme = read('../styles/theme.css')
+import login from './LoginView.vue?raw'
+import theme from '../styles/theme.css?raw'
 
 describe('登录页', () => {
   it('不再自己画一遍背景', () => {

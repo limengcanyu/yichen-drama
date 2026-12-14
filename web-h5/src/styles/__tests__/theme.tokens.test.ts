@@ -5,13 +5,9 @@
  * 这组断言守的是「契约还在、旧名没被删、降级没被漏」，不是具体像素。
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const theme = readFileSync(resolve(here, '../theme.css'), 'utf8')
-const app = readFileSync(resolve(here, '../../App.vue'), 'utf8')
+import theme from '../theme.css?raw'
+import app from '../../App.vue?raw'
 
 describe('观众端设计令牌', () => {
   it('表面四级、阴影三档、动效三档都在', () => {

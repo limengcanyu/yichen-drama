@@ -4,15 +4,9 @@
  * 播放页的控件压在视频上，这一轮守的是「别再拿字符当图标」和「交互要过渡」。
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const read = (p: string) => readFileSync(resolve(here, p), 'utf8')
-
-const play = read('./PlayView.vue')
-const sheet = read('../components/EpisodeSheet.vue')
+import play from './PlayView.vue?raw'
+import sheet from '../components/EpisodeSheet.vue?raw'
 
 describe('播放页控件', () => {
   it('不再用字符或 emoji 当图标', () => {

@@ -5,15 +5,9 @@
  * 所以守的是：金色只有三个来源、字符图标清零、骨架屏不重复实现。
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const read = (p: string) => readFileSync(resolve(here, p), 'utf8')
-
-const wallet = read('./WalletView.vue')
-const theme = read('../styles/theme.css')
+import wallet from './WalletView.vue?raw'
+import theme from '../styles/theme.css?raw'
 
 const rule = (source: string, selector: string) =>
   source.match(new RegExp(`\\${selector}\\s*\\{[^}]*\\}`))?.[0] ?? ''

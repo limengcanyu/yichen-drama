@@ -5,16 +5,10 @@
  * 吸顶头、返回钮、输入框焦点态、角标、空态、骨架屏、按压。
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const read = (p: string) => readFileSync(resolve(here, p), 'utf8')
-
-const search = read('./SearchView.vue')
-const home = read('./HomeView.vue')
-const theme = read('../styles/theme.css')
+import search from './SearchView.vue?raw'
+import home from './HomeView.vue?raw'
+import theme from '../styles/theme.css?raw'
 
 describe('搜索页', () => {
   it('吸顶头与首页四页同款', () => {
