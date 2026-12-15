@@ -1739,3 +1739,13 @@ H5 单测 280 条全过，构建通过。
 踩坑两条：只监听 `childList` 不够，el-table 靠 inline style 定列宽；`v-if` 分支里的表格挂载那一刻 ref 还是 null，要用 `watch(wrap)` 等它出现再绑。
 
 新增 `useXScrollFade.test.ts` 4 条，`CollectionInsightView.test.ts` 补整数刻度断言。后台 196 条、H5 281 条全过，`./scripts/check.sh` 全部通过 ✔。
+
+### P3-08 补记 榜单热度与顺序同源
+
+榜单页自相矛盾：按 `hot_score` 排，卡片显示累计 `heat`，于是出现「800 第 3、600 第 4、1213 第 5」。演示数据里 `heat 1213` 的剧衰减后排序分只剩 407，排末位却挂着 1213。
+
+改成对外「热度」= 排序分 `hot_score`：列表、搜索、剧场、专题成员、相关推荐、详情页 pill 统一走 `ContentQueryService#hotOf`（没有排序分的历史数据退回 `heat`），排序逻辑不动；`TheaterDramaRow` 与两条手写 SQL 补 `hot_score` 列，`DramaBriefResp` 上写清字段语义。
+
+守卫用例 `rankings_shouldShowRankingScoreNotAccumulatedHeat` 把两个量造反，断言第一名是排序分高的那部、卡片数字就是排序分。后端 474 条（含 18 条内容 IT 真库）全过，`./scripts/check.sh` 全部通过 ✔。
+
+坑：`ContentQueryIntegrationTest` 的 `@AfterEach` 清空 `drama/episode/category`，跑完 IT 要 `bash scripts/seed_demo_data.sh` 重灌演示数据。

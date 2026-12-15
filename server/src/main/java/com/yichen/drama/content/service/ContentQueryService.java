@@ -146,7 +146,7 @@ public class ContentQueryService {
                             r.getSubtitle(),
                             coverUrl(r.getCoverKey()),
                             r.getTotalEpisodes() == null ? 0 : r.getTotalEpisodes(),
-                            r.getHeat() == null ? 0L : r.getHeat()))
+                            r.getHotScore() == null ? 0L : r.getHotScore()))
                     .toList();
             sections.add(new TheaterSectionResp(
                     new CategoryResp(category.getId(), category.getName()),
@@ -231,7 +231,7 @@ public class ContentQueryService {
                 drama.getDescription(),
                 coverUrl(drama.getCoverKey()),
                 drama.getTotalEpisodes() == null ? 0 : drama.getTotalEpisodes(),
-                drama.getHeat() == null ? 0L : drama.getHeat(),
+                hotOf(drama),
                 episodes.stream().map(this::toEpisode).toList(),
                 false);
     }
@@ -244,7 +244,15 @@ public class ContentQueryService {
                 drama.getSubtitle(),
                 coverUrl(drama.getCoverKey()),
                 drama.getTotalEpisodes() == null ? 0 : drama.getTotalEpisodes(),
-                drama.getHeat() == null ? 0L : drama.getHeat());
+                hotOf(drama));
+    }
+
+    /** 对外的「热度」= 排序分；没有排序分的历史数据退回累计值，别显示成 0。 */
+    private long hotOf(DramaEntity drama) {
+        if (drama.getHotScore() != null) {
+            return drama.getHotScore();
+        }
+        return drama.getHeat() == null ? 0L : drama.getHeat();
     }
 
     private EpisodeResp toEpisode(EpisodeEntity episode) {

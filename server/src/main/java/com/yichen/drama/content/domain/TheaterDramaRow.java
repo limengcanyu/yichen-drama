@@ -13,6 +13,8 @@ public class TheaterDramaRow {
     private String coverKey;
     private Integer totalEpisodes;
     private Long heat;
+    /** 排序分，对外的热度就用它 */
+    private Long hotScore;
     private Long categoryId;
     /** 该行在本分类内的名次，1 起 */
     private Integer rn;
@@ -73,6 +75,14 @@ public class TheaterDramaRow {
 
     public void setHeat(Long heat) {
         this.heat = heat;
+    }
+
+    public Long getHotScore() {
+        return hotScore;
+    }
+
+    public void setHotScore(Long hotScore) {
+        this.hotScore = hotScore;
     }
 
     public Long getCategoryId() {

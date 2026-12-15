@@ -171,6 +171,23 @@ class ContentQueryIntegrationTest {
     }
 
     @Test
+    @DisplayName("卡片上的热度就是排序分：累计 heat 再高，排不上去也不会显示高数字")
+    void rankings_shouldShowRankingScoreNotAccumulatedHeat() throws Exception {
+        // 累计热量故意和排序分反着来：A 累计 900 但排序分 40，B 累计 300 但排序分 90
+        jdbc.update("UPDATE drama SET heat = 900, hot_score = 40 WHERE id = ?", DRAMA_ONLINE_A);
+        jdbc.update("UPDATE drama SET heat = 300, hot_score = 90 WHERE id = ?", DRAMA_ONLINE_B);
+
+        JsonNode items = okData("/api/v1/content/rankings?type=hot").get("items");
+        assertThat(items.get(0).get("drama").get("title").asText()).isEqualTo("热剧B");
+        assertThat(items.get(0).get("drama").get("heat").asLong()).isEqualTo(90);
+        assertThat(items.get(1).get("drama").get("heat").asLong()).isEqualTo(40);
+
+        JsonNode list = okData("/api/v1/content/dramas").get("list");
+        assertThat(list.get(0).get("heat").asLong()).isEqualTo(90);
+        assertThat(okData("/api/v1/content/dramas/" + DRAMA_ONLINE_A).get("heat").asLong()).isEqualTo(40);
+    }
+
+    @Test
     @DisplayName("新剧榜按上线时间倒序；非法 type 回落热播榜")
     void rankings_shouldSortNewAndFallbackToHot() throws Exception {
         JsonNode newest = okData("/api/v1/content/rankings?type=new");

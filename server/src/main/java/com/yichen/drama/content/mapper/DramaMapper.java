@@ -26,9 +26,9 @@ public interface DramaMapper extends BaseMapper<DramaEntity> {
      * 用窗口函数而不是「先查分类再逐类查列表」，避免 N+1；命中 idx_drama_category (category_id, status)。
      */
     @Select("""
-            SELECT id, title, slug, subtitle, cover_key, total_episodes, heat, category_id, rn, cnt
+            SELECT id, title, slug, subtitle, cover_key, total_episodes, heat, hot_score, category_id, rn, cnt
             FROM (
-                SELECT d.id, d.title, d.slug, d.subtitle, d.cover_key, d.total_episodes, d.heat, d.category_id,
+                SELECT d.id, d.title, d.slug, d.subtitle, d.cover_key, d.total_episodes, d.heat, d.hot_score, d.category_id,
                        ROW_NUMBER() OVER (PARTITION BY d.category_id ORDER BY d.hot_score DESC, d.id DESC) AS rn,
                        COUNT(*) OVER (PARTITION BY d.category_id) AS cnt
                 FROM drama d
@@ -46,7 +46,7 @@ public interface DramaMapper extends BaseMapper<DramaEntity> {
      * 索引只能覆盖 status 过滤，排序会 filesort；千级表、每次 6 行可接受（见 P9-01 D-02）。
      */
     @Select("""
-            SELECT id, title, slug, subtitle, cover_key, total_episodes, heat
+            SELECT id, title, slug, subtitle, cover_key, total_episodes, heat, hot_score
             FROM drama
             WHERE status = 1 AND id <> #{id}
             ORDER BY (category_id <=> #{categoryId}) DESC, hot_score DESC, id DESC

@@ -77,7 +77,9 @@ public class CollectionQueryService {
                 .map(d -> new DramaBriefResp(d.getId(), d.getTitle(), d.getSlug(), d.getSubtitle(),
                         coverUrlFactory.of(d.getCoverKey()),
                         d.getTotalEpisodes() == null ? 0 : d.getTotalEpisodes(),
-                        d.getHeat() == null ? 0L : d.getHeat()))
+                        d.getHotScore() == null
+                                ? (d.getHeat() == null ? 0L : d.getHeat())
+                                : d.getHotScore()))
                 .toList();
         return new CollectionDetailResp(collection.getId(), collection.getName(), collection.getSummary(), briefs);
     }
