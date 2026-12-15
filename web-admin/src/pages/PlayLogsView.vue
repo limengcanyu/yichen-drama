@@ -282,7 +282,7 @@ onMounted(() => {
             <span class="mono">{{ secLabel(row.maxPositionSec) }} / {{ secLabel(row.durationSec) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="完播" width="62" align="center">
+        <el-table-column label="完播" width="78" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.finished" size="small" type="success">完播</el-tag>
             <span v-else class="muted">—</span>

@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
-import { useTableFill } from '../useTableFill'
+import { alignToRows, useTableFill } from '../useTableFill'
 
 /**
  * 表格填充高度守卫（P13-06）。
@@ -100,5 +100,26 @@ describe('useTableFill', () => {
     await tick()
     wrapper.unmount()
     expect(disconnect).toHaveBeenCalled()
+  })
+})
+
+describe('alignToRows', () => {
+  it('把余数削掉，只留整行', () => {
+    // 可用 366，行高 50 —— 7 行 350，剩下 16 留成空白
+    expect(alignToRows(409, 43, 50)).toBe(393)
+  })
+
+  it('刚好整除时原样返回', () => {
+    expect(alignToRows(443, 43, 50)).toBe(443)
+  })
+
+  it('量不到表头或行高时不动高度', () => {
+    expect(alignToRows(409, 0, 50)).toBe(409)
+    expect(alignToRows(409, 43, 0)).toBe(409)
+    expect(alignToRows(0, 43, 50)).toBe(0)
+  })
+
+  it('连一行都放不下时不强缩', () => {
+    expect(alignToRows(60, 43, 50)).toBe(60)
   })
 })
