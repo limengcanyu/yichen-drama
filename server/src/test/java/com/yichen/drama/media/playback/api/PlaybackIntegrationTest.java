@@ -126,6 +126,24 @@ class PlaybackIntegrationTest {
     }
 
     @Test
+    @DisplayName("同一部剧看过两集，历史只出一条（最近那集），total 按剧算")
+    void historyGroupsByDrama() throws Exception {
+        // 本用例只看历史聚合，把第 2 集放开，免得撞上付费拦截
+        jdbc.update("UPDATE episode SET free = 1, coin_price = 0 WHERE drama_id = ? AND no = 2", DRAMA_ID);
+        report(1, 115, 120, HttpStatus.OK);
+        report(2, 30, 120, HttpStatus.OK);
+
+        JsonNode body = get("/api/v1/user/history?page=1&size=20", token, HttpStatus.OK).path("data");
+        assertThat(body.path("total").asLong()).isEqualTo(1);
+        assertThat(body.path("list")).hasSize(1);
+        JsonNode item = body.path("list").get(0);
+        assertThat(item.path("dramaId").asLong()).isEqualTo(DRAMA_ID);
+        assertThat(item.path("episodeNo").asInt()).isEqualTo(2);
+        assertThat(item.path("positionSec").asInt()).isEqualTo(30);
+        assertThat(item.path("finished").asBoolean()).isFalse();
+    }
+
+    @Test
     @DisplayName("观看历史按最近观看倒序并带百分比")
     void historyListsRecent() throws Exception {
         report(1, 42, 120, HttpStatus.OK);

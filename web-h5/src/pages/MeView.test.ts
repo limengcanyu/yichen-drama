@@ -18,7 +18,7 @@ const Blank = { template: '<div />' }
 
 function historyItem(n: number): HistoryItem {
   return {
-    dramaId: 9300 + (n % 6),
+    dramaId: 9300 + n,
     title: `剧 ${n}`,
     episodeNo: n,
     positionSec: 10,
@@ -120,5 +120,19 @@ describe('MeView 观看历史分页', () => {
     const more = wrapper.find('.more')
     expect(more.exists()).toBe(true)
     expect((more.element as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('翻页撞上已展示过的剧：按剧去重，不出现重复卡片', async () => {
+    vi.mocked(playbackApi.fetchHistory)
+      .mockResolvedValueOnce({ list: items(1, 20), total: 22, page: 1, size: 20 })
+      .mockResolvedValueOnce({ list: items(18, 22), total: 22, page: 2, size: 20 })
+    const { wrapper } = await mountMe()
+
+    await wrapper.find('.more').trigger('click')
+    await flush()
+    await flush()
+
+    expect(wrapper.findAll('.item')).toHaveLength(22)
+    expect(wrapper.find('.end').text()).toContain('已经到底啦')
   })
 })

@@ -156,16 +156,14 @@ public class PlaybackService {
                 Integer.valueOf(1).equals(record.getFinished())));
     }
 
+    /**
+     * 观看历史：一部剧只出现一条（最近看的那一集），total 是看过的剧数。
+     * 早期按「剧×集」返回，看 3 集会刷出 3 张同一部剧的卡，列表被单剧灌满。
+     */
     public PageResult<HistoryItemResp> history(long uid, PageParams params) {
-        long total = recordMapper.selectCount(new LambdaQueryWrapper<PlayRecordEntity>()
-                .eq(PlayRecordEntity::getUid, uid));
-
-        List<PlayRecordEntity> records = recordMapper.selectList(
-                new LambdaQueryWrapper<PlayRecordEntity>()
-                        .eq(PlayRecordEntity::getUid, uid)
-                        .orderByDesc(PlayRecordEntity::getUpdatedAt)
-                        .orderByDesc(PlayRecordEntity::getId)
-                        .last("limit " + params.size() + " offset " + (long) (params.page() - 1) * params.size()));
+        long total = recordMapper.countDramas(uid);
+        List<PlayRecordEntity> records = recordMapper.selectLatestPerDrama(
+                uid, params.size(), (long) (params.page() - 1) * params.size());
 
         Map<Long, DramaEntity> dramas = loadDramas(records);
         List<HistoryItemResp> list = records.stream()

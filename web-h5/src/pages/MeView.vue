@@ -58,17 +58,17 @@ async function load() {
   }
 }
 
-/** 翻页可能碰上期间新产生的记录导致错位，按集去重，同一条只留第一份 */
+/** 翻页可能碰上期间新产生的记录导致错位，按剧去重（一部剧只出一条），同一部只留第一份 */
 async function loadMoreHistory() {
   if (histMoreLoading.value) return
   histMoreLoading.value = true
   try {
     const next = histPage.value + 1
     const page = await auth.withAuth((token) => fetchHistory(token, next, 20))
-    const seen = new Set(history.value.map((item) => `${item.dramaId}-${item.episodeNo}`))
+    const seen = new Set(history.value.map((item) => item.dramaId))
     const merged = [...history.value]
     for (const item of page.list) {
-      const key = `${item.dramaId}-${item.episodeNo}`
+      const key = item.dramaId
       if (seen.has(key)) continue
       seen.add(key)
       merged.push(item)
@@ -279,7 +279,7 @@ onMounted(load)
       <div v-else-if="tab === 'history' && history.length" class="list">
         <button
           v-for="item in history"
-          :key="`${item.dramaId}-${item.episodeNo}`"
+          :key="item.dramaId"
           class="item tap"
           @click="open(item)"
         >
