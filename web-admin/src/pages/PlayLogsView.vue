@@ -258,13 +258,13 @@ onMounted(() => {
 
       <div class="table-wrap" ref="wrap">
       <el-table :height="height" v-loading="loading" :data="rows" empty-text="该范围内没有播放记录">
-        <el-table-column label="开始时间" min-width="150">
+        <el-table-column label="开始时间" min-width="142">
           <template #default="{ row }">
             <span class="started">{{ formatTime(row.startedAt) }}</span>
             <span v-if="row.lastAt !== row.startedAt" class="reported">上报 {{ formatTime(row.lastAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="剧名 / 集" min-width="176">
+        <el-table-column label="剧名 / 集" min-width="168">
           <template #default="{ row }">
             <span class="dl">
               <span class="dl-title">{{ row.dramaTitle }}</span>
@@ -272,15 +272,17 @@ onMounted(() => {
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="用户" min-width="118">
-          <template #default="{ row }">{{ userCell(row) }}</template>
+        <el-table-column label="用户" min-width="132">
+          <template #default="{ row }">
+            <span class="nowrap">{{ userCell(row) }}</span>
+          </template>
         </el-table-column>
-        <el-table-column label="播放位置 / 时长" min-width="110" align="right">
+        <el-table-column label="播放位置 / 时长" min-width="104" align="right">
           <template #default="{ row }">
             <span class="mono">{{ secLabel(row.maxPositionSec) }} / {{ secLabel(row.durationSec) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="完播" width="64" align="center">
+        <el-table-column label="完播" width="62" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.finished" size="small" type="success">完播</el-tag>
             <span v-else class="muted">—</span>
@@ -354,6 +356,11 @@ onMounted(() => {
 
 .mono {
   font-variant-numeric: tabular-nums;
+}
+
+/* 「#9111（已注销）」这类只在 12px 下刚好一行，折行会变成「已注」+「销」 */
+.nowrap {
+  white-space: nowrap;
 }
 
 .partition-ok {

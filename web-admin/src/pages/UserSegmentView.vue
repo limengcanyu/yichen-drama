@@ -375,17 +375,12 @@ onMounted(load)
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
-/* 五张卡在窄屏拆成 3 + 2：用 grid 摆第二行会留半行空白，
-   换 flex 让第二行两张各自撑开，视觉上仍然是「一整排」 */
+/* 五张卡在窄屏拆成 3 + 2：保持三列等宽，第二行两张跟在第一行的列宽上。
+   早先试过 flex-wrap 让第二行两张撑满，结果上排 208、下排 319，两排像两套卡片；
+   右下角留一格空比「宽度对不上」好看。 */
 @media (max-width: 1200px) {
   .cards.cards-five {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .cards.cards-five > .card {
-    flex: 1 1 30%;
-    min-width: 200px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

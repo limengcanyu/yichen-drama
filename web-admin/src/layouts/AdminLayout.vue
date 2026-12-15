@@ -91,7 +91,15 @@ function isGroupClosed(group: NavGroup) {
 const groups = computed(() =>
   navGroups.filter((group) => !group.adminOnly || canManageAccounts(auth.user?.role)),
 )
-const flatItems = computed(() => groups.value.flatMap((group) => group.items))
+/**
+ * 折叠后分组标题消失，四组图标连成一条竖列，看久了分不清哪几个是一组。
+ * 给每组第一项打标，样式侧在它上面画一条分隔线。
+ */
+const flatItems = computed(() =>
+  groups.value.flatMap((group) =>
+    group.items.map((item, i) => ({ ...item, groupStart: i === 0 })),
+  ),
+)
 
 const active = computed(() => {
   if (route.path.startsWith('/dramas')) return '/dramas'
@@ -146,7 +154,12 @@ async function logout() {
           class="menu"
         >
           <template v-if="collapsed">
-            <el-menu-item v-for="item in flatItems" :key="item.path" :index="item.path">
+            <el-menu-item
+              v-for="item in flatItems"
+              :key="item.path"
+              :index="item.path"
+              :class="{ 'is-group-start': item.groupStart }"
+            >
               <AppIcon :name="item.icon" :size="18" />
               <template #title>{{ item.label }}</template>
             </el-menu-item>
@@ -268,6 +281,27 @@ async function logout() {
    48px 的条目里图标就比中线右偏 4.5px。48 − 图标 18 = 30，左右各 15 正好居中。 */
 .aside.collapsed .menu :deep(.el-menu-tooltip__trigger) {
   padding: 0 15px !important;
+}
+
+/* 折叠态没有分组标题，靠一条细线把「内容 / 交易 / 数据 / 系统」分开，
+   第一个分组顶上不用画（紧贴品牌栏） */
+.aside.collapsed .menu :deep(.el-menu-item.is-group-start) {
+  position: relative;
+  margin-top: 13px;
+}
+
+.aside.collapsed .menu :deep(.el-menu-item.is-group-start:first-child) {
+  margin-top: 4px;
+}
+
+.aside.collapsed .menu :deep(.el-menu-item.is-group-start:not(:first-child))::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
 }
 
 .brand {

@@ -20,7 +20,7 @@ import {
   roleLabel,
   roles,
 } from '../utils/adminRules'
-import { formatTime } from '../utils/format'
+import { formatTime, relativeTime } from '../utils/format'
 
 const { wrap, height } = useTableFill()
 const auth = useAdminAuthStore()
@@ -214,38 +214,40 @@ onMounted(load)
 
       <div class="table-wrap" ref="wrap">
       <el-table :height="height" v-loading="loading" :data="rows">
-        <el-table-column label="用户名" min-width="120">
+        <el-table-column label="用户名" min-width="96">
           <template #default="{ row }">
             <span>{{ row.username }}</span>
             <el-tag v-if="isSelf(row, actorId)" size="small" type="info" class="self-tag">我</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="显示名" min-width="100">
+        <el-table-column label="显示名" min-width="92">
           <template #default="{ row }">{{ row.displayName || '—' }}</template>
         </el-table-column>
-        <el-table-column label="角色" min-width="130">
+        <el-table-column label="角色" min-width="108">
           <template #default="{ row }">
             <el-select
               :model-value="row.role"
               size="small"
-              style="width: 110px"
+              style="width: 96px"
               @change="(v: string) => doRoleChange(row, v)"
             >
               <el-option v-for="r in roles()" :key="r.value" :label="r.label" :value="r.value" />
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="84">
+        <el-table-column label="状态" width="66">
           <template #default="{ row }">
             <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
               {{ row.status === 1 ? '正常' : '停用' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="最近登录" min-width="140">
-          <template #default="{ row }">{{ formatTime(row.lastLoginAt) }}</template>
+        <el-table-column label="最近登录" min-width="102">
+          <template #default="{ row }">
+            <span :title="formatTime(row.lastLoginAt)">{{ relativeTime(row.lastLoginAt) }}</span>
+          </template>
         </el-table-column>
-        <el-table-column label="操作" width="168" fixed="right">
+        <el-table-column label="操作" width="152" fixed="right">
           <template #default="{ row }">
             <div class="ops">
               <el-tooltip :disabled="!disableHint(row, actorId)" :content="disableHint(row, actorId)">
