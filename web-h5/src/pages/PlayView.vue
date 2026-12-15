@@ -1433,7 +1433,10 @@ onBeforeUnmount(() => {
   right: 0;
   height: 2px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.24);
+  /* 2px 的白线压在白婚纱、雪景这种浅画面上等于没有：底色提到 .42，
+     再补一圈暗描边，明暗两种画面都能看见轨道还剩多少 */
+  background: rgba(255, 255, 255, 0.42);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.22);
 }
 
 .progress span {
