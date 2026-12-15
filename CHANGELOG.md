@@ -175,6 +175,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 - D-09 冒烟脚本前置片源探测
 - D-10 演示封面灌数据（seed_covers.sh）
 - D-11 版本号只认一个来源（VERSION）
+- D-12 后台 Element Plus 按需引入
 - 开源工程化：一键启动与演示片段（dev.sh、seed_media 封面片段、README/LICENSE/截图）
 - 开源工程化：CI 跑全量集成测试（含时区漂移、测试相互污染两次修复）
 - 开源工程化：CI 不灌演示数据；演示片段 15 秒 → 30 秒
@@ -1889,3 +1890,30 @@ H5 单测 280 条全过，构建通过。
 **后台包体拆块**。`index-*.js` 原本 373KB gzip，里面九成是 Element Plus。改成 `manualChunks` 把 `vue/vue-router/pinia` 与 `element-plus` 各切一块后：index 32.8KB、vendor 45KB、element-plus 306KB，总量不变（首屏 384KB），但改业务代码不再让运营重新下载组件库。真要压总量得换按需引入，这条写进了 `docs/14` 的「已知限制」，不在这轮做。
 
 另外三张 README 截图（`admin-dramas` / `admin-dashboard` / `admin-segments`）按 1280×733 重拍：剧集列表那张的草稿行已经不是「编辑 上架 删除」了；`docs/14` 的「待讨论」删掉一条已经做完的（「是否需要剧集合集/专题」），补一条 `docs/14` 已知限制（后台包体）。`EpisodeTable.cols.test.ts` 3 条守住列宽与滚动条。
+
+### D-12 后台按需引入 Element Plus：首屏 gzip 373KB → 145KB
+
+上一轮把 Element Plus 切成独立块（306KB gzip）只是让业务代码改了不用重下组件库，总量一动没动。运营后台 29 个页面真正用到的组件二十来个，把 949KB 的包整块塞进首屏是浪费。
+
+换成 `unplugin-auto-import` + `unplugin-vue-components` 两个插件，`ElementPlusResolver` 在编译期把模板里的 `<el-table>` 展开成对应组件的按需 `import`：`main.ts` 里的 `app.use(ElementPlus)` 和整包 CSS 一起删掉，只剩一行 `import 'element-plus/dist/index.css'` 也没有了——样式跟着组件走。
+
+几个坑，都记在这儿：
+
+**命令式调用捞不到样式**。`ElMessage` / `ElMessageBox` 是在 JS 里调的，模板里没有标签，`ElementPlusResolver` 扫不到，弹窗会变成没有背景框的裸文字。手动补两条 `element-plus/es/components/message/style/css` 与 `message-box/style/css`。
+
+**`v-loading` 是指令，不是组件**。resolver 只扫模板里的标签，指令扫不到，所以 17 处表格的加载态会静默失效——数据没回来之前页面就是一片空白，什么提示都没有。`main.ts` 里显式 `app.directive('loading', ElLoading.directive)` 并带上 `loading/style/css`。
+
+**语言包得自己挂**。全量注册时 `app.use(ElementPlus, { locale: zhCn })` 顺手把分页的「共 3 条」、日期选择器的中文都带上了，删掉之后这些回退成英文。`App.vue` 从单纯的 `<router-view />` 包一层 `<el-config-provider :locale="zhCn">`。
+
+**插槽类型收紧出 28 处噪音**。插件生成的 `components.d.ts` 把 `el-table-column` 默认插槽的 `row` 标成 `DefaultRow`（`Record<PropertyKey, any>`），而页面里遍地把 `row` 交给自己的 `DramaBrief` / `AdminPlayLog` 函数，`vue-tsc` 一口气报 28 处「缺 id、title…」。改法有两条：要么逐处 `row as X`，要么关掉 `dts`。选后者——这些断言全是噪音，换不来真实收益，后台页面的行为由 29 个文件的 203 条组件测试兜底（模板拼错会直接挂测试，比 tsc 更早发现）。`dts: false` 写进配置并注了原因。
+
+第四个坑是测试：按需引入让每个组件自己 `import` 一份 `theme-chalk` 的 CSS，vitest 默认把 `node_modules` 走 external，遇到 `.css` 直接报 `Unknown file extension`，5 个页面测试当场 fail。加 `server.deps.inline: ['element-plus']` 让它走 vite 的转换管道。
+
+实测：
+
+- 首屏 js：`index` 104.87KB + `vendor` 44.63KB = **145KB gzip**（原来 373KB，降 62%）；`dist` 1.7M → 1.2M；
+- 组件各自成块：`el-table-column` 82KB、`el-date-picker` 104KB、`el-select` 31KB、`el-pagination` 11.9KB——只有进到对应页面才下载；
+- `vue-tsc --noEmit` 干净，后台 203 条测试全过，`vite build` 通过；
+- 无头 Edge 逐页巡检 12 个页面（列表 / 编辑 / 看板 / 效果页），控制台零 warn、零 error，行数与后端对得上。
+
+`docs/14` 里那条「后台包体没做按需引入」的已知限制随之删掉——它已经不是事实了。

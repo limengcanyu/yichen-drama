@@ -68,11 +68,14 @@ async function load() {
   }
 }
 
-/** 口径写进 URL，复制出去的链接看到的是同一段时间 */
-function changeWindow(value: number) {
-  days.value = value
+/** 口径写进 URL，复制出去的链接看到的是同一段时间。
+    el-radio-group 的 change 回调给的是 string | number | boolean | undefined，
+    ElRadioButton 按需注册后类型收窄到这里，用 Number() 折算回天数的 0/7/30/90。 */
+function changeWindow(value: string | number | boolean | undefined) {
+  const next = Number(value) || 0
+  days.value = next
   void router.replace({
-    query: { ...route.query, days: value > 0 ? String(value) : undefined },
+    query: { ...route.query, days: next > 0 ? String(next) : undefined },
   })
   void load()
 }
