@@ -129,8 +129,23 @@ onMounted(async () => {
         <span class="logo">易宸</span>
         <span class="slogan">每天一部，下饭刚刚好</span>
       </div>
-      <button class="avatar" :class="{ on: auth.loggedIn }" @click="openMe">
-        {{ auth.loggedIn ? (auth.user?.nickname ?? '我').slice(-2) : '登录' }}
+      <button
+        class="avatar"
+        :class="{ on: auth.loggedIn }"
+        :aria-label="auth.loggedIn ? '我的' : '登录'"
+        @click="openMe"
+      >
+        <svg v-if="auth.loggedIn" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7" />
+          <path
+            d="M5.4 19.2a6.8 6.8 0 0 1 13.2 0"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span v-else>登录</span>
       </button>
     </header>
 
@@ -260,6 +275,9 @@ onMounted(async () => {
 }
 
 .avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 44px;
   height: 30px;
   padding: 0 12px;
@@ -268,6 +286,13 @@ onMounted(async () => {
   color: var(--text-2);
   font-size: 12px;
   border: 1px solid var(--line);
+}
+
+/* 昵称是手机号自动生成的「用户0003」，截后两位会变成「03」这种谁也看不懂的东西，
+   所以登录后只画一个人形，昵称留给「我的」页去显示 */
+.avatar svg {
+  width: 15px;
+  height: 15px;
 }
 
 .avatar.on {
@@ -430,12 +455,16 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 2px 2px 12px;
+  /* 底部多留 6px 给选中项的下划线，否则会压到第一行卡片 */
+  padding: 2px 2px 18px;
   font-size: 13px;
   color: var(--muted);
 }
 
 .sorts button {
+  position: relative;
+  /* 单行 13px 字只有 20 来像素高，加点上下的点按余量 */
+  padding: 6px 2px;
   color: var(--muted);
   font-size: 13px;
   transition: color 0.18s ease;
@@ -444,6 +473,19 @@ onMounted(async () => {
 .sorts button.on {
   color: #fff;
   font-weight: 600;
+}
+
+/* 只有字重和颜色时，这一排看着像静态文案而不是可切换的排序；
+   补一条 2px 的短下划线，给「当前在哪个排序」一个形状上的落点 */
+.sorts button.on::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent-grad);
 }
 
 .dot {

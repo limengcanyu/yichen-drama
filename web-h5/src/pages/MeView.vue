@@ -36,8 +36,6 @@ const maskedPhone = computed(() => {
   return `${phone.slice(0, 3)}****${phone.slice(7)}`
 })
 
-const initial = computed(() => (auth.user?.nickname ?? '易').slice(-2))
-
 async function load() {
   if (!auth.loggedIn) {
     loading.value = false
@@ -181,7 +179,18 @@ onMounted(load)
     </header>
 
     <section v-if="auth.loggedIn" class="profile">
-      <div class="avatar">{{ initial }}</div>
+      <div class="avatar">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="9" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path
+            d="M5.6 19a6.8 6.8 0 0 1 12.8 0"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
       <div class="who">
         <p class="nick">{{ auth.user?.nickname ?? '易宸用户' }}</p>
         <p class="phone">{{ maskedPhone }}</p>
@@ -553,11 +562,14 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
-  font-weight: 700;
   color: #fff;
   background: var(--accent-grad);
   box-shadow: var(--elev-2);
+}
+
+.avatar svg {
+  width: 26px;
+  height: 26px;
 }
 
 .who {
