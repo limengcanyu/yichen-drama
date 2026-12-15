@@ -39,12 +39,14 @@ function flush() {
   return new Promise((resolve) => setTimeout(resolve, 0))
 }
 
-async function mountMe() {
+async function mountMe(loggedIn = true) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const auth = useAuthStore()
-  auth.accessToken = 'token'
-  auth.user = { id: 1, nickname: '观众', phone: '13900001111' }
+  if (loggedIn) {
+    auth.accessToken = 'token'
+    auth.user = { id: 1, nickname: '观众', phone: '13900001111' }
+  }
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -134,5 +136,15 @@ describe('MeView 观看历史分页', () => {
 
     expect(wrapper.findAll('.item')).toHaveLength(22)
     expect(wrapper.find('.end').text()).toContain('已经到底啦')
+  })
+
+  it('没登录时把「登录能得到什么」说清楚，页面不至于只剩一张卡和空气', async () => {
+    const { wrapper } = await mountMe(false)
+    const perks = wrapper.findAll('.perks li')
+    expect(perks.map((li) => li.text())).toEqual([
+      expect.stringContaining('追剧收藏'),
+      expect.stringContaining('观看历史'),
+      expect.stringContaining('金币钱包')
+    ])
   })
 })

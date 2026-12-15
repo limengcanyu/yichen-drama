@@ -207,6 +207,30 @@ onMounted(load)
       <button class="btn btn-primary" @click="goLogin">手机号登录</button>
     </section>
 
+    <!-- 游客态下面是一大片空，用三行说清登录能拿到什么，比空白有说服力 -->
+    <ul v-if="!auth.loggedIn" class="perks">
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 4.8h10a.8.8 0 0 1 .8.8v13.5l-5.8-3.5-5.8 3.5V5.6a.8.8 0 0 1 .8-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        </svg>
+        <span><b>追剧收藏</b>喜欢的剧集中一处，播完一集不用再找</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M12 7.6V12l3.1 1.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <span><b>观看历史</b>看到第几秒都记着，换设备接着看</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M9.8 8.6 12 11.4l2.2-2.8M12 11.4v4.4M9.9 12.6h4.2M9.9 14.4h4.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span><b>金币钱包</b>解锁付费集，余额与消费明细都在这儿</span>
+      </li>
+    </ul>
+
     <template v-if="auth.loggedIn">
       <button class="wallet-card tap" @click="router.push('/wallet')">
         <span class="wallet-icon">
@@ -389,15 +413,16 @@ onMounted(load)
       </div>
     </template>
 
-    <div class="legal-links">
-      <button @click="router.push('/about')">关于易宸</button>
-      <i>·</i>
-      <button @click="router.push('/policy/terms')">用户协议</button>
-      <i>·</i>
-      <button @click="router.push('/policy/privacy')">隐私政策</button>
-    </div>
-
-    <p class="footer">{{ APP_META.name }} · v{{ APP_META.version }} {{ APP_META.buildLabel }}</p>
+    <footer class="foot">
+      <div class="legal-links">
+        <button @click="router.push('/about')">关于易宸</button>
+        <i>·</i>
+        <button @click="router.push('/policy/terms')">用户协议</button>
+        <i>·</i>
+        <button @click="router.push('/policy/privacy')">隐私政策</button>
+      </div>
+      <p class="footer">{{ APP_META.name }} · v{{ APP_META.version }} {{ APP_META.buildLabel }}</p>
+    </footer>
   </main>
 </template>
 
@@ -467,7 +492,17 @@ onMounted(load)
 }
 
 .me {
+  display: flex;
+  flex-direction: column;
+  /* 减掉底部 tabbar（56 + 安全区），让页脚落在标签栏上方而不是飘在内容后 */
+  min-height: calc(100vh - 56px - var(--safe-bottom));
   padding: 0 14px 30px;
+}
+
+/* 游客态的卡片下面只剩空气：法律链接与版本号成组贴底，别一个挂中间一个沉底 */
+.foot {
+  margin-top: auto;
+  padding-top: 24px;
 }
 
 /* 与首页/剧场/榜单同款吸顶头 */
@@ -551,6 +586,42 @@ onMounted(load)
   border: 1px solid var(--line);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+
+.perks {
+  margin-top: 14px;
+  padding: 4px 2px;
+  list-style: none;
+  border-radius: var(--radius-l);
+  background: var(--surface-glass);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.perks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.perks li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.perks svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.perks b {
+  margin-right: 6px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 .guest {
