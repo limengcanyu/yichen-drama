@@ -210,6 +210,8 @@ onBeforeUnmount(() => theater.dispose())
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* 两行标题按字均分，避免「重生之我在都市当大 / 佬」这种单字孤行 */
+  text-wrap: balance;
 }
 
 .state {
