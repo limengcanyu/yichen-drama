@@ -33,7 +33,8 @@ public class UserService {
     public static final int STATUS_BANNED = 2;
     public static final int STATUS_DELETED = 3;
 
-    private static final Duration AVATAR_TTL = Duration.ofMinutes(15);
+    /** 头像和封面一样是常开页面里的缩略图，签名给短了就是一张破图，统一按天级给。 */
+    private static final Duration AVATAR_TTL = Duration.ofHours(12);
 
     private final AppUserMapper userMapper;
     private final ObjectStorage storage;

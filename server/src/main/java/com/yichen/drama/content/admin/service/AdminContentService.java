@@ -26,20 +26,19 @@ import com.yichen.drama.media.mapper.TranscodeTaskMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import static com.yichen.drama.content.service.CoverUrlFactory.COVER_TTL;
 
 /** 后台内容管理：建改查、上下架、单集上下架。写动作全部落审计。 */
 @Service
 public class AdminContentService {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
-    private static final Duration COVER_TTL = Duration.ofMinutes(15);
 
     private final DramaMapper dramaMapper;
     private final EpisodeMapper episodeMapper;

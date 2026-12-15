@@ -29,11 +29,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import static com.yichen.drama.content.service.CoverUrlFactory.COVER_TTL;
 
 /** 内容只读查询。写接口在后台模块，这里不碰状态变更。 */
 @Service
@@ -41,7 +41,6 @@ public class ContentQueryService {
 
     private static final Logger log = LoggerFactory.getLogger(ContentQueryService.class);
 
-    private static final Duration COVER_TTL = Duration.ofMinutes(15);
 
     private final CategoryMapper categoryMapper;
     private final DramaMapper dramaMapper;

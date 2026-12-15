@@ -16,7 +16,12 @@ public class CoverUrlFactory {
 
     private static final Logger log = LoggerFactory.getLogger(CoverUrlFactory.class);
 
-    private static final Duration COVER_TTL = Duration.ofMinutes(15);
+    /**
+     * 封面签名有效期。后台是常开页面、H5 列表也有内存缓存，15 分钟的签名活不过一次演示，
+     * 图片会静默变成破图；封面是公开缩略图，放长到 12 小时没有泄露面，也省掉反复签名的开销。
+     * 各页统一引用本常量，别再各写一份。
+     */
+    public static final Duration COVER_TTL = Duration.ofHours(12);
 
     private final ObjectStorage storage;
 

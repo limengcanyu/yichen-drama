@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -25,6 +24,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import static com.yichen.drama.content.service.CoverUrlFactory.COVER_TTL;
 
 /**
  * 单剧洞察（P10-01）。三个口径要点：
@@ -37,7 +37,6 @@ public class AdminDramaInsightService {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private static final int MAX_DAYS = 30;
-    private static final Duration COVER_TTL = Duration.ofMinutes(15);
 
     private final DramaInsightMapper insightMapper;
     private final DramaMapper dramaMapper;

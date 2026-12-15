@@ -17,20 +17,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import static com.yichen.drama.content.service.CoverUrlFactory.COVER_TTL;
 
 /** 追剧收藏：加/取消（幂等）、我的追剧列表、详情页标记。 */
 @Service
 public class FavoriteService {
 
     private static final Logger log = LoggerFactory.getLogger(FavoriteService.class);
-    private static final Duration COVER_TTL = Duration.ofMinutes(15);
 
     private final FavoriteMapper favoriteMapper;
     private final DramaMapper dramaMapper;

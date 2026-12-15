@@ -20,20 +20,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import static com.yichen.drama.content.service.CoverUrlFactory.COVER_TTL;
 
 /** 播放进度：上报合并、续播点、观看历史。 */
 @Service
 public class PlaybackService {
 
     private static final Logger log = LoggerFactory.getLogger(PlaybackService.class);
-    private static final Duration COVER_TTL = Duration.ofMinutes(15);
 
     private final PlayRecordMapper recordMapper;
     private final DramaMapper dramaMapper;
