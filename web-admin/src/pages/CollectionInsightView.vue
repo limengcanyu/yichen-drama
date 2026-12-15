@@ -7,10 +7,18 @@ import { axisLabels, chartPoints, niceMax, percent, smoothPath } from '../utils/
 import { funnelSteps, funnelWidth, hasNoEvents, memberWidth } from '../utils/collectionInsight'
 import { collectionStatus } from '../utils/status'
 import AppIcon from '../components/AppIcon.vue'
+import { useXScrollFade } from '../composables/useXScrollFade'
 
 const route = useRoute()
 const router = useRouter()
 const collectionId = Number(route.params.id)
+
+// 成员表 6 列，窄窗口放不下时给右缘一道渐隐（放得下就完全不显示）
+const {
+  wrap: memberWrap,
+  canLeft: memberCanLeft,
+  canRight: memberCanRight
+} = useXScrollFade()
 
 const days = ref(7)
 const loading = ref(false)
@@ -33,7 +41,11 @@ const daily = computed(() => data.value?.daily ?? [])
 const members = computed(() => data.value?.members ?? [])
 
 const values = computed(() => daily.value.map((p) => p[metric.value]))
-const max = computed(() => niceMax(values.value))
+// 三个指标都是「次数」，2.5 这种半点刻度没人读得懂：上限取偶数，刻度就是整数
+const max = computed(() => {
+  const raw = niceMax(values.value)
+  return raw % 2 === 0 ? raw : raw + 1
+})
 const labels = computed(() => axisLabels(daily.value.map((p) => p.date), 7))
 const path = computed(() => smoothPath(values.value, CHART_WIDTH, CHART_HEIGHT))
 const area = computed(() =>
@@ -258,31 +270,37 @@ onMounted(load)
           <h3>成员表现</h3>
           <span class="muted">「点过也看过」按同一部剧算交集；没被点过的剧这一列是 0</span>
         </div>
-        <el-table :data="members">
-          <el-table-column label="剧" min-width="200">
-            <template #default="{ row }">
-              <router-link :to="`/dramas/${row.dramaId}/insight`" class="drama-link">
-                {{ row.title }}
-              </router-link>
+        <div
+          ref="memberWrap"
+          class="table-wrap xfade"
+          :class="{ 'can-left': memberCanLeft, 'can-right': memberCanRight }"
+        >
+          <el-table :data="members" scrollbar-always-on>
+            <el-table-column label="剧" min-width="160">
+              <template #default="{ row }">
+                <router-link :to="`/dramas/${row.dramaId}/insight`" class="drama-link">
+                  {{ row.title }}
+                </router-link>
+              </template>
+            </el-table-column>
+            <el-table-column prop="clicks" label="点剧次数" width="76" align="right" />
+            <el-table-column prop="clickUsers" label="点剧人数" width="76" align="right" />
+            <el-table-column label="点击占比" min-width="104">
+              <template #default="{ row }">
+                <div class="member-bar">
+                  <i :style="{ width: memberWidth(row.clicks, maxClicks) }" />
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="playedUsers" label="点过也看过" width="96" align="right" />
+            <el-table-column label="点剧→看过" width="88" align="right">
+              <template #default="{ row }">{{ percent(row.clickToPlay) }}</template>
+            </el-table-column>
+            <template #empty>
+              <el-empty description="这个专题还没有成员剧" />
             </template>
-          </el-table-column>
-          <el-table-column prop="clicks" label="点剧次数" width="88" align="right" />
-          <el-table-column prop="clickUsers" label="点剧人数" width="88" align="right" />
-          <el-table-column label="点击占比" min-width="128">
-            <template #default="{ row }">
-              <div class="member-bar">
-                <i :style="{ width: memberWidth(row.clicks, maxClicks) }" />
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column prop="playedUsers" label="点过也看过" width="108" align="right" />
-          <el-table-column label="点剧→看过" width="96" align="right">
-            <template #default="{ row }">{{ percent(row.clickToPlay) }}</template>
-          </el-table-column>
-          <template #empty>
-            <el-empty description="这个专题还没有成员剧" />
-          </template>
-        </el-table>
+          </el-table>
+        </div>
       </div>
     </template>
   </div>

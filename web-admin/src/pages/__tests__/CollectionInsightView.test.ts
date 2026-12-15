@@ -90,6 +90,18 @@ describe('专题效果页', () => {
     expect(bars[2].attributes('style')).toContain('width: 50%')
   })
 
+  it('趋势 Y 轴只出整数刻度：峰值 5 时是 6 / 3 / 0，不是 5 / 2.5 / 0', async () => {
+    const wrapper = await mountView({
+      ...data,
+      daily: [
+        { date: '2026-12-13', shows: 0, views: 5, clicks: 0 },
+        { date: '2026-12-14', shows: 0, views: 5, clicks: 0 },
+      ],
+    })
+    const ticks = wrapper.findAll('.y-axis span').map((node) => node.text())
+    expect(ticks).toEqual(['6', '3', '0'])
+  })
+
   it('三个转化率用百分比展示', async () => {
     const wrapper = await mountView()
     const rates = wrapper.findAll('.rate').map((node) => node.text().replace(/\s+/g, ''))

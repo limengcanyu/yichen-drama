@@ -1725,3 +1725,17 @@ H5 单测 280 条全过，构建通过。
 没选前端 `computed` 聚合的原因：那样 `total` 和分页还是记录粒度，一部剧占满整页时「加载更多」可能一张新卡都补不出来，用户只会觉得按钮坏了。
 
 `PlaybackIntegrationTest#historyGroupsByDrama` 在真 MySQL 造「第 1 集看完 + 第 2 集看到 30 秒」，断言 `total = 1`、只一条、`episodeNo = 2`、`positionSec = 30`；`MeView.test.ts` 补「翻页撞上已展示过的剧不重复」，共 5 条。前端 fixture 的剧号原本是 `9300 + n % 6`，会让第 2 页天然撞车，一并改成 `9300 + n`。
+
+### P13-08 补记 两个效果页的表格与刻度
+
+第一轮体检只看了列表型页，效果页（剧集数据 / 专题数据）漏了，这轮补上，量出三处：
+
+- 分集明细 9 列合计 880，可用宽 652，横滑 258px，「到达率」整列在窗口外。列宽收到 732（集 56 / 类型 92 / 播放 88 / 人数 88 / 完播 72 / 完播率 84 / 平均进度 92 / 解锁 64 / 到达率 min 96），再给表格挂 `scrollbar-always-on` 和左右渐隐。
+- 成员表现 6 列 708，横滑 86px —— 6 列本来放得下，收列宽到 600，622 内不再滚。
+- 专题趋势 Y 轴出 2.5：三个指标都是次数，上限取偶数，刻度变 6 / 3 / 0。
+
+渐隐新建 `composables/useXScrollFade.ts`：比 `.el-scrollbar__wrap` 的 `scrollWidth` 与 `clientWidth`，监听 scroll 决定左右两侧亮不亮，`ResizeObserver` + `MutationObserver`（含 `style` 属性变化）+ 两帧补偿保证数据回来那一拍能量准；样式落在 `admin.css` 的 `.table-wrap.xfade`，**只在有溢出时出现**，放得下完全不显示，否则每张表右缘都会多一道灰印子。
+
+踩坑两条：只监听 `childList` 不够，el-table 靠 inline style 定列宽；`v-if` 分支里的表格挂载那一刻 ref 还是 null，要用 `watch(wrap)` 等它出现再绑。
+
+新增 `useXScrollFade.test.ts` 4 条，`CollectionInsightView.test.ts` 补整数刻度断言。后台 196 条、H5 281 条全过，`./scripts/check.sh` 全部通过 ✔。

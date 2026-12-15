@@ -8,10 +8,18 @@ import { barWidth, dropFromPrev, episodeBadge, funnelWidth } from '../utils/dram
 import { dramaStatus } from '../utils/status'
 import { coverTone } from '../utils/cover'
 import AppIcon from '../components/AppIcon.vue'
+import { useXScrollFade } from '../composables/useXScrollFade'
 
 const route = useRoute()
 const router = useRouter()
 const dramaId = Number(route.params.id)
+
+// 分集明细 9 列，窄窗口必然横滑：给右缘一道渐隐，滚到底收掉
+const {
+  wrap: epWrap,
+  canLeft: epCanLeft,
+  canRight: epCanRight
+} = useXScrollFade()
 
 const days = ref(7)
 const loading = ref(false)
@@ -334,30 +342,36 @@ onMounted(load)
           <h3>分集明细</h3>
           <span class="muted">完播率与平均进度按本集播放会话计算</span>
         </div>
-        <el-table :data="episodes">
-          <el-table-column prop="no" label="集" width="70" />
-          <el-table-column label="类型" width="100">
-            <template #default="{ row }">
-              <el-tag size="small" :type="episodeBadge(row).type">{{ episodeBadge(row).text }}</el-tag>
+        <div
+          ref="epWrap"
+          class="table-wrap xfade"
+          :class="{ 'can-left': epCanLeft, 'can-right': epCanRight }"
+        >
+          <el-table :data="episodes" scrollbar-always-on>
+            <el-table-column prop="no" label="集" width="56" />
+            <el-table-column label="类型" width="92">
+              <template #default="{ row }">
+                <el-tag size="small" :type="episodeBadge(row).type">{{ episodeBadge(row).text }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="plays" label="播放次数" width="88" align="right" />
+            <el-table-column prop="users" label="观看人数" width="88" align="right" />
+            <el-table-column prop="finishes" label="完播" width="72" align="right" />
+            <el-table-column label="完播率" width="84" align="right">
+              <template #default="{ row }">{{ percent(row.finishRate) }}</template>
+            </el-table-column>
+            <el-table-column label="平均进度" width="92" align="right">
+              <template #default="{ row }">{{ percent(row.avgProgress) }}</template>
+            </el-table-column>
+            <el-table-column prop="unlocks" label="解锁" width="64" align="right" />
+            <el-table-column label="到达率" min-width="96" align="right">
+              <template #default="{ row }">{{ percent(row.reachRate) }}</template>
+            </el-table-column>
+            <template #empty>
+              <el-empty description="还没有分集" />
             </template>
-          </el-table-column>
-          <el-table-column prop="plays" label="播放次数" width="100" align="right" />
-          <el-table-column prop="users" label="观看人数" width="100" align="right" />
-          <el-table-column prop="finishes" label="完播" width="90" align="right" />
-          <el-table-column label="完播率" width="100" align="right">
-            <template #default="{ row }">{{ percent(row.finishRate) }}</template>
-          </el-table-column>
-          <el-table-column label="平均进度" width="110" align="right">
-            <template #default="{ row }">{{ percent(row.avgProgress) }}</template>
-          </el-table-column>
-          <el-table-column prop="unlocks" label="解锁" width="90" align="right" />
-          <el-table-column label="到达率" min-width="120" align="right">
-            <template #default="{ row }">{{ percent(row.reachRate) }}</template>
-          </el-table-column>
-          <template #empty>
-            <el-empty description="还没有分集" />
-          </template>
-        </el-table>
+          </el-table>
+        </div>
       </div>
     </template>
   </div>

@@ -740,3 +740,41 @@ body {
     background: rgba(255, 255, 255, 0.97);
   }
 }
+
+/* ---- 表格横向溢出提示（useXScrollFade） ----
+   列多到装不下时，右缘给一道渐隐，让「被裁掉的列」看起来像还有内容，
+   而不是字被切坏；往右滚过之后左缘再补一道，滚到底两道一起收掉。 */
+.table-wrap.xfade {
+  position: relative;
+}
+
+.table-wrap.xfade::before,
+.table-wrap.xfade::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.table-wrap.xfade::after {
+  right: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.96) 70%);
+}
+
+.table-wrap.xfade::before {
+  left: 0;
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.96) 70%);
+}
+
+.table-wrap.xfade.can-right::after {
+  opacity: 1;
+}
+
+.table-wrap.xfade.can-left::before {
+  opacity: 1;
+}
