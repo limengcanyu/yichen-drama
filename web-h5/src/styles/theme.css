@@ -185,6 +185,52 @@ a {
   filter: brightness(1.08);
 }
 
+/* 错误态：接口挂了直接在页面上摊一行「空响应（HTTP 500）」+ 红字重试，是内部工具的观感。
+ * 统一成「玫红感叹号 + 一句人话 + 药丸重试」，各页只留 `<p class="state">` 与 `.retry`，
+ * 不再各写一份 padding。卡片语境（钱包）可以继续覆盖 .state。 */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 56px 24px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+
+.state::before {
+  content: "!";
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+  background: rgba(255, 45, 85, 0.12);
+  border: 1px solid rgba(255, 45, 85, 0.3);
+}
+
+.retry {
+  margin-left: 0;
+  padding: 9px 22px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.retry:active {
+  background: var(--surface-2);
+}
+
 /* 骨架屏 */
 .skeleton {
   position: relative;

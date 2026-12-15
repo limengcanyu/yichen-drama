@@ -286,19 +286,6 @@ onMounted(load)
   }
 }
 
-.state {
-  padding: 40px 0;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.retry {
-  margin-left: 8px;
-  color: var(--accent);
-  font-size: 13px;
-}
-
 .empty {
   margin-top: 72px;
   text-align: center;

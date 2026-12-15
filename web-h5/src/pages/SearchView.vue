@@ -369,7 +369,6 @@ onBeforeUnmount(() => {
   color: var(--muted);
 }
 
-
 .recent-chips {
   display: flex;
   flex-wrap: wrap;
@@ -461,19 +460,6 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.state {
-  padding: 18px 0;
-  font-size: 13px;
-  color: var(--text-2);
-  text-align: center;
-}
-
-.retry {
-  margin-left: 8px;
-  color: var(--accent);
-  font-weight: 600;
 }
 
 .empty {

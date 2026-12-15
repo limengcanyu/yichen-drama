@@ -471,7 +471,6 @@ watch(
   height: 10px;
 }
 
-
 .related {
   position: relative;
   z-index: 2;
@@ -614,15 +613,4 @@ watch(
   height: 18px;
 }
 
-.state {
-  padding: 60px 16px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.retry {
-  margin-left: 6px;
-  color: var(--accent);
-}
 </style>

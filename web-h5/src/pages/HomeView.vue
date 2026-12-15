@@ -178,7 +178,7 @@ onMounted(async () => {
       <button :class="{ on: sort === 'hot' }" @click="pickSort('hot')">最热</button>
       <span class="dot">·</span>
       <button :class="{ on: sort === 'new' }" @click="pickSort('new')">最新</button>
-      <span class="count">{{ total }} 部</span>
+      <span v-if="!error" class="count">{{ total }} 部</span>
     </div>
 
     <p v-if="error" class="state">
@@ -532,19 +532,6 @@ onMounted(async () => {
   height: 12px;
   margin-top: 9px;
   border-radius: 6px;
-}
-
-.state {
-  padding: 40px 0;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.retry {
-  margin-left: 8px;
-  color: var(--accent);
-  font-size: 13px;
 }
 
 .empty {

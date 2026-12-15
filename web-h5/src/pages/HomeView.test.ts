@@ -138,3 +138,20 @@ describe('首页继续观看', () => {
     expect(wrapper.text()).toContain('隐婚总裁请签字')
   })
 })
+describe('首页错误态', () => {
+  beforeEach(() => {
+    vi.mocked(contentApi.listCategories).mockResolvedValue([])
+    vi.mocked(playbackApi.fetchHistory).mockResolvedValue({ list: [], total: 0, page: 1, size: 5 })
+  })
+
+  it('接口挂掉时给一句人话和重试按钮，不把技术报文摊在页面上', async () => {
+    vi.mocked(contentApi.listDramas).mockRejectedValueOnce(new Error('空响应（HTTP 500）'))
+    const { wrapper } = await mountHome(false)
+
+    const state = wrapper.find('.state')
+    expect(state.exists()).toBe(true)
+    expect(state.find('.retry').exists()).toBe(true)
+    // 失败时不显示「0 部」，那会让人以为真的没有剧
+    expect(wrapper.find('.count').exists()).toBe(false)
+  })
+})

@@ -120,3 +120,21 @@ describe('P15-04 首页与剧场的专题入口', () => {
     expect(rail).not.toMatch(/class="name">专题/)
   })
 })
+
+describe('P17-01 剧场稀疏组与统一错误态', () => {
+  it('一组只有一两部时铺满一行，多剧的组仍按 108 横滑', () => {
+    expect(theater).toMatch(/:class="\{ sparse: s\.dramas\.length <= 2 \}"/)
+    expect(theater).toMatch(/\.rail\.sparse \.card\s*\{[^}]*flex:\s*1 1 0/)
+    expect(theater).toMatch(/\.card\s*\{[^}]*flex:\s*0 0 108px/)
+  })
+
+  it('错误态只定义一次，页面不再各写一份 .state / .retry', () => {
+    expect(theme).toMatch(/\.state\s*\{[^}]*flex-direction:\s*column/)
+    expect(theme).toMatch(/\.state::before/)
+    expect(theme).toMatch(/\.retry\s*\{[^}]*var\(--radius-pill\)/)
+    for (const page of [home, theater, ranking, collection]) {
+      expect(page).not.toMatch(/^\.state\s*\{/m)
+      expect(page).not.toMatch(/^\.retry\s*\{/m)
+    }
+  })
+})

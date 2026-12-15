@@ -59,7 +59,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
   } catch (e) {
     if (timedOut) throw new ApiError(-1, 0, '请求超时，请稍后重试')
     if (e instanceof DOMException && e.name === 'AbortError') throw e
-    throw new ApiError(-1, 0, '网络连接失败，请检查后端是否启动')
+    throw new ApiError(-1, 0, '网络连接失败，请检查网络后重试')
   } finally {
     window.clearTimeout(timer)
     external?.removeEventListener('abort', onExternalAbort)
@@ -70,11 +70,12 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
   try {
     body = text ? (JSON.parse(text) as Result<T>) : null
   } catch {
-    throw new ApiError(-1, res.status, `返回内容无法解析（HTTP ${res.status}）`)
+    // 面向观众的文案不暴露状态码与解析细节，排查时看 httpStatus / 后端日志
+    throw new ApiError(-1, res.status, '服务返回异常，请稍后重试')
   }
 
   if (!body) {
-    throw new ApiError(-1, res.status, `空响应（HTTP ${res.status}）`)
+    throw new ApiError(-1, res.status, '服务暂时没有响应，请稍后重试')
   }
   if (body.code !== 0) {
     throw new ApiError(body.code, res.status, body.message || '请求失败')

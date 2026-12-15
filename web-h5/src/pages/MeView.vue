@@ -887,19 +887,6 @@ onMounted(load)
   border-radius: var(--radius-s);
 }
 
-.state {
-  padding: 40px 0;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.retry {
-  margin-left: 6px;
-  color: var(--accent);
-  font-size: 13px;
-}
-
 .empty {
   padding: 50px 20px;
   text-align: center;

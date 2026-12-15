@@ -63,7 +63,7 @@ onBeforeUnmount(() => theater.dispose())
           </button>
         </div>
 
-        <div class="rail">
+        <div class="rail" :class="{ sparse: s.dramas.length <= 2 }">
           <article
             v-for="d in s.dramas"
             :key="d.id"
@@ -171,6 +171,14 @@ onBeforeUnmount(() => theater.dispose())
   display: none;
 }
 
+/* 固定 108 宽是为了横滑时露出半张卡；一组只有一两部时这么宽会留下大片空白，
+ * 稀疏组改成均分一行（上限对齐首页两列），多剧的组仍按 108 横滑。 */
+.rail.sparse .card {
+  flex: 1 1 0;
+  /* 40 = 页面左右 padding 28 + 卡间距 12；只有一张时也和对齐成两列时的宽，不会撑成一整行 */
+  max-width: calc((100vw - 40px) / 2);
+}
+
 .card {
   flex: 0 0 108px;
   scroll-snap-align: start;
@@ -212,18 +220,6 @@ onBeforeUnmount(() => theater.dispose())
   overflow: hidden;
   /* 两行标题按字均分，避免「重生之我在都市当大 / 佬」这种单字孤行 */
   text-wrap: balance;
-}
-
-.state {
-  margin: 18px 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.retry {
-  margin-left: 8px;
-  color: var(--accent);
-  font-size: 13px;
 }
 
 .empty {

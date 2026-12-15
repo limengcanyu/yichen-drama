@@ -780,12 +780,6 @@ onMounted(load)
   gap: 12px;
 }
 
-.retry {
-  margin-left: 8px;
-  font-size: 12px;
-  color: var(--accent);
-}
-
 .skeleton.line {
   height: 13px;
   border-radius: var(--radius-xs);

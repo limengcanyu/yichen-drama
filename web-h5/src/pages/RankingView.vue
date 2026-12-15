@@ -267,18 +267,6 @@ onBeforeUnmount(() => ranking.dispose())
   height: 16px;
 }
 
-.state {
-  margin: 18px 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.retry {
-  margin-left: 8px;
-  color: var(--accent);
-  font-size: 13px;
-}
-
 .empty {
   margin-top: 60px;
   text-align: center;
