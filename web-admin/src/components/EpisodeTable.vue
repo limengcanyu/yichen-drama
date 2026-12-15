@@ -54,21 +54,21 @@ function uploadHint(episode: AdminEpisode) {
 </script>
 
 <template>
-  <el-table :data="episodes" class="episode-table">
-    <el-table-column prop="no" label="集号" width="56" />
+  <el-table :data="episodes" class="episode-table" scrollbar-always-on>
+    <el-table-column prop="no" label="集号" width="48" />
     <el-table-column label="标题" min-width="120">
       <template #default="{ row }">{{ row.title || `第 ${row.no} 集` }}</template>
     </el-table-column>
-    <el-table-column label="时长" width="76">
+    <el-table-column label="时长" width="68">
       <template #default="{ row }">{{ formatDuration(row.durationSec) }}</template>
     </el-table-column>
-    <el-table-column label="免费" width="76">
+    <el-table-column label="免费" width="72">
       <template #default="{ row }">
         <el-tag v-if="row.free" type="success" size="small">免费</el-tag>
         <span v-else class="price">{{ row.coinPrice }} 金币</span>
       </template>
     </el-table-column>
-    <el-table-column label="状态" width="96">
+    <el-table-column label="状态" width="88">
       <template #default="{ row }">
         <el-tooltip :disabled="!row.transcodeError" :content="row.transcodeError || ''">
           <el-tag :type="episodeStatus(row.status).type" size="small">
@@ -77,7 +77,7 @@ function uploadHint(episode: AdminEpisode) {
         </el-tooltip>
       </template>
     </el-table-column>
-    <el-table-column label="操作" width="216" fixed="right">
+    <el-table-column label="操作" width="184" fixed="right">
       <template #default="{ row }">
         <div class="eps-ops">
         <el-button link type="primary" @click="emit('edit', row)">编辑</el-button>

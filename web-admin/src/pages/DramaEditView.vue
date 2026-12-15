@@ -181,10 +181,22 @@ onBeforeUnmount(stopPolling)
       <el-button v-if="drama" plain @click="router.push(`/dramas/${drama.id}/insight`)">看数据</el-button>
       <el-tooltip v-if="drama && canPublish(drama.status)" :disabled="!publishDisabledReason" :content="publishDisabledReason">
         <span>
-          <el-button type="success" :disabled="Boolean(publishDisabledReason)" @click="doPublish">上架</el-button>
+          <el-button
+            class="ops-btn ops-btn--ok ops-btn--lg"
+            :disabled="Boolean(publishDisabledReason)"
+            @click="doPublish"
+          >
+            上架
+          </el-button>
         </span>
       </el-tooltip>
-      <el-button v-if="drama && canOffline(drama.status)" type="danger" plain @click="doOffline">下架</el-button>
+      <el-button
+        v-if="drama && canOffline(drama.status)"
+        class="ops-btn ops-btn--danger ops-btn--lg"
+        @click="doOffline"
+      >
+        下架
+      </el-button>
     </div>
 
     <el-card shadow="never" class="block">

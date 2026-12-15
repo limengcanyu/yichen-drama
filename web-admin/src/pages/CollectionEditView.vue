@@ -171,10 +171,18 @@ onMounted(load)
         placement="top"
       >
         <span>
-          <el-button type="primary" :disabled="items.length === 0" @click="toggleStatus">上架</el-button>
+          <el-button
+            class="ops-btn ops-btn--ok ops-btn--lg"
+            :disabled="items.length === 0"
+            @click="toggleStatus"
+          >
+            上架
+          </el-button>
         </span>
       </el-tooltip>
-      <el-button v-else-if="detail" @click="toggleStatus">下架</el-button>
+      <el-button v-else-if="detail" class="ops-btn ops-btn--danger ops-btn--lg" @click="toggleStatus">
+        下架
+      </el-button>
     </div>
 
     <div class="grid">

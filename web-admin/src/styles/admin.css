@@ -559,6 +559,15 @@ body {
   padding: 0;
 }
 
+/* 页面级的同一个动作：详情页头部的「上架 / 下架」与列表行内是同一件事，
+   颜色沿用列表那一套（绿 / 浅红），只把尺寸放大到 32，别在两种尺寸之间换色。 */
+.el-button.ops-btn--lg {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
 /* 危险动作（停用、下架）：同一层底感换成警示色 */
 .el-button.ops-btn--danger {
   --el-button-text-color: var(--yc-danger);
