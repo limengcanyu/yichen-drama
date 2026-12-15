@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import AppIcon from '../components/AppIcon.vue'
 import { useAdminAuthStore } from '../stores/adminAuth'
-import { canManageAccounts } from '../utils/adminRules'
+import { can } from '../utils/adminRules'
 
 type NavItem = { path: string; icon: string; label: string }
 type NavGroup = { key: string; title: string; items: NavItem[]; adminOnly?: boolean }
@@ -16,7 +16,7 @@ const auth = useAdminAuthStore()
 const NAV_COLLAPSE_KEY = 'yc.admin.navCollapsed'
 const NAV_CLOSED_KEY = 'yc.admin.navClosedGroups'
 
-/** 侧栏分组：顺序即展示顺序，adminOnly 的组只对能管账号的角色出现 */
+/** 侧栏分组：顺序即展示顺序，adminOnly 的组只对具备 ACCOUNT_MANAGE 的身份出现 */
 const navGroups: NavGroup[] = [
   {
     key: 'content',
@@ -89,7 +89,7 @@ function isGroupClosed(group: NavGroup) {
 }
 
 const groups = computed(() =>
-  navGroups.filter((group) => !group.adminOnly || canManageAccounts(auth.user?.role)),
+  navGroups.filter((group) => !group.adminOnly || can(auth.user?.capabilities, 'ACCOUNT_MANAGE')),
 )
 /**
  * 折叠后分组标题消失，四组图标连成一条竖列，看久了分不清哪几个是一组。

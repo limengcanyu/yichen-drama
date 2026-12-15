@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.time.ZoneId;
 
 /** 后台登录、身份校验与首个超管引导。 */
@@ -40,7 +41,9 @@ public class AdminAuthService {
         this.throttle = throttle;
     }
 
-    public record LoginResult(String token, long expiresAt, String displayName, String role) {
+    /** role 是枚举名，capabilities 是它的能力位清单（同一个映射表，登录与 /me 共用）。 */
+    public record LoginResult(String token, long expiresAt, String displayName, String role,
+                              List<String> capabilities) {
     }
 
     public LoginResult login(String username, String password) {
@@ -75,7 +78,8 @@ public class AdminAuthService {
         JwtProvider.IssuedToken issued = jwtProvider.issueAdmin(admin.getId(),
                 admin.getDisplayName().isBlank() ? admin.getUsername() : admin.getDisplayName(),
                 role, props.getTokenTtl().toSeconds());
-        return new LoginResult(issued.value(), issued.expiresAt().toEpochMilli(), admin.getDisplayName(), role);
+        return new LoginResult(issued.value(), issued.expiresAt().toEpochMilli(), admin.getDisplayName(), role,
+                capabilityCodes(AdminRole.of(role)));
     }
 
     /** 每次后台请求回查：账号还在、没停用，角色以库为准。 */
@@ -94,6 +98,11 @@ public class AdminAuthService {
         }
         return new AdminContext.Principal(admin.getId(), admin.getUsername(), admin.getDisplayName(),
                 AdminRole.of(admin.getRole()));
+    }
+
+    /** 能力位清单，按枚举声明顺序输出，方便前端与测试稳定比对。 */
+    public static List<String> capabilityCodes(AdminRole role) {
+        return role.capabilities().stream().map(Enum::name).toList();
     }
 
     public AdminUserEntity findById(long id) {

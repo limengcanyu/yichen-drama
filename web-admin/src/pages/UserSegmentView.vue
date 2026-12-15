@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { fetchSegmentMembers, fetchSegments, fetchUserPhone } from '../api/admin'
 import type { SegmentMember, SegmentsData } from '../api/types'
+import { can } from '../utils/adminRules'
 import { useAdminAuthStore } from '../stores/adminAuth'
 import { percent } from '../utils/dashboard'
 import { formatTime } from '../utils/format'
@@ -29,7 +30,7 @@ const isEmpty = computed(() => (summary.value?.users ?? 0) === 0)
 const isWindow = computed(() => days.value > 0)
 
 /** 只有超管能看完整手机号，后端也会再校验一次（P12-02） */
-const isSuper = computed(() => auth.user?.role === 'SUPER_ADMIN')
+const canRevealPhone = computed(() => can(auth.user?.capabilities, 'ACCOUNT_MANAGE'))
 
 const drawerOpen = ref(false)
 const drawerKey = ref('')
@@ -307,7 +308,7 @@ onMounted(load)
             <template #default="{ row }">
               <span class="phone">{{ phoneText(row) }}</span>
               <el-button
-                v-if="isSuper && !revealedPhones[row.uid]"
+                v-if="canRevealPhone && !revealedPhones[row.uid]"
                 link
                 type="primary"
                 size="small"

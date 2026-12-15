@@ -1,5 +1,6 @@
 package com.yichen.drama.admin.service;
 
+import com.yichen.drama.admin.domain.AdminCapability;
 import com.yichen.drama.admin.domain.AdminGuard;
 import com.yichen.drama.auth.domain.PhoneNumbers;
 import com.yichen.drama.common.error.BizException;
@@ -28,7 +29,7 @@ public class AdminUserPhoneService {
     }
 
     public UserPhoneResp reveal(long uid) {
-        AdminGuard.requireSuperAdmin();
+        AdminGuard.require(AdminCapability.ACCOUNT_MANAGE);
         AppUserEntity user = userService.findById(uid);
         if (user == null || Integer.valueOf(1).equals(user.getDeleted())) {
             throw new BizException(ErrorCode.NOT_FOUND, "用户不存在");

@@ -1,8 +1,18 @@
 import type { AdminAccount } from '../api/types'
 
-/** 账号管理只看角色：超管进得去，运营连菜单都不出现。 */
-export function canManageAccounts(role?: string | null): boolean {
-  return role === 'SUPER_ADMIN'
+/** 能力位名字与后端 `AdminCapability` 枚举一一对应。 */
+export type Capability =
+  | 'CONTENT_WRITE'
+  | 'CONTENT_DELETE'
+  | 'COLLECTION_WRITE'
+  | 'COLLECTION_DELETE'
+  | 'ACCOUNT_MANAGE'
+  | 'AUDIT_VIEW'
+  | 'PARTITION_MAINTAIN'
+
+/** 清单由服务端下发；没有清单就一律不算有权限，不拿角色兜底。 */
+export function can(capabilities: string[] | undefined | null, capability: Capability): boolean {
+  return Array.isArray(capabilities) && capabilities.includes(capability)
 }
 
 export function roleLabel(role: string): string {

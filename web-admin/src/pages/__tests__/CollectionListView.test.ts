@@ -9,9 +9,12 @@ vi.mock('../../api/admin', () => ({
   setCollectionStatus: vi.fn(),
 }))
 
-const authMock = vi.hoisted(() => ({ role: 'SUPER_ADMIN' }))
+// 能力位由服务端下发，这里直接模拟两种身份的清单
+// 能力位由服务端下发，这里直接模拟两种身份的清单
+const authMock = vi.hoisted(() => ({ capabilities: ['CONTENT_WRITE', 'CONTENT_DELETE', 'COLLECTION_WRITE', 'COLLECTION_DELETE', 'ACCOUNT_MANAGE', 'AUDIT_VIEW', 'PARTITION_MAINTAIN'] as string[] }))
+const OPERATOR_CAPS = ['CONTENT_WRITE', 'COLLECTION_WRITE']
 vi.mock('../../stores/adminAuth', () => ({
-  useAdminAuthStore: () => ({ user: { role: authMock.role } }),
+  useAdminAuthStore: () => ({ user: { capabilities: authMock.capabilities } }),
 }))
 
 const routerMock = vi.hoisted(() => ({ push: vi.fn() }))
@@ -50,7 +53,8 @@ async function mountView(rows = [published, draft]) {
 describe('专题列表页', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    authMock.role = 'SUPER_ADMIN'
+    authMock.capabilities = [...OPERATOR_CAPS, 'CONTENT_DELETE', 'COLLECTION_DELETE',
+      'ACCOUNT_MANAGE', 'AUDIT_VIEW', 'PARTITION_MAINTAIN']
   })
 
   it('初次进页面按「无筛选、第一页、20 条」请求', async () => {
@@ -97,11 +101,11 @@ describe('专题列表页', () => {
     expect(publish?.attributes('disabled')).toBeDefined()
   })
 
-  it('删除只对超管出现', async () => {
+  it('删除只对有 COLLECTION_DELETE 的身份出现', async () => {
     const asSuper = await mountView()
     expect(asSuper.findAll('button').some((btn) => btn.text() === '删除')).toBe(true)
 
-    authMock.role = 'OPERATOR'
+    authMock.capabilities = OPERATOR_CAPS
     const asOperator = await mountView()
     expect(asOperator.findAll('button').some((btn) => btn.text() === '删除')).toBe(false)
   })

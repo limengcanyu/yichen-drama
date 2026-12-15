@@ -64,6 +64,8 @@ export interface AdminMe {
   username: string
   displayName: string
   role: string
+  /** 按钮级权限清单，服务端下发；前端不自己按角色推 */
+  capabilities: string[]
   lastLoginAt?: number
 }
 
@@ -72,6 +74,7 @@ export interface AdminUser {
   username: string
   displayName: string
   role: string
+  capabilities: string[]
 }
 
 export interface UploadTicket {

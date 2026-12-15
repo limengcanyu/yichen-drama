@@ -1,5 +1,6 @@
 package com.yichen.drama.insight.admin.api;
 
+import com.yichen.drama.admin.domain.AdminCapability;
 import com.yichen.drama.admin.domain.AdminGuard;
 import com.yichen.drama.admin.service.AdminUserPhoneService;
 import com.yichen.drama.common.api.PageResult;
@@ -130,7 +131,7 @@ public class AdminInsightController {
     /** 立即补分区 / 删过期分区：跑 DDL，只给超管。 */
     @PostMapping("/play-log/partitions/repair")
     public Result<AdminPartitionResp> repairPartitions() {
-        AdminGuard.requireSuperAdmin();
+        AdminGuard.require(AdminCapability.PARTITION_MAINTAIN);
         return Result.ok(AdminPartitionResp.from(partitionService.maintain()));
     }
 

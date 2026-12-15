@@ -15,12 +15,13 @@ import { useUploader } from '../composables/useUploader'
 import CoverUploader from '../components/CoverUploader.vue'
 import EpisodeTable from '../components/EpisodeTable.vue'
 import EpisodeFormDialog from '../components/EpisodeFormDialog.vue'
+import { can } from '../utils/adminRules'
 import { useAdminAuthStore } from '../stores/adminAuth'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAdminAuthStore()
-const isSuper = computed(() => auth.user?.role === 'SUPER_ADMIN')
+const canDelete = computed(() => can(auth.user?.capabilities, 'CONTENT_DELETE'))
 const dramaId = Number(route.params.id)
 
 const drama = ref<DramaDetail | null>(null)
@@ -240,7 +241,7 @@ onBeforeUnmount(stopPolling)
         :uploading-id="uploadingId"
         :percent="uploader.percent.value"
         :drama-online="drama.status === 1"
-        :can-delete="isSuper"
+        :can-delete="canDelete"
         @edit="openEditEpisode"
         @upload="pickFile"
         @refresh="load"

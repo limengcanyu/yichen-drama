@@ -9,7 +9,7 @@ import {
   repairPartitions,
 } from '../api/admin'
 import type { AdminPartition, AdminPlayLog, DramaBrief } from '../api/types'
-import { canManageAccounts } from '../utils/adminRules'
+import { can } from '../utils/adminRules'
 import { useTableFill } from '../composables/useTableFill'
 import { formatTime } from '../utils/format'
 import { useAdminAuthStore } from '../stores/adminAuth'
@@ -41,7 +41,7 @@ const partition = ref<AdminPartition | null>(null)
 const repairing = ref(false)
 
 const auth = useAdminAuthStore()
-const canRepair = computed(() => canManageAccounts(auth.user?.role))
+const canRepair = computed(() => can(auth.user?.capabilities, 'PARTITION_MAINTAIN'))
 
 const today = todayStr()
 

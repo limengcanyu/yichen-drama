@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yichen.drama.admin.api.AdminAccountResp;
 import com.yichen.drama.admin.api.CreateAdminReq;
 import com.yichen.drama.admin.domain.AdminAccountRules;
+import com.yichen.drama.admin.domain.AdminCapability;
 import com.yichen.drama.admin.domain.AdminGuard;
 import com.yichen.drama.admin.domain.AdminRole;
 import com.yichen.drama.admin.domain.PasswordHasher;
@@ -44,7 +45,7 @@ public class AdminAccountService {
     }
 
     public PageResult<AdminAccountResp> list(String keyword, String role, Integer status, int page, int size) {
-        AdminGuard.requireSuperAdmin();
+        AdminGuard.require(AdminCapability.ACCOUNT_MANAGE);
         LambdaQueryWrapper<AdminUserEntity> query = new LambdaQueryWrapper<>();
         if (keyword != null && !keyword.isBlank()) {
             String like = keyword.trim();
@@ -66,7 +67,7 @@ public class AdminAccountService {
 
     @Transactional
     public long create(CreateAdminReq req) {
-        AdminGuard.requireSuperAdmin();
+        AdminGuard.require(AdminCapability.ACCOUNT_MANAGE);
         AdminAccountRules.requireValidUsername(req.username());
         AdminAccountRules.requireStrongPassword(req.password());
         AdminAccountRules.requireRole(req.role());
@@ -90,7 +91,7 @@ public class AdminAccountService {
 
     @Transactional
     public void updateStatus(long id, int status) {
-        AdminGuard.requireSuperAdmin();
+        AdminGuard.require(AdminCapability.ACCOUNT_MANAGE);
         AdminAccountRules.requireStatus(status);
         AdminUserEntity target = requireTarget(id);
         AdminContext.Principal actor = AdminContext.require();
@@ -108,7 +109,7 @@ public class AdminAccountService {
 
     @Transactional
     public void updateRole(long id, String role) {
-        AdminGuard.requireSuperAdmin();
+        AdminGuard.require(AdminCapability.ACCOUNT_MANAGE);
         AdminAccountRules.requireRole(role);
         AdminUserEntity target = requireTarget(id);
         AdminContext.Principal actor = AdminContext.require();
@@ -128,7 +129,7 @@ public class AdminAccountService {
 
     @Transactional
     public void resetPassword(long id, String password) {
-        AdminGuard.requireSuperAdmin();
+        AdminGuard.require(AdminCapability.ACCOUNT_MANAGE);
         AdminAccountRules.requireStrongPassword(password);
         AdminUserEntity target = requireTarget(id);
         target.setPasswordHash(PasswordHasher.hash(password));

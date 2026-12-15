@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AdminLayout from '../layouts/AdminLayout.vue'
 import { TOKEN_KEY, USER_KEY } from '../api/http'
-import { canManageAccounts } from '../utils/adminRules'
+import { can } from '../utils/adminRules'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -56,13 +56,13 @@ const router = createRouter({
           path: 'audit-logs',
           name: 'audit-logs',
           component: () => import('../pages/AuditLogsView.vue'),
-          meta: { superOnly: true, title: '操作日志' },
+          meta: { capability: 'AUDIT_VIEW', title: '操作日志' },
         },
         {
           path: 'admins',
           name: 'admins',
           component: () => import('../pages/AdminUsersView.vue'),
-          meta: { superOnly: true, title: '账号管理' },
+          meta: { capability: 'ACCOUNT_MANAGE', title: '账号管理' },
         },
       ],
     },
@@ -84,15 +84,15 @@ router.beforeEach((to) => {
   if (!loggedIn) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
-  // 账号管理只对超管开放；直接敲 URL 也挡回，别指望菜单隐藏
-  if (to.meta.superOnly) {
-    let role = ''
+  // 页面级权限也读能力位：直接敲 URL 一样挡回，别指望菜单隐藏
+  if (to.meta.capability) {
+    let capabilities: string[] = []
     try {
-      role = JSON.parse(localStorage.getItem(USER_KEY) || '{}').role || ''
+      capabilities = JSON.parse(localStorage.getItem(USER_KEY) || '{}').capabilities || []
     } catch {
-      role = ''
+      capabilities = []
     }
-    if (!canManageAccounts(role)) return { path: '/dramas' }
+    if (!can(capabilities, to.meta.capability as never)) return { path: '/dramas' }
   }
   return true
 })

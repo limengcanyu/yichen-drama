@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yichen.drama.admin.api.AdminAuditLogResp;
 import com.yichen.drama.admin.domain.AdminAuditActions;
+import com.yichen.drama.admin.domain.AdminCapability;
 import com.yichen.drama.admin.domain.AdminGuard;
 import com.yichen.drama.admin.domain.AdminRole;
 import com.yichen.drama.admin.entity.AdminAuditLogEntity;
@@ -39,7 +40,7 @@ public class AdminAuditQueryService {
     public PageResult<AdminAuditLogResp> list(Long adminId, String action, String targetType,
                                              String keyword, String dateFrom, String dateTo,
                                              int page, int size) {
-        AdminGuard.requireSuperAdmin();
+        AdminGuard.require(AdminCapability.AUDIT_VIEW);
         if (page < 1 || size < 1 || size > MAX_SIZE) {
             throw new BizException(ErrorCode.PARAM_INVALID);
         }

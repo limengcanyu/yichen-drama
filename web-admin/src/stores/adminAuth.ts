@@ -29,7 +29,13 @@ export const useAdminAuthStore = defineStore('adminAuth', {
       // 登录响应没有 id/username，补一次 me 拿全，同时验证令牌可用；失败则回滚，不留半截登录态
       try {
         const me = await fetchMe()
-        this.user = { id: me.id, username: me.username, displayName: me.displayName, role: me.role }
+        this.user = {
+          id: me.id,
+          username: me.username,
+          displayName: me.displayName,
+          role: me.role,
+          capabilities: me.capabilities ?? [],
+        }
         localStorage.setItem(USER_KEY, JSON.stringify(this.user))
       } catch (e) {
         this.logout()
@@ -40,7 +46,13 @@ export const useAdminAuthStore = defineStore('adminAuth', {
     async restore() {
       if (!this.token) return
       const me = await fetchMe()
-      this.user = { id: me.id, username: me.username, displayName: me.displayName, role: me.role }
+      this.user = {
+        id: me.id,
+        username: me.username,
+        displayName: me.displayName,
+        role: me.role,
+        capabilities: me.capabilities ?? [],
+      }
       localStorage.setItem(USER_KEY, JSON.stringify(this.user))
     },
     logout() {

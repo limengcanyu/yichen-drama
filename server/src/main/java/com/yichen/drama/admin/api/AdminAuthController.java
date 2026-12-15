@@ -30,7 +30,7 @@ public class AdminAuthController {
     public Result<AdminLoginResp> login(@Valid @RequestBody AdminLoginReq req) {
         AdminAuthService.LoginResult result = adminAuthService.login(req.username(), req.password());
         return Result.ok(new AdminLoginResp(result.token(), result.expiresAt(),
-                result.displayName(), result.role()));
+                result.displayName(), result.role(), result.capabilities()));
     }
 
     @GetMapping("/me")
@@ -41,6 +41,7 @@ public class AdminAuthController {
                 ? null
                 : admin.getLastLoginAt().atZone(ZONE).toInstant().toEpochMilli();
         return Result.ok(new AdminMeResp(principal.id(), principal.username(),
-                principal.displayName(), principal.role().name(), lastLoginAt));
+                principal.displayName(), principal.role().name(),
+                AdminAuthService.capabilityCodes(principal.role()), lastLoginAt));
     }
 }

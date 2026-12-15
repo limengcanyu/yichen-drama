@@ -22,10 +22,11 @@ describe('剧集列表操作列', () => {
   })
 
   it('按行状态与权限决定显示哪些动作', () => {
-    // 上架 / 下架互斥，删除只在超管且非上线时出现
+    // 上架 / 下架互斥，删除只在具备 CONTENT_DELETE 且非上线时出现
     expect(src).toMatch(/v-if="canPublish\(row\.status\)"/)
     expect(src).toMatch(/v-if="canOffline\(row\.status\)"/)
-    expect(src).toMatch(/v-if="isSuper && row\.status !== 1"/)
+    expect(src).toMatch(/v-if="canDelete && row\.status !== 1"/)
+    expect(src).toContain("can(auth.user?.capabilities, 'CONTENT_DELETE')")
     // 草稿还没上线，没有播放数据可看；按钮留槽位但不显示，避免整行按钮左右跳
     expect(src).toMatch(/is-slot-empty': row\.status === 0[\s\S]{0,180}查看数据/)
     expect(src).toMatch(/:disabled="row\.status === 0"[\s\S]{0,120}查看数据/)

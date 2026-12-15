@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import { createCollection, deleteCollection, listCollections, setCollectionStatus } from '../api/admin'
@@ -7,12 +7,14 @@ import type { AdminCollectionBrief } from '../api/types'
 import { collectionStatus } from '../utils/status'
 import { formatTime, relativeTime } from '../utils/format'
 import { coverTone } from '../utils/cover'
+import { can } from '../utils/adminRules'
 import { useAdminAuthStore } from '../stores/adminAuth'
 import AppIcon from '../components/AppIcon.vue'
 import { useTableFill } from '../composables/useTableFill'
 
 const router = useRouter()
 const auth = useAdminAuthStore()
+const canDelete = computed(() => can(auth.user?.capabilities, 'COLLECTION_DELETE'))
 const { wrap, height } = useTableFill()
 
 const query = reactive({ status: undefined as number | undefined, keyword: '', page: 1, size: 20 })
@@ -225,7 +227,7 @@ onMounted(load)
                   下架
                 </el-button>
                 <el-button
-                  v-if="auth.user?.role === 'SUPER_ADMIN'"
+                  v-if="canDelete"
                   size="small"
                   class="ops-btn ops-btn--danger-solid"
                   @click="doDelete(row)"

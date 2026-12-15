@@ -11,6 +11,7 @@ import {
   publishDrama,
 } from '../api/admin'
 import type { Category, DramaBrief } from '../api/types'
+import { can } from '../utils/adminRules'
 import { canOffline, canPublish, dramaStatus } from '../utils/status'
 import { formatTime, relativeTime } from '../utils/format'
 import { coverTone } from '../utils/cover'
@@ -21,7 +22,7 @@ import { useTableFill } from '../composables/useTableFill'
 const router = useRouter()
 const auth = useAdminAuthStore()
 const { wrap, height } = useTableFill()
-const isSuper = computed(() => auth.user?.role === 'SUPER_ADMIN')
+const canDelete = computed(() => can(auth.user?.capabilities, 'CONTENT_DELETE'))
 
 const query = reactive({ status: undefined as number | undefined, keyword: '', page: 1, size: 20 })
 const rows = ref<DramaBrief[]>([])
@@ -264,7 +265,7 @@ onMounted(async () => {
                 下架
               </el-button>
               <el-button
-                v-if="isSuper && row.status !== 1"
+                v-if="canDelete && row.status !== 1"
                 size="small"
                 class="ops-btn ops-btn--danger-solid"
                 @click="doDelete(row)"

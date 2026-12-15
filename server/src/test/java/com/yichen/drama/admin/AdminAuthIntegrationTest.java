@@ -111,6 +111,9 @@ class AdminAuthIntegrationTest {
         assertThat(data.path("role").asText()).isEqualTo("OPERATOR");
         assertThat(data.path("displayName").asText()).isEqualTo("测试运营");
         assertThat(data.path("expiresAt").asLong()).isGreaterThan(System.currentTimeMillis());
+        // 运营只拿到两项写权限，删除与账号管理不在清单里
+        assertThat(data.path("capabilities").isArray()).isTrue();
+        assertThat(capabilitiesOf(data)).containsExactlyInAnyOrder("CONTENT_WRITE", "COLLECTION_WRITE");
 
         String lastLogin = jdbc.queryForObject(
                 "SELECT last_login_at FROM admin_user WHERE id = ?", String.class, adminId);
@@ -152,10 +155,17 @@ class AdminAuthIntegrationTest {
         assertThat(ok.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(ok.getBody().path("data").path("username").asText()).isEqualTo(USERNAME);
         assertThat(ok.getBody().path("data").path("role").asText()).isEqualTo("OPERATOR");
+        assertThat(capabilitiesOf(ok.getBody().path("data"))).containsExactlyInAnyOrder("CONTENT_WRITE", "COLLECTION_WRITE");
 
         assertThat(me(null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(me(jwtProvider.issueAccess(9803001L).value()).getStatusCode())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    private static java.util.List<String> capabilitiesOf(JsonNode data) {
+        java.util.List<String> codes = new java.util.ArrayList<>();
+        data.path("capabilities").forEach(node -> codes.add(node.asText()));
+        return codes;
     }
 
     @Test

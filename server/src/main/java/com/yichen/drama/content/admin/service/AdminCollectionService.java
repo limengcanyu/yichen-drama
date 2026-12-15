@@ -3,6 +3,7 @@ package com.yichen.drama.content.admin.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yichen.drama.admin.domain.AdminCapability;
 import com.yichen.drama.admin.domain.AdminGuard;
 import com.yichen.drama.admin.service.AdminAuditService;
 import com.yichen.drama.common.api.PageResult;
@@ -230,10 +231,10 @@ public class AdminCollectionService {
                 "collection", String.valueOf(collectionId), "{\"status\":" + status + "}");
     }
 
-    /** 删除是不可逆的，和剧的删除一样只给超管。 */
+    /** 删除是不可逆的，和剧的删除一样要 COLLECTION_DELETE。 */
     @Transactional
     public void delete(long collectionId) {
-        AdminGuard.requireSuperAdmin();
+        AdminGuard.require(AdminCapability.COLLECTION_DELETE);
         requireCollection(collectionId);
         itemMapper.delete(new LambdaQueryWrapper<CollectionItemEntity>()
                 .eq(CollectionItemEntity::getCollectionId, collectionId));

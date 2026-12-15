@@ -9,9 +9,12 @@ vi.mock('../../api/admin', () => ({
   fetchUserPhone: vi.fn(),
 }))
 
-const authMock = vi.hoisted(() => ({ role: 'SUPER_ADMIN' }))
+// 能力位由服务端下发，这里直接模拟两种身份的清单
+const authMock = vi.hoisted(() => ({ capabilities: ['CONTENT_WRITE', 'CONTENT_DELETE', 'COLLECTION_WRITE', 'COLLECTION_DELETE', 'ACCOUNT_MANAGE', 'AUDIT_VIEW', 'PARTITION_MAINTAIN'] as string[] }))
+const SUPER_CAPS = ['CONTENT_WRITE', 'CONTENT_DELETE', 'COLLECTION_WRITE', 'COLLECTION_DELETE', 'ACCOUNT_MANAGE', 'AUDIT_VIEW', 'PARTITION_MAINTAIN']
+const OPERATOR_CAPS = ['CONTENT_WRITE', 'COLLECTION_WRITE']
 vi.mock('../../stores/adminAuth', () => ({
-  useAdminAuthStore: () => ({ user: { role: authMock.role } }),
+  useAdminAuthStore: () => ({ user: { capabilities: authMock.capabilities } }),
 }))
 
 const routerMock = vi.hoisted(() => ({
@@ -113,7 +116,7 @@ describe('UserSegmentView 用户分群', () => {
     phoneMock.mockReset()
     routerMock.replace.mockReset()
     routerMock.query = {}
-    authMock.role = 'SUPER_ADMIN'
+    authMock.capabilities = SUPER_CAPS
     document.body.innerHTML = ''
   })
 
@@ -250,7 +253,7 @@ describe('UserSegmentView 用户分群', () => {
   })
 
   it('运营角色不渲染「完整号」按钮', async () => {
-    authMock.role = 'OPERATOR'
+    authMock.capabilities = OPERATOR_CAPS
     mocked.mockResolvedValue(data)
     membersMock.mockResolvedValue(membersPage)
     const wrapper = mountView()

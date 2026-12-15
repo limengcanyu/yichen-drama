@@ -2,9 +2,9 @@ package com.yichen.drama.content.admin.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.yichen.drama.admin.domain.AdminRole;
+import com.yichen.drama.admin.domain.AdminCapability;
+import com.yichen.drama.admin.domain.AdminGuard;
 import com.yichen.drama.admin.service.AdminAuditService;
-import com.yichen.drama.common.auth.AdminContext;
 import com.yichen.drama.common.error.BizException;
 import com.yichen.drama.common.error.ErrorCode;
 import com.yichen.drama.content.domain.ContentStatus;
@@ -63,7 +63,7 @@ public class ContentDeleteService {
 
     @Transactional
     public void deleteDrama(long dramaId) {
-        requireSuperAdmin();
+        AdminGuard.require(AdminCapability.CONTENT_DELETE);
         DramaEntity drama = dramaMapper.selectById(dramaId);
         if (drama == null) {
             throw new BizException(ErrorCode.DRAMA_NOT_FOUND);
@@ -93,7 +93,7 @@ public class ContentDeleteService {
 
     @Transactional
     public void deleteEpisode(long episodeId) {
-        requireSuperAdmin();
+        AdminGuard.require(AdminCapability.CONTENT_DELETE);
         EpisodeEntity episode = episodeMapper.selectById(episodeId);
         if (episode == null) {
             throw new BizException(ErrorCode.EPISODE_NOT_FOUND);
@@ -156,13 +156,6 @@ public class ContentDeleteService {
             log.info("content deleted, prefix={}, objects={}", prefix, deleted);
         } catch (RuntimeException e) {
             log.warn("对象前缀清理失败，需人工清理 prefix={}: {}", prefix, e.getMessage());
-        }
-    }
-
-    private void requireSuperAdmin() {
-        AdminContext.Principal actor = AdminContext.require();
-        if (actor.role() != AdminRole.SUPER_ADMIN) {
-            throw new BizException(ErrorCode.ADMIN_FORBIDDEN);
         }
     }
 

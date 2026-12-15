@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  can,
   canDisable,
-  canManageAccounts,
   checkPassword,
   checkUsername,
   disableHint,
@@ -10,12 +10,23 @@ import {
   roles,
 } from '../adminRules'
 
-describe('账号管理权限', () => {
-  it('只认超管', () => {
-    expect(canManageAccounts('SUPER_ADMIN')).toBe(true)
-    expect(canManageAccounts('OPERATOR')).toBe(false)
-    expect(canManageAccounts(undefined)).toBe(false)
-    expect(canManageAccounts('')).toBe(false)
+const SUPER_CAPS = ['CONTENT_WRITE', 'CONTENT_DELETE', 'COLLECTION_WRITE', 'COLLECTION_DELETE',
+  'ACCOUNT_MANAGE', 'AUDIT_VIEW', 'PARTITION_MAINTAIN']
+const OPERATOR_CAPS = ['CONTENT_WRITE', 'COLLECTION_WRITE']
+
+describe('能力位判定', () => {
+  it('清单里有这一位才算有权限', () => {
+    expect(can(SUPER_CAPS, 'ACCOUNT_MANAGE')).toBe(true)
+    expect(can(OPERATOR_CAPS, 'ACCOUNT_MANAGE')).toBe(false)
+    expect(can(OPERATOR_CAPS, 'CONTENT_WRITE')).toBe(true)
+    expect(can(OPERATOR_CAPS, 'CONTENT_DELETE')).toBe(false)
+    expect(can(OPERATOR_CAPS, 'PARTITION_MAINTAIN')).toBe(false)
+  })
+
+  it('没有清单一律 false，不回退到角色', () => {
+    expect(can(undefined, 'CONTENT_WRITE')).toBe(false)
+    expect(can(null, 'CONTENT_WRITE')).toBe(false)
+    expect(can([], 'CONTENT_WRITE')).toBe(false)
   })
 
   it('角色文案与下拉项', () => {
