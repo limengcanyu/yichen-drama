@@ -74,6 +74,8 @@ cd yichen-drama
 
 **演示素材说明**：6 部剧的剧名、简介、封面与片段全部虚构——封面是 AI 生成的插画，片段由封面合成，仓库里没有任何真实影视内容。也不接受任何人提交真实片源，理由写在 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
+片源和封面是两条线：`scripts/seed_media.sh` 管视频，`scripts/seed_covers.sh` 管封面。封面必须单独灌一次——H5 有 `/covers/<剧id>.jpg` 本地兜底图，看着像有封面；后台没有兜底，`cover_key` 空着就是一列首字方块。`scripts/seed_all.sh` 已把两步串起来。
+
 想换成自己的素材，不用改代码：
 
 ```bash
@@ -148,15 +150,15 @@ flowchart LR
 
 | 项 | 现状 |
 | --- | --- |
-| 后端测试 | 473 条：集成测试按 `-Dyc.it.*` 门控，`check.sh --full` 与 CI 全跑、0 失败 |
-| 前端测试 | H5 251 条（33 文件）、后台 165 条（22 文件），组件按「设计 → 开发 → 测试 → 验收」推进 |
+| 后端测试 | 478 条：集成测试按 `-Dyc.it.*` 门控，`check.sh --full` 与 CI 全跑、0 失败 |
+| 前端测试 | H5 292 条（36 文件）、后台 196 条（27 文件），组件按「设计 → 开发 → 测试 → 验收」推进 |
 | 接口冒烟 | `scripts/smoke.sh` 34 项，覆盖登录、播放鉴权、令牌隔离、对账鉴权 |
 | 静态检查 | ESLint + `vue-tsc` 零错误，两前端构建通过 |
 | 接口文档 | OpenAPI 3.1 自动导出到 [docs/openapi.json](docs/openapi.json)（65 条路径 / 71 个操作），[文档站可直接浏览](https://limengcanyu.github.io/yichen-drama/api.html)，本地开 Swagger UI 可试调用 |
 | 文档 | 15 份编号文档 + 每个组件一份设计稿，索引与内链由 `scripts/check_docs.py` 校验（CI 里跑） |
 | 代码复查 | 上线前两轮复查共修 14 项，逐条记录在 [docs/audit/](docs/audit/) |
 
-CI 四个 job：文档索引校验、后端全量测试（473 条，含跑真库/真 Redis/真对象存储的集成测试）、观众端与后台各自的 lint + 单测 + 构建。CI 绿就是真实链路可用，不只是单测过。
+CI 四个 job：文档索引校验、后端全量测试（478 条，含跑真库/真 Redis/真对象存储的集成测试）、观众端与后台各自的 lint + 单测 + 构建。CI 绿就是真实链路可用，不只是单测过。
 
 ## 仓库结构
 
@@ -166,7 +168,7 @@ yichen-drama/
 ├── web-h5/          观众端 H5
 ├── web-admin/       运营后台
 ├── deploy/          docker-compose、Dockerfile、环境变量样例
-├── scripts/         dev.sh 一键启动、演示数据、检查脚本
+├── scripts/         dev.sh 一键启动、演示数据与封面、检查脚本
 ├── docs/            编号文档、组件设计稿、ADR、审核报告、截图；openapi.json 是接口全貌；index.html 是文档站入口
 └── TESTING.md       测试范式与用例清单
 ```
