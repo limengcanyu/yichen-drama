@@ -3,11 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchDramaFunnel, fetchDramaInsight } from '../api/admin'
 import type { DramaInsightData, EpisodeInsight, FunnelData } from '../api/types'
-import { axisLabels, chartPoints, niceMax, percent, smoothPath } from '../utils/dashboard'
+import { niceMax, percent } from '../utils/dashboard'
 import { barWidth, dropFromPrev, episodeBadge, funnelWidth } from '../utils/dramaInsight'
 import { dramaStatus } from '../utils/status'
 import { coverTone } from '../utils/cover'
-import AppIcon from '../components/AppIcon.vue'
+import KpiCard from '../components/KpiCard.vue'
+import TrendChart from '../components/TrendChart.vue'
+import type { TrendSeries } from '../components/trend'
 import { useXScrollFade } from '../composables/useXScrollFade'
 
 const route = useRoute()
@@ -27,9 +29,6 @@ const error = ref('')
 const data = ref<DramaInsightData | null>(null)
 const funnel = ref<FunnelData | null>(null)
 
-const CHART_WIDTH = 600
-const CHART_HEIGHT = 160
-
 const METRICS = [
   { key: 'plays', label: '播放次数' },
   { key: 'users', label: '观看人数' },
@@ -43,39 +42,13 @@ const series = computed(() => data.value?.series ?? [])
 const summary = computed(() => data.value?.summary)
 const episodes = computed<EpisodeInsight[]>(() => data.value?.episodes ?? [])
 
-const labels = computed(() => axisLabels(series.value.map((p) => p.date), 7))
+const dates = computed(() => series.value.map((p) => p.date))
 const values = computed(() => series.value.map((p) => p[metric.value]))
 const max = computed(() => niceMax(values.value))
-const path = computed(() => smoothPath(values.value, CHART_WIDTH, CHART_HEIGHT))
-const area = computed(() =>
-  path.value ? `${path.value} L ${CHART_WIDTH} ${CHART_HEIGHT} L 0 ${CHART_HEIGHT} Z` : '',
-)
-
-const hoverIndex = ref<number | null>(null)
-const hover = computed(() => {
-  const index = hoverIndex.value
-  const point = index == null ? undefined : series.value[index]
-  if (!point || index == null) return null
-  const count = series.value.length
-  const coords = chartPoints(values.value, CHART_WIDTH, CHART_HEIGHT)[index]
-  return {
-    point,
-    value: point[metric.value],
-    left: count <= 1 ? 50 : (index / (count - 1)) * 100,
-    top: coords ? (coords.y / CHART_HEIGHT) * 100 : 0,
-  }
-})
-
-function onMove(event: MouseEvent) {
-  const count = series.value.length
-  if (!count) return
-  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  if (!rect.width) return
-  const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
-  hoverIndex.value = Math.round(ratio * (count - 1))
-}
-const isEmpty = computed(() => series.value.every((p) => p.plays === 0))
 const metricLabel = computed(() => METRICS.find((m) => m.key === metric.value)?.label ?? '')
+const chartSeries = computed<TrendSeries[]>(() => [
+  { key: metric.value, label: metricLabel.value, color: 'var(--yc-primary)', values: values.value, area: true },
+])
 
 /** 到达率分母：第 1 集的去重人数 */
 const headUsers = computed(() => episodes.value[0]?.users ?? 0)
@@ -150,54 +123,24 @@ onMounted(load)
       </div>
 
       <div class="cards stats">
-        <div class="card stat">
-          <span class="stat-icon"><AppIcon name="users" :size="18" /></span>
-          <div class="stat-body">
-            <span class="stat-label">观看人数</span>
-            <strong class="stat-value">{{ summary?.users ?? 0 }}</strong>
-            <span class="stat-sub">按用户去重</span>
-          </div>
-        </div>
-        <div class="card stat">
-          <span class="stat-icon"><AppIcon name="play" :size="18" /></span>
-          <div class="stat-body">
-            <span class="stat-label">播放次数</span>
-            <strong class="stat-value">{{ summary?.plays ?? 0 }}</strong>
-            <span class="stat-sub">会话数，30 分钟合并</span>
-          </div>
-        </div>
-        <div class="card stat">
-          <span class="stat-icon"><AppIcon name="film" :size="18" /></span>
-          <div class="stat-body">
-            <span class="stat-label">播放集数</span>
-            <strong class="stat-value">{{ summary?.episodes ?? 0 }}</strong>
-            <span class="stat-sub">用户 × 集</span>
-          </div>
-        </div>
-        <div class="card stat">
-          <span class="stat-icon"><AppIcon name="gauge" :size="18" /></span>
-          <div class="stat-body">
-            <span class="stat-label">完播率</span>
-            <strong class="stat-value">{{ percent(summary?.finishRate) }}</strong>
-            <span class="stat-sub">{{ summary?.finishes ?? 0 }} 次完播</span>
-          </div>
-        </div>
-        <div class="card stat">
-          <span class="stat-icon"><AppIcon name="unlock" :size="18" /></span>
-          <div class="stat-body">
-            <span class="stat-label">解锁集数</span>
-            <strong class="stat-value">{{ summary?.unlocks ?? 0 }}</strong>
-            <span class="stat-sub">金币解锁</span>
-          </div>
-        </div>
-        <div class="card stat">
-          <span class="stat-icon"><AppIcon name="chart" :size="18" /></span>
-          <div class="stat-body">
-            <span class="stat-label">平均进度</span>
-            <strong class="stat-value">{{ percent(summary?.avgProgress) }}</strong>
-            <span class="stat-sub">位置 / 时长均值</span>
-          </div>
-        </div>
+        <KpiCard icon="users" :icon-size="18" label="观看人数" :value="summary?.users ?? 0" sub="按用户去重" />
+        <KpiCard icon="play" :icon-size="18" label="播放次数" :value="summary?.plays ?? 0" sub="会话数，30 分钟合并" />
+        <KpiCard icon="film" :icon-size="18" label="播放集数" :value="summary?.episodes ?? 0" sub="用户 × 集" />
+        <KpiCard
+          icon="gauge"
+          :icon-size="18"
+          label="完播率"
+          :value="percent(summary?.finishRate)"
+          :sub="`${summary?.finishes ?? 0} 次完播`"
+        />
+        <KpiCard icon="unlock" :icon-size="18" label="解锁集数" :value="summary?.unlocks ?? 0" sub="金币解锁" />
+        <KpiCard
+          icon="chart"
+          :icon-size="18"
+          label="平均进度"
+          :value="percent(summary?.avgProgress)"
+          sub="位置 / 时长均值"
+        />
       </div>
 
       <div class="panel">
@@ -209,74 +152,16 @@ onMounted(load)
             </el-radio-button>
           </el-radio-group>
         </div>
-        <div v-if="isEmpty && !loading" class="empty-chart">近 {{ days }} 天还没有播放记录</div>
-        <template v-else>
-          <div class="chart-wrap">
-            <div class="y-axis">
-              <span>{{ max }}</span>
-              <span>{{ Math.round(max / 2) }}</span>
-              <span>0</span>
-            </div>
-            <div class="chart-box" @mousemove="onMove" @mouseleave="hoverIndex = null">
-              <svg
-                class="chart"
-                :viewBox="`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`"
-                preserveAspectRatio="none"
-                role="img"
-                :aria-label="`${metricLabel}每日趋势`"
-              >
-                <defs>
-                  <linearGradient id="insight-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="var(--yc-primary)" stop-opacity="0.18" />
-                    <stop offset="1" stop-color="var(--yc-primary)" stop-opacity="0" />
-                  </linearGradient>
-                </defs>
-                <line :x1="0" :y1="CHART_HEIGHT" :x2="CHART_WIDTH" :y2="CHART_HEIGHT" class="axis" />
-                <line
-                  v-for="step in [0.25, 0.5, 0.75]"
-                  :key="step"
-                  :x1="0"
-                  :y1="CHART_HEIGHT * step"
-                  :x2="CHART_WIDTH"
-                  :y2="CHART_HEIGHT * step"
-                  class="grid"
-                />
-                <path v-if="area" :d="area" fill="url(#insight-fill)" />
-                <path v-if="path" :d="path" class="line" />
-                <template v-if="hover">
-                  <line
-                    :x1="(hover.left / 100) * CHART_WIDTH"
-                    :y1="0"
-                    :x2="(hover.left / 100) * CHART_WIDTH"
-                    :y2="CHART_HEIGHT"
-                    class="hover-line"
-                  />
-                  <circle
-                    :cx="(hover.left / 100) * CHART_WIDTH"
-                    :cy="(hover.top / 100) * CHART_HEIGHT"
-                    r="3.5"
-                    class="hover-dot"
-                  />
-                </template>
-              </svg>
-              <div
-                v-if="hover"
-                class="chart-tip"
-                :class="{ 'tip-right': hover.left < 22 }"
-                :style="{ left: `${hover.left}%`, top: `${hover.top}%` }"
-              >
-                <span class="tip-date">{{ hover.point.date }}</span>
-                <span class="tip-value">{{ hover.value }} · {{ metricLabel }}</span>
-              </div>
-            </div>
-          </div>
-          <div class="x-axis">
-            <span v-for="(label, index) in labels" :key="index">{{ label }}</span>
-          </div>
-          <div class="chart-foot">
-            <span>峰值 {{ max }} · {{ metricLabel }}</span>
-          </div>
-        </template>
+        <TrendChart
+          :dates="dates"
+          :series="chartSeries"
+          :empty-text="`近 ${days} 天还没有播放记录`"
+          :aria-label="`${metricLabel}每日趋势`"
+        >
+          <template #foot>
+            <div class="chart-foot"><span>峰值 {{ max }} · {{ metricLabel }}</span></div>
+          </template>
+        </TrendChart>
       </div>
 
       <div class="panel">
@@ -512,107 +397,6 @@ onMounted(load)
 
 .hero .muted {
   margin: 6px 0 0;
-}
-
-.chart-wrap {
-  display: flex;
-  gap: 10px;
-}
-
-.y-axis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 48px;
-  height: 160px;
-  color: var(--yc-ink-3);
-  font-size: 11px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.chart-box {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-.chart {
-  display: block;
-  width: 100%;
-  height: 160px;
-  overflow: visible;
-}
-
-.axis {
-  stroke: var(--yc-border);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.grid {
-  stroke: var(--yc-line);
-  stroke-width: 1;
-  stroke-dasharray: 4 4;
-  vector-effect: non-scaling-stroke;
-}
-
-.line {
-  fill: none;
-  stroke: var(--yc-primary);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.hover-line {
-  stroke: var(--yc-ink-3);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.55;
-}
-
-.hover-dot {
-  fill: var(--yc-surface);
-  stroke: var(--yc-primary);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
-
-.chart-tip {
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 9px;
-  border-radius: 7px;
-  background: var(--yc-side);
-  color: var(--yc-surface);
-  font-size: 11px;
-  line-height: 1.5;
-  white-space: nowrap;
-  pointer-events: none;
-  transform: translate(-50%, calc(-100% - 10px));
-  box-shadow: 0 6px 16px rgba(17, 21, 30, 0.24);
-}
-
-.chart-tip.tip-right {
-  transform: translate(8px, calc(-100% - 10px));
-}
-
-.tip-date {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.x-axis {
-  display: flex;
-  justify-content: space-between;
-  margin: 6px 0 0 58px;
-  color: var(--yc-ink-3);
-  font-size: 11px;
 }
 
 .chart-foot {

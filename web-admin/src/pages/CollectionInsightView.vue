@@ -3,10 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchCollectionInsight } from '../api/admin'
 import type { CollectionInsightData } from '../api/types'
-import { axisLabels, chartPoints, niceMax, percent, smoothPath } from '../utils/dashboard'
+import { niceMax, percent } from '../utils/dashboard'
 import { funnelSteps, funnelWidth, hasNoEvents, memberWidth } from '../utils/collectionInsight'
 import { collectionStatus } from '../utils/status'
 import AppIcon from '../components/AppIcon.vue'
+import TrendChart from '../components/TrendChart.vue'
+import type { TrendSeries } from '../components/trend'
 import { useXScrollFade } from '../composables/useXScrollFade'
 
 const route = useRoute()
@@ -25,9 +27,6 @@ const loading = ref(false)
 const error = ref('')
 const data = ref<CollectionInsightData | null>(null)
 
-const CHART_WIDTH = 600
-const CHART_HEIGHT = 160
-
 const METRICS = [
   { key: 'shows', label: '曝光' },
   { key: 'views', label: '进入' },
@@ -40,41 +39,13 @@ const summary = computed(() => data.value?.summary)
 const daily = computed(() => data.value?.daily ?? [])
 const members = computed(() => data.value?.members ?? [])
 
+const dates = computed(() => daily.value.map((p) => p.date))
 const values = computed(() => daily.value.map((p) => p[metric.value]))
 // 三个指标都是「次数」，2.5 这种半点刻度没人读得懂：上限取偶数，刻度就是整数
 const max = computed(() => {
   const raw = niceMax(values.value)
   return raw % 2 === 0 ? raw : raw + 1
 })
-const labels = computed(() => axisLabels(daily.value.map((p) => p.date), 7))
-const path = computed(() => smoothPath(values.value, CHART_WIDTH, CHART_HEIGHT))
-const area = computed(() =>
-  path.value ? `${path.value} L ${CHART_WIDTH} ${CHART_HEIGHT} L 0 ${CHART_HEIGHT} Z` : '',
-)
-
-const hoverIndex = ref<number | null>(null)
-const hover = computed(() => {
-  const index = hoverIndex.value
-  const point = index == null ? undefined : daily.value[index]
-  if (!point || index == null) return null
-  const count = daily.value.length
-  const coords = chartPoints(values.value, CHART_WIDTH, CHART_HEIGHT)[index]
-  return {
-    point,
-    value: point[metric.value],
-    left: count <= 1 ? 50 : (index / (count - 1)) * 100,
-    top: coords ? (coords.y / CHART_HEIGHT) * 100 : 0,
-  }
-})
-
-function onMove(event: MouseEvent) {
-  const count = daily.value.length
-  if (!count) return
-  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  if (!rect.width) return
-  const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
-  hoverIndex.value = Math.round(ratio * (count - 1))
-}
 
 const steps = computed(() => (summary.value ? funnelSteps(summary.value) : []))
 // 分母取四段里最大的那一段，不是第一段：曝光为 0、进入为 1 时，按第一段算会让四根条全空
@@ -82,6 +53,9 @@ const stepBase = computed(() => Math.max(0, ...steps.value.map((step) => step.va
 const noEvents = computed(() => (summary.value ? hasNoEvents(summary.value) : false))
 const maxClicks = computed(() => Math.max(0, ...members.value.map((m) => m.clicks)))
 const metricLabel = computed(() => METRICS.find((m) => m.key === metric.value)?.label ?? '')
+const chartSeries = computed<TrendSeries[]>(() => [
+  { key: metric.value, label: metricLabel.value, color: 'var(--yc-primary)', values: values.value, area: true },
+])
 
 /** 峰值只有 1～2 时，一半是小数；四舍五入会打出「1 / 1 / 0」三个刻度，看着像坏了。 */
 function tickOf(value: number): string {
@@ -199,70 +173,14 @@ onMounted(load)
           </el-radio-group>
         </div>
         <div v-if="noEvents" class="empty-chart">还没有数据</div>
-        <template v-else>
-          <div class="chart-wrap">
-            <div class="y-axis">
-              <span>{{ tickOf(max) }}</span>
-              <span>{{ tickOf(max / 2) }}</span>
-              <span>0</span>
-            </div>
-            <div class="chart-box" @mousemove="onMove" @mouseleave="hoverIndex = null">
-              <svg
-                class="chart"
-                :viewBox="`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`"
-                preserveAspectRatio="none"
-                role="img"
-                :aria-label="`专题${metricLabel}每日趋势`"
-              >
-                <defs>
-                  <linearGradient id="collection-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="var(--yc-primary)" stop-opacity="0.18" />
-                    <stop offset="1" stop-color="var(--yc-primary)" stop-opacity="0" />
-                  </linearGradient>
-                </defs>
-                <line :x1="0" :y1="CHART_HEIGHT" :x2="CHART_WIDTH" :y2="CHART_HEIGHT" class="axis" />
-                <line
-                  v-for="step in [0.25, 0.5, 0.75]"
-                  :key="step"
-                  :x1="0"
-                  :y1="CHART_HEIGHT * step"
-                  :x2="CHART_WIDTH"
-                  :y2="CHART_HEIGHT * step"
-                  class="grid"
-                />
-                <path v-if="area" :d="area" fill="url(#collection-fill)" />
-                <path v-if="path" :d="path" class="line" />
-                <template v-if="hover">
-                  <line
-                    :x1="(hover.left / 100) * CHART_WIDTH"
-                    :y1="0"
-                    :x2="(hover.left / 100) * CHART_WIDTH"
-                    :y2="CHART_HEIGHT"
-                    class="hover-line"
-                  />
-                  <circle
-                    :cx="(hover.left / 100) * CHART_WIDTH"
-                    :cy="(hover.top / 100) * CHART_HEIGHT"
-                    r="3.5"
-                    class="hover-dot"
-                  />
-                </template>
-              </svg>
-              <div
-                v-if="hover"
-                class="chart-tip"
-                :class="{ 'tip-right': hover.left < 22 }"
-                :style="{ left: `${hover.left}%`, top: `${hover.top}%` }"
-              >
-                <span class="tip-date">{{ hover.point.date }}</span>
-                <span class="tip-value">{{ hover.value }} · {{ metricLabel }}</span>
-              </div>
-            </div>
-          </div>
-          <div class="x-axis">
-            <span v-for="(label, index) in labels" :key="index">{{ label }}</span>
-          </div>
-        </template>
+        <TrendChart
+          v-else
+          :dates="dates"
+          :series="chartSeries"
+          :max-value="max"
+          :left-format="tickOf"
+          :aria-label="`专题${metricLabel}每日趋势`"
+        />
       </div>
 
       <div class="panel">
@@ -442,107 +360,6 @@ onMounted(load)
 .rate strong {
   font-size: 18px;
   font-variant-numeric: tabular-nums;
-}
-
-.chart-wrap {
-  display: flex;
-  gap: 10px;
-}
-
-.y-axis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 48px;
-  height: 160px;
-  color: var(--yc-ink-3);
-  font-size: 11px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.chart-box {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-.chart {
-  display: block;
-  width: 100%;
-  height: 160px;
-  overflow: visible;
-}
-
-.axis {
-  stroke: var(--yc-border);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.grid {
-  stroke: var(--yc-line);
-  stroke-width: 1;
-  stroke-dasharray: 4 4;
-  vector-effect: non-scaling-stroke;
-}
-
-.line {
-  fill: none;
-  stroke: var(--yc-primary);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.hover-line {
-  stroke: var(--yc-ink-3);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.55;
-}
-
-.hover-dot {
-  fill: var(--yc-surface);
-  stroke: var(--yc-primary);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
-
-.chart-tip {
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 9px;
-  border-radius: 7px;
-  background: var(--yc-side);
-  color: var(--yc-surface);
-  font-size: 11px;
-  line-height: 1.5;
-  white-space: nowrap;
-  pointer-events: none;
-  transform: translate(-50%, calc(-100% - 10px));
-  box-shadow: 0 6px 16px rgba(17, 21, 30, 0.24);
-}
-
-.chart-tip.tip-right {
-  transform: translate(8px, calc(-100% - 10px));
-}
-
-.tip-date {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.x-axis {
-  display: flex;
-  justify-content: space-between;
-  margin: 6px 0 0 58px;
-  color: var(--yc-ink-3);
-  font-size: 11px;
 }
 
 .empty-chart {

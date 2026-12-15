@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const src = readFileSync(resolve(process.cwd(), 'src/pages/DashboardView.vue'), 'utf8')
+const chart = readFileSync(resolve(process.cwd(), 'src/components/TrendChart.vue'), 'utf8')
 const css = readFileSync(resolve(process.cwd(), 'src/styles/admin.css'), 'utf8')
 
 /**
@@ -28,11 +29,14 @@ describe('看板页填充', () => {
     expect(src).toMatch(/:height="rankHeight"/)
   })
 
-  it('图表高度不再写死，改成跟视口走的 clamp', () => {
+  it('图表高度不再写死，改成跟视口走的 clamp（样式已随 P17-01 移进 TrendChart）', () => {
     // 固定 160 是上一版留下的；纯 100% 又会让大屏把曲线纵向拉长、小屏压成一条
     expect(src).not.toMatch(/height:\s*160px/)
-    expect(src).toMatch(/\.axis\s*\{[^}]*height:\s*clamp\(/)
-    expect(src).toMatch(/\.plot\s*\{[^}]*height:\s*clamp\(/)
+    expect(chart).not.toMatch(/height:\s*160px/)
+    // 高度取 --trend-h，兜底值必须是 clamp：纯 100% 会让大屏把曲线纵向拉长、小屏压成一条
+    expect(chart).toMatch(/--trend-h,\s*clamp\(\s*150px/)
+    expect(chart).toMatch(/\.axis\s*\{[^}]*height:\s*var\(--trend-h/)
+    expect(chart).toMatch(/\.plot\s*\{[^}]*height:\s*var\(--trend-h/)
   })
 
   it('行高交给全局 token，不留 padding 覆盖', () => {

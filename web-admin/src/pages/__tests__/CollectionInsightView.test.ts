@@ -98,7 +98,7 @@ describe('专题效果页', () => {
         { date: '2026-12-14', shows: 0, views: 5, clicks: 0 },
       ],
     })
-    const ticks = wrapper.findAll('.y-axis span').map((node) => node.text())
+    const ticks = wrapper.findAll('.axis span').map((node) => node.text())
     expect(ticks).toEqual(['6', '3', '0'])
   })
 
