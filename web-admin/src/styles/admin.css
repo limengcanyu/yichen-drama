@@ -545,6 +545,14 @@ body {
   transform: none;
 }
 
+/* 占位按钮：草稿行没有「查看数据」，但槽位要留着。
+   否则后面的「上架」左移到第二格，和上线行的「下架」错开，
+   同一列里按钮左右跳。隐藏但仍占宽。 */
+.el-button.ops-btn.is-slot-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* 图标按钮：宽高一致，不撑列宽 */
 .el-button.ops-btn--icon {
   width: 26px;

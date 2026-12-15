@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SystemControllerTest {
 
     private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new SystemController("yichen-drama-server", "0.1.0", new MockEnvironment()))
+            .standaloneSetup(new SystemController("yichen-drama-server", "1.6.0", new MockEnvironment()))
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
@@ -31,7 +31,7 @@ class SystemControllerTest {
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.message").value("ok"))
                 .andExpect(jsonPath("$.data.application").value("yichen-drama-server"))
-                .andExpect(jsonPath("$.data.version").value("0.1.0"))
+                .andExpect(jsonPath("$.data.version").value("1.6.0"))
                 .andExpect(jsonPath("$.data.serverTime").isNumber());
     }
 

@@ -32,6 +32,9 @@ run_backend() {
 echo "== 文档：设计稿索引与内链 =="
 python3 "$ROOT/scripts/check_docs.py"
 
+echo "== 版本号：VERSION 与各处派生值 =="
+"$ROOT/scripts/check_version.sh"
+
 run_backend "默认全量"
 
 if [[ $FULL -eq 1 ]]; then

@@ -13,7 +13,8 @@
 
     <groupId>com.yichen</groupId>
     <artifactId>yichen-drama-server</artifactId>
-    <version>0.1.0</version>
+    <!-- 与仓库根目录 VERSION 保持一致，scripts/check_version.sh 会校验 -->
+    <version>1.6.0</version>
     <name>yichen-drama-server</name>
     <description>易宸短剧后端服务</description>
 

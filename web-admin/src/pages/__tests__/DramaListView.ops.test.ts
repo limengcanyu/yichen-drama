@@ -26,8 +26,9 @@ describe('剧集列表操作列', () => {
     expect(src).toMatch(/v-if="canPublish\(row\.status\)"/)
     expect(src).toMatch(/v-if="canOffline\(row\.status\)"/)
     expect(src).toMatch(/v-if="isSuper && row\.status !== 1"/)
-    // 草稿还没上线，没有播放数据可看；这一条同时把草稿行的按钮从四个减到三个
-    expect(src).toMatch(/v-if="row\.status !== 0"[\s\S]{0,180}查看数据/)
+    // 草稿还没上线，没有播放数据可看；按钮留槽位但不显示，避免整行按钮左右跳
+    expect(src).toMatch(/is-slot-empty': row\.status === 0[\s\S]{0,180}查看数据/)
+    expect(src).toMatch(/:disabled="row\.status === 0"[\s\S]{0,120}查看数据/)
   })
 
   it('按钮按语义上色，删除是实心红', () => {

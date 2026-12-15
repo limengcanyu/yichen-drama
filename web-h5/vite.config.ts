@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
+// 版本号只认根目录的 VERSION 一个来源（后台、H5、后端共用），
+// 「我的」页与「关于」页显示的就是这个值。
+const version = readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim()
+
 export default defineConfig({
   plugins: [vue()],
+  define: { __APP_VERSION__: JSON.stringify(version) },
   build: {
     // hls.js 是播放页动态 import 出来的独立包（600KB 上下），首屏不下它，
     // 默认 500KB 的提示每次构建都刷一条噪音，这里按实际调高

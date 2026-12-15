@@ -7,6 +7,7 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -23,12 +24,19 @@ public class OpenApiConfig {
 
     private static final String BEARER = "bearerAuth";
 
+    /** 跟 /api/v1/system/info 同源（Maven 滤过 pom 的版本），文档里的版本号不再手写。 */
+    private final String version;
+
+    public OpenApiConfig(@Value("${yichen.drama.version}") String version) {
+        this.version = version;
+    }
+
     @Bean
     public OpenAPI yichenDramaOpenApi() {
         return new OpenAPI()
                 .info(new Info()
                         .title("易宸短剧 API")
-                        .version("0.1.0")
+                        .version(version)
                         .description("""
                                 竖屏短剧应用的后端接口。
 

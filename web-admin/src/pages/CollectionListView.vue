@@ -186,13 +186,17 @@ onMounted(load)
             </template>
           </el-table-column>
 
-          <el-table-column label="操作" width="272" fixed="right" align="left">
+          <el-table-column label="操作" width="236" fixed="right" align="left">
             <template #default="{ row }">
               <div class="ops">
                 <el-button size="small" class="ops-btn" @click="router.push(`/collections/${row.id}`)">
                   编辑
                 </el-button>
-                <el-button size="small" class="ops-btn" @click="router.push(`/collections/${row.id}/insight`)">
+                <el-button
+                  size="small"
+                  class="ops-btn ops-btn--neutral"
+                  @click="router.push(`/collections/${row.id}/insight`)"
+                >
                   效果
                 </el-button>
                 <el-tooltip

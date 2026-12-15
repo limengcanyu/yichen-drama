@@ -227,10 +227,13 @@ onMounted(async () => {
               <el-button size="small" class="ops-btn" @click="router.push(`/dramas/${row.id}`)">
                 编辑
               </el-button>
+              <!-- 草稿没有数据可看，但按钮要留位：抽掉它「上架」会左移，
+                   同一列里按钮左右跳，扫视时找不到位置。 -->
               <el-button
-                v-if="row.status !== 0"
                 size="small"
                 class="ops-btn ops-btn--neutral"
+                :class="{ 'is-slot-empty': row.status === 0 }"
+                :disabled="row.status === 0"
                 @click="router.push(`/dramas/${row.id}/insight`)"
               >
                 查看数据
