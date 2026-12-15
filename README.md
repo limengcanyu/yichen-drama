@@ -151,7 +151,7 @@ flowchart LR
 | 项 | 现状 |
 | --- | --- |
 | 后端测试 | 479 条：集成测试按 `-Dyc.it.*` 门控，`check.sh --full` 与 CI 全跑、0 失败 |
-| 前端测试 | H5 294 条（37 文件）、后台 219 条（31 文件），组件按「设计 → 开发 → 测试 → 验收」推进 |
+| 前端测试 | H5 300 条（37 文件）、后台 219 条（31 文件），组件按「设计 → 开发 → 测试 → 验收」推进 |
 | 接口冒烟 | `scripts/smoke.sh` 34 项，覆盖登录、播放鉴权、令牌隔离、对账鉴权 |
 | 静态检查 | ESLint + `vue-tsc` 零错误，两前端构建通过 |
 | 接口文档 | OpenAPI 3.1 自动导出到 [docs/openapi.json](docs/openapi.json)（65 条路径 / 71 个操作），[文档站可直接浏览](https://limengcanyu.github.io/yichen-drama/api.html)，本地开 Swagger UI 可试调用 |

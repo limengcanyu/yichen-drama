@@ -111,6 +111,7 @@ const nextNo = computed(() =>
 /** 上架的集数够不够整部剧：不够就是还在更新 */
 const isComplete = computed(() => episodes.value.length >= totalEpisodes.value && totalEpisodes.value > 0)
 const level = computed(() => player.currentLevel.value)
+const activeLevel = computed(() => player.activeLevel.value)
 const backdropStyle = computed(() => ({
   backgroundImage: `url("${drama.value?.coverUrl || `/covers/${dramaId.value}.jpg`}")`
 }))
@@ -857,6 +858,7 @@ onBeforeUnmount(() => {
         :speed="speed"
         :profiles="profiles"
         :level="level"
+        :active-level="activeLevel"
         @select="goTo"
         @close="sheetOpen = false"
         @update:autoplay="setAutoplay"

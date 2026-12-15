@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Episode } from '../api/types'
 
 const props = defineProps<{
@@ -8,6 +9,8 @@ const props = defineProps<{
   speed: number
   profiles: string[]
   level: number
+  /** 实际在播的档位（自动模式下由 hls 改写），-1 表示还没定 */
+  activeLevel?: number
 }>()
 
 const emit = defineEmits<{
@@ -19,6 +22,12 @@ const emit = defineEmits<{
 }>()
 
 const speeds = [0.75, 1, 1.25, 1.5, 2]
+
+/** 自动模式下把实际档位写出来，用户才知道自己在看几档 */
+const activeLabel = computed(() => {
+  const index = props.activeLevel ?? -1
+  return index >= 0 && index < props.profiles.length ? props.profiles[index] : ''
+})
 
 function pick(no: number) {
   emit('select', no)
@@ -89,7 +98,9 @@ function pickSpeed(value: number) {
         <div v-if="profiles.length" class="row">
           <span class="label">清晰度</span>
           <div class="chips">
-            <button :class="{ active: level === -1 }" @click="emit('selectLevel', -1)">自动</button>
+            <button :class="{ active: level === -1 }" @click="emit('selectLevel', -1)">
+              自动{{ level === -1 && activeLabel ? `（${activeLabel}）` : '' }}
+            </button>
             <button
               v-for="(p, i) in profiles"
               :key="p"

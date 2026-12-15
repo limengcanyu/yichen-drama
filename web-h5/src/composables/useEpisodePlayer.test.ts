@@ -3,7 +3,12 @@ import { ref } from 'vue'
 
 /** 假的 Hls：只实现被用到的面，能手动 emit 事件来控制时序。 */
 class FakeHls {
-  static Events = { ERROR: 'hlsError', MANIFEST_PARSED: 'hlsManifestParsed' }
+  static Events = {
+    ERROR: 'hlsError',
+    MANIFEST_PARSED: 'hlsManifestParsed',
+    LEVEL_SWITCHED: 'hlsLevelSwitched',
+    FRAG_BUFFERED: 'hlsFragBuffered',
+  }
   static isSupported = () => true
   static instances: FakeHls[] = []
 
@@ -12,6 +17,15 @@ class FakeHls {
   attached: HTMLVideoElement[] = []
   destroyed = false
   currentLevel = -1
+  nextLevel = -1
+  loadLevel = 0
+  bandwidthEstimate = 5_000_000
+  mainForwardBufferInfo: { len: number } | null = { len: 20 }
+  levels = [
+    { bitrate: 800_000 },
+    { bitrate: 1_400_000 },
+    { bitrate: 2_800_000 },
+  ]
 
   constructor(public config: unknown) {
     FakeHls.instances.push(this)
@@ -203,4 +217,106 @@ describe('useEpisodePlayer', () => {
     player.setRate(1.5)
     expect(video.value!.playbackRate).toBe(1.5)
   })
+
+  it('开了 capLevelToPlayerSize，手机小屏不拉超清', async () => {
+    const { player } = setup()
+    const loading = player.load('https://cdn/a.m3u8', 0, ['1080p', '720p'])
+    const instance = await instanceAt(0)
+    instance.emit(FakeHls.Events.MANIFEST_PARSED)
+    await loading
+
+    expect((instance.config as { capLevelToPlayerSize?: boolean }).capLevelToPlayerSize).toBe(true)
+  })
+
+  it('手选 720p 后切集，新实例仍是 720p', async () => {
+    const { player } = setup()
+    const first = player.load('https://cdn/ep1.m3u8', 0, ['1080p', '720p'])
+    const a = await instanceAt(0)
+    a.emit(FakeHls.Events.MANIFEST_PARSED)
+    await first
+
+    player.selectLevel(1)
+    expect(a.currentLevel).toBe(1)
+
+    const second = player.load('https://cdn/ep2.m3u8', 0, ['1080p', '720p'])
+    const b = await instanceAt(1)
+    b.emit(FakeHls.Events.MANIFEST_PARSED)
+    await second
+
+    expect(b.currentLevel).toBe(1)
+    expect(player.currentLevel.value).toBe(1)
+  })
+
+  it('上一集选的是自动，切集后仍交给 hls', async () => {
+    const { player } = setup()
+    const first = player.load('https://cdn/ep1.m3u8', 0, ['1080p', '720p'])
+    const a = await instanceAt(0)
+    a.emit(FakeHls.Events.MANIFEST_PARSED)
+    await first
+
+    player.selectLevel(1)
+    player.selectLevel(-1)
+
+    const second = player.load('https://cdn/ep2.m3u8', 0, ['1080p', '720p'])
+    const b = await instanceAt(1)
+    b.emit(FakeHls.Events.MANIFEST_PARSED)
+    await second
+
+    expect(b.currentLevel).toBe(-1)
+    expect(player.currentLevel.value).toBe(-1)
+  })
+
+  it('自动模式下缓冲见底且带宽跟不上，让一档', async () => {
+    const { player } = setup()
+    const loading = player.load('https://cdn/a.m3u8', 0, ['360p', '540p', '720p'])
+    const instance = await instanceAt(0)
+    instance.emit(FakeHls.Events.MANIFEST_PARSED)
+    await loading
+
+    instance.loadLevel = 2
+    instance.mainForwardBufferInfo = { len: 3 }
+    instance.bandwidthEstimate = 1_000_000 // 低于 2.8Mbps × 0.8
+    instance.emit(FakeHls.Events.FRAG_BUFFERED)
+
+    expect(instance.nextLevel).toBe(1)
+  })
+
+  it('缓冲够或带宽够时不降档；手动锁档时完全不插手', async () => {
+    const { player } = setup()
+    const loading = player.load('https://cdn/a.m3u8', 0, ['360p', '540p', '720p'])
+    const instance = await instanceAt(0)
+    instance.emit(FakeHls.Events.MANIFEST_PARSED)
+    await loading
+
+    instance.loadLevel = 2
+    instance.mainForwardBufferInfo = { len: 12 }
+    instance.bandwidthEstimate = 1_000_000
+    instance.emit(FakeHls.Events.FRAG_BUFFERED)
+    expect(instance.nextLevel).toBe(-1)
+
+    instance.mainForwardBufferInfo = { len: 2 }
+    instance.bandwidthEstimate = 5_000_000
+    instance.emit(FakeHls.Events.FRAG_BUFFERED)
+    expect(instance.nextLevel).toBe(-1)
+
+    instance.bandwidthEstimate = 500_000
+    player.selectLevel(2)
+    instance.emit(FakeHls.Events.FRAG_BUFFERED)
+    expect(instance.nextLevel).toBe(-1)
+  })
+
+  it('LEVEL_SWITCHED 更新实际档位，destroy 归位', async () => {
+    const { player } = setup()
+    const loading = player.load('https://cdn/a.m3u8', 0, ['360p', '540p'])
+    const instance = await instanceAt(0)
+    instance.emit(FakeHls.Events.MANIFEST_PARSED)
+    await loading
+
+    instance.emit(FakeHls.Events.LEVEL_SWITCHED, { level: 1 })
+    expect(player.activeLevel.value).toBe(1)
+
+    player.destroy()
+    expect(player.activeLevel.value).toBe(-1)
+  })
+
 })
