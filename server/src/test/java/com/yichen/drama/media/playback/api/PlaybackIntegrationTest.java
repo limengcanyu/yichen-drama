@@ -161,6 +161,20 @@ class PlaybackIntegrationTest {
     }
 
     @Test
+    @DisplayName("只看了一眼就退的那次不算看过：历史与续播都跳过 position 0")
+    void zeroProgressIsNotWatched() throws Exception {
+        report(1, 0, 120, HttpStatus.OK);
+
+        JsonNode history = get("/api/v1/user/history?page=1&size=20", token, HttpStatus.OK).path("data");
+        assertThat(history.path("total").asLong()).isZero();
+        assertThat(history.path("list")).isEmpty();
+
+        // 详情页的「上次看到第 N 集」同样不该亮一个空进度
+        assertThat(get("/api/v1/user/progress/" + DRAMA_ID, token, HttpStatus.OK).path("data").isMissingNode())
+                .isTrue();
+    }
+
+    @Test
     @DisplayName("按剧取最近一次进度：同剧多集取 updated_at 最新的那条")
     void latestProgressForDrama() throws Exception {
         report(1, 42, 120, HttpStatus.OK);

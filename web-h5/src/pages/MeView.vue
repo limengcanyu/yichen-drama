@@ -236,8 +236,9 @@ onMounted(load)
         <span class="wallet-icon">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7" />
+            <!-- 与钱包页同一枚 ¥：原来是一竖穿两横，小尺寸下读成加号 -->
             <path
-              d="M12 7.4v9.2M8.9 10.2h6.2M8.9 13.6h6.2"
+              d="M8.9 8 12 11.7 15.1 8M12 11.7v4.6M9.4 12.8h5.2M9.4 15h5.2"
               fill="none"
               stroke="currentColor"
               stroke-width="1.4"

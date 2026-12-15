@@ -555,6 +555,9 @@ watch(
   transform: translateX(-50%);
   width: 100%;
   max-width: 480px;
+  /* 猜你喜欢是 position: relative + z-index: 2，不显式抬高层级的话，
+   * 滚到底时这一排卡片会盖住主按钮，只在卡片缝里露出一条玫红。 */
+  z-index: 30;
   padding: 12px 16px calc(14px + var(--safe-bottom));
   background: var(--foot-bg);
 }

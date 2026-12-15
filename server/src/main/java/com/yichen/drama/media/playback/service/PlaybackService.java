@@ -135,9 +135,11 @@ public class PlaybackService {
      * 没有记录返回 empty，控制器给 data:null——不是错误。
      */
     public Optional<DramaProgressResp> latest(long uid, long dramaId) {
+        // position_sec > 0：只看了一眼就退的那次不算「上次看到」，否则选集上会亮一个空进度
         PlayRecordEntity record = recordMapper.selectOne(new LambdaQueryWrapper<PlayRecordEntity>()
                 .eq(PlayRecordEntity::getUid, uid)
                 .eq(PlayRecordEntity::getDramaId, dramaId)
+                .gt(PlayRecordEntity::getPositionSec, 0)
                 .orderByDesc(PlayRecordEntity::getUpdatedAt)
                 .orderByDesc(PlayRecordEntity::getId)
                 .last("limit 1"));
