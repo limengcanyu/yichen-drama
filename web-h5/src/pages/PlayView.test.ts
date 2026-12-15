@@ -35,6 +35,7 @@ vi.mock('../api/favorite', () => ({ toggleFavorite: vi.fn() }))
 const contentApi = await import('../api/content')
 const playApi = await import('../api/play')
 const walletApi = await import('../api/wallet')
+const { ApiError } = await import('../api/http')
 const { useAuthStore } = await import('../stores/auth')
 
 const Blank = { template: '<div />' }
@@ -273,5 +274,51 @@ describe('PlayView 连播付费预告', () => {
     const box = wrapper.find('.next-count')
     expect(box.text()).toContain('即将播放第 2 集')
     expect(box.text()).not.toContain('金币解锁')
+  })
+})
+
+describe('PlayView 播放错误态', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.mocked(contentApi.getDrama).mockResolvedValue(detail)
+    vi.mocked(contentApi.getRelatedDramas).mockResolvedValue([])
+    vi.mocked(walletApi.fetchAccount).mockResolvedValue({ balance: 100, totalEarned: 100, totalSpent: 0 })
+  })
+
+  it('这一集还在转码：说清是第几集，并把进度条收起（拖不动的条别留在屏幕上）', async () => {
+    vi.mocked(playApi.fetchPlayInfo).mockRejectedValue(new ApiError(50001, 200, '这一集还在转码'))
+    const { wrapper } = await mountPlayer('2', true)
+
+    expect(wrapper.find('.glass-title').text()).toBe('这一集暂时播不了')
+    expect(wrapper.find('.glass-detail').text()).toBe('第 2 集还在转码，稍后再来')
+    expect(wrapper.find('.progress').exists()).toBe(false)
+    expect(wrapper.find('.time').exists()).toBe(false)
+  })
+
+  it('这一集暂时播不了时给「看别的集」，点了直接开选集抽屉，不用退回详情页', async () => {
+    vi.mocked(playApi.fetchPlayInfo).mockRejectedValue(new ApiError(50001, 200, '这一集还在转码'))
+    const { wrapper } = await mountPlayer('2', true)
+
+    const other = wrapper.findAll('.glass-actions button').find((b) => b.text() === '看别的集')
+    expect(other).toBeTruthy()
+    await other!.trigger('click')
+
+    expect(wrapper.find('.sheet').exists()).toBe(true)
+  })
+
+  it('只有一集时不出现「看别的集」——没有别的集可看', async () => {
+    vi.mocked(contentApi.getDrama).mockResolvedValue({ ...detail, episodes: [detail.episodes[0]] })
+    vi.mocked(playApi.fetchPlayInfo).mockRejectedValue(new ApiError(50001, 200, '这一集还在转码'))
+    const { wrapper } = await mountPlayer('1', true)
+
+    expect(wrapper.findAll('.glass-actions button').map((b) => b.text())).toEqual(['回详情页'])
+  })
+
+  it('一部剧还没转好码时，底部不写「全 2 集」而是「剪辑中」——别让入口指向空抽屉', async () => {
+    vi.mocked(contentApi.getDrama).mockResolvedValue({ ...detail, totalEpisodes: 2, episodes: [] })
+    vi.mocked(playApi.fetchPlayInfo).mockRejectedValue(new ApiError(50001, 200, '这一集还在转码'))
+    const { wrapper } = await mountPlayer('1', true)
+
+    expect(wrapper.find('.bar-left').text()).toBe('选集 · 剪辑中')
   })
 })

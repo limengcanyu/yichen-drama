@@ -214,6 +214,19 @@ describe('DramaView 续播按钮', () => {
 
     expect(wrapper.find('.start').text()).toContain('立即观看')
   })
+
+  it('一部还没转好码的剧：主按钮禁用写「还在准备中」，不装作能点', async () => {
+    vi.mocked(contentApi.getDrama).mockResolvedValue({ ...detail, episodes: [] })
+    vi.mocked(playbackApi.fetchDramaProgress).mockResolvedValue(null)
+    const { wrapper } = await mountDetail(true)
+
+    const cta = wrapper.find('.start')
+    expect(cta.text()).toContain('还在准备中')
+    expect(cta.attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('还没有可播的集')
+    // 「0 集免费」在没有可播集时是废话
+    expect(wrapper.text()).not.toContain('0 集免费')
+  })
 })
 
 describe('DramaView 猜你喜欢', () => {

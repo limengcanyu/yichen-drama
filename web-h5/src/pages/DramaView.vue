@@ -50,9 +50,13 @@ const resumeTarget = computed(() => {
   return list[i + 1].no
 })
 
-const ctaText = computed(() =>
-  resumeTarget.value ? `继续观看 · 第 ${resumeTarget.value} 集` : '立即观看'
-)
+/** 后端只下发已转码的集，一部还在处理的剧这一屏没有集可选 */
+const playable = computed(() => (drama.value?.episodes.length ?? 0) > 0)
+
+const ctaText = computed(() => {
+  if (!playable.value) return '还在准备中'
+  return resumeTarget.value ? `继续观看 · 第 ${resumeTarget.value} 集` : '立即观看'
+})
 
 const {
   favorited,
@@ -184,7 +188,7 @@ watch(
 
         <div class="chips">
           <span class="pill">全 {{ drama.totalEpisodes }} 集</span>
-          <span class="pill">{{ freeCount }} 集免费</span>
+          <span v-if="drama.episodes.length" class="pill">{{ freeCount }} 集免费</span>
           <span class="pill hot"><HeatTag :value="drama.heat" size="md" /></span>
         </div>
 
@@ -265,7 +269,7 @@ watch(
             </svg>
             {{ favorited ? '已追剧' : '追剧' }}
           </button>
-          <button class="btn btn-primary start" @click="startWatching">
+          <button class="btn btn-primary start" :disabled="!playable" @click="startWatching">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
             {{ ctaText }}
           </button>
@@ -554,6 +558,12 @@ watch(
   max-width: 480px;
   padding: 12px 16px calc(14px + var(--safe-bottom));
   background: var(--foot-bg);
+}
+
+.btn.start:disabled {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.5);
 }
 
 .cta-hint {

@@ -76,4 +76,16 @@ describe('选集抽屉', () => {
     expect(sheet).toMatch(/\.chips button\s*\{[^}]*var\(--radius-pill\)/)
     expect(sheet).not.toContain('999px')
   })
+
+  it('选集抽屉没有集时给一句空态，不留空网格', () => {
+    expect(sheet).toContain('class="sheet-empty"')
+    expect(sheet).toContain("'还在剪辑中'")
+    expect(sheet).toMatch(/v-if="episodes\.length" class="grid"/)
+  })
+
+  it('错误卡的说明文字按正文排：12px 常规字体，不再用 10px 等宽灰字', () => {
+    expect(play).toMatch(/\.glass-detail\s*\{[^}]*font-size:\s*12px/)
+    expect(play).toMatch(/\.glass-detail\s*\{[^}]*rgba\(255, 255, 255, 0\.62\)/)
+    expect(play).not.toMatch(/\.glass-detail\s*\{[^}]*font-family:\s*ui-monospace/)
+  })
 })

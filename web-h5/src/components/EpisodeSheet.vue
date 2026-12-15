@@ -40,10 +40,10 @@ function pickSpeed(value: number) {
 
       <header class="head">
         <p class="title">选集</p>
-        <p class="sub">共 {{ episodes.length }} 集</p>
+        <p class="sub">{{ episodes.length ? `共 ${episodes.length} 集` : '还在剪辑中' }}</p>
       </header>
 
-      <div class="grid">
+      <div v-if="episodes.length" class="grid">
         <button
           v-for="e in episodes"
           :key="e.no"
@@ -62,7 +62,9 @@ function pickSpeed(value: number) {
         </button>
       </div>
 
-      <div class="rows">
+      <p v-else class="sheet-empty">这一部还没转好码，选集稍后就有</p>
+
+      <div v-if="episodes.length" class="rows">
         <div class="row">
           <span class="label">自动连播</span>
           <button class="switch" :class="{ on: autoplay }" @click="toggleAutoplay">
@@ -149,6 +151,17 @@ function pickSpeed(value: number) {
 .sub {
   font-size: 11px;
   color: var(--muted);
+}
+
+.sheet-empty {
+  margin: 18px 0 10px;
+  padding: 18px 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.5);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-m);
 }
 
 .grid {

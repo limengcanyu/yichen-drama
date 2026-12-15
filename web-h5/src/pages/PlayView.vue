@@ -217,12 +217,12 @@ function mapError(e: unknown) {
     }
     if (e.code === 50001) {
       state.value = 'error'
-      message.value = '这一集还在转码，稍后再来'
+      message.value = `第 ${currentNo.value} 集还在转码，稍后再来`
       return
     }
     if (e.code === 30003 || e.code === 30004) {
       state.value = 'error'
-      message.value = '这一集不可观看'
+      message.value = `第 ${currentNo.value} 集暂不可观看`
       return
     }
     state.value = 'error'
@@ -706,7 +706,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-else-if="state === 'error'" class="glass">
+      <div v-else-if="state === 'error'" class="glass error">
         <div class="glass-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
             <path d="M12 3.6 21 19.5H3z" />
@@ -715,7 +715,10 @@ onBeforeUnmount(() => {
         </div>
         <p class="glass-title">这一集暂时播不了</p>
         <p v-if="errorDetail" class="glass-detail">{{ errorDetail }}</p>
-        <button class="btn btn-ghost" @click="goDetail">回详情页</button>
+        <div class="glass-actions">
+          <button v-if="episodes.length > 1" class="btn btn-ghost" @click="sheetOpen = true">看别的集</button>
+          <button class="btn btn-ghost" @click="goDetail">回详情页</button>
+        </div>
       </div>
 
       <div v-else-if="state === 'finished'" class="glass fin">
@@ -819,8 +822,9 @@ onBeforeUnmount(() => {
       </div>
 
       <footer class="bottom">
-        <p class="time">{{ timeText }}</p>
+        <p v-if="state !== 'error'" class="time">{{ timeText }}</p>
         <div
+          v-if="state !== 'error'"
           class="progress"
           :class="{ dragging }"
           @pointerdown="onBarDown"
@@ -839,7 +843,7 @@ onBeforeUnmount(() => {
         </div>
         <button class="sheet-bar" @click="sheetOpen = true">
           <span class="bar-left">
-            选集 · {{ isComplete ? '已完结' : '更新中' }} · 全 {{ totalEpisodes }} 集
+            {{ episodes.length ? `选集 · ${isComplete ? '已完结' : '更新中'} · 全 ${totalEpisodes} 集` : '选集 · 剪辑中' }}
           </span>
           <span class="bar-right">展开 ⌃</span>
         </button>
@@ -1112,12 +1116,17 @@ onBeforeUnmount(() => {
 }
 
 /* 技术原因：仍给排查看，但降级成小字 */
+.glass.error {
+  width: min(76%, 300px);
+}
+
 .glass-detail {
   margin-top: 2px;
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.34);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  word-break: break-all;
+  max-width: 240px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.62);
+  word-break: break-word;
 }
 
 /* 锁集卡片顶部那行「剧名 · 第 N 集 / 共 M 集」 */
