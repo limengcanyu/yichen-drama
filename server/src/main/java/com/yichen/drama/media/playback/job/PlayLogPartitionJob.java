@@ -1,5 +1,6 @@
 package com.yichen.drama.media.playback.job;
 
+import com.yichen.drama.common.schedule.SchedulerLock;
 import com.yichen.drama.media.playback.config.PlayLogProperties;
 import com.yichen.drama.media.playback.service.PlayLogPartitionService;
 import org.slf4j.Logger;
@@ -8,6 +9,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
+
 /**
  * 播放明细分区的每日维护（P6-06 从「每月 1 日」改成「每天」）。
  *
@@ -15,7 +18,8 @@ import org.springframework.stereotype.Component;
  * 维护逻辑本身幂等，跑一次的成本只是一条 information_schema 查询加一次存在性探活，
  * 把失败窗口压到一天很划算。
  *
- * <p>DDL 会隐式提交，不能包事务；单机跑，多实例要先加分布式锁。
+ * <p>DDL 会隐式提交，不能包事务；多实例下靠 {@link SchedulerLock} 收敛——
+ * 两边同时 {@code ADD PARTITION}，一方必然吃 DDL 冲突。
  */
 @Component
 @ConditionalOnProperty(name = "yichen.drama.play-log.partition-job-enabled",
@@ -24,12 +28,17 @@ public class PlayLogPartitionJob {
 
     private static final Logger log = LoggerFactory.getLogger(PlayLogPartitionJob.class);
 
+    private static final Duration LOCK_TTL = Duration.ofMinutes(30);
+
     private final PlayLogPartitionService partitionService;
     private final PlayLogProperties props;
+    private final SchedulerLock lock;
 
-    public PlayLogPartitionJob(PlayLogPartitionService partitionService, PlayLogProperties props) {
+    public PlayLogPartitionJob(PlayLogPartitionService partitionService, PlayLogProperties props,
+                               SchedulerLock lock) {
         this.partitionService = partitionService;
         this.props = props;
+        this.lock = lock;
     }
 
     @Scheduled(cron = "0 20 4 * * *", zone = "Asia/Shanghai")
@@ -37,7 +46,7 @@ public class PlayLogPartitionJob {
         if (!props.isPartitionJobEnabled()) {
             return;
         }
-        maintain();
+        lock.tryRun("partition.daily", LOCK_TTL, this::maintain);
     }
 
     public void maintain() {

@@ -18,7 +18,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * 轮询式 Worker。首版单机单实例，靠 SKIP LOCKED 保证多实例也不会重复处理。
+ * 轮询式 Worker。靠 SKIP LOCKED 保证多实例也不会重复处理，多实例并行是期望行为
+ * （两台机器一起转码更快）——<b>不要</b>给它加 {@code SchedulerLock}，那会把并发压成 1。
  * 转码在事务外执行：抢占提交后立刻释放行锁，不让长任务把事务拖住。
  */
 @Component
