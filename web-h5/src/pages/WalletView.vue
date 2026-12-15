@@ -154,7 +154,7 @@ onMounted(load)
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7" />
           <path
-            d="M12 7.4v9.2M8.9 10.2h6.2M8.9 13.6h6.2"
+            d="M8.9 8 12 11.7 15.1 8M12 11.7v4.6M9.4 12.8h5.2M9.4 15h5.2"
             fill="none"
             stroke="currentColor"
             stroke-width="1.4"
@@ -166,6 +166,31 @@ onMounted(load)
       <p class="guest-sub">新人登录即送 60 金币，够解锁两集</p>
       <button class="btn btn-primary" @click="goLogin">手机号登录</button>
     </section>
+
+    <!-- 未登录时下面是一整屏黑，用三行把金币的规则讲清楚 -->
+    <ul v-if="!auth.loggedIn" class="perks">
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 4.6l7 3.2v4.4c0 4-3 6.6-7 7.8-4-1.2-7-3.8-7-7.8V7.8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+          <path d="M9.2 12.4l2 2 3.6-3.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span><b>解锁付费集</b>免费集直接看，付费集一次解锁永久可看</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M12 7.8v8.4M9.7 10.3h3.6a1.4 1.4 0 0 1 0 2.8h-2.6a1.4 1.4 0 0 0 0 2.8h3.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <span><b>新人 60 金币</b>登录即到账，够解锁两集</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 19V6.4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          <path d="M8.6 15.2l3.2-3.6 2.6 2 3-3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span><b>每笔都记得</b>解锁了哪一集、花了多少，明细里都能查</span>
+      </li>
+    </ul>
 
     <template v-if="auth.loggedIn">
       <div class="section-head">
@@ -605,6 +630,42 @@ onMounted(load)
   background: var(--surface);
   border: 1px solid var(--line);
   text-align: center;
+}
+
+.perks {
+  margin-top: 14px;
+  padding: 4px 2px;
+  list-style: none;
+  border-radius: var(--radius-l);
+  background: var(--surface-glass);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.perks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.perks li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.perks svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.perks b {
+  margin-right: 6px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 .guest-icon {
