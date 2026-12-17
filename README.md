@@ -153,12 +153,13 @@ flowchart LR
 | 后端测试 | 489 条：集成测试按 `-Dyc.it.*` 门控，`check.sh --full` 与 CI 全跑、0 失败 |
 | 前端测试 | H5 300 条（37 文件）、后台 220 条（31 文件），组件按「设计 → 开发 → 测试 → 验收」推进 |
 | 接口冒烟 | `scripts/smoke.sh` 34 项，覆盖登录、播放鉴权、令牌隔离、对账鉴权 |
+| 端到端 | `scripts/e2e.sh` 三条跨端链路（观众解锁 / 后台建内容到观众端 / 能力位差异），Playwright 1.66，整套约 30 秒 |
 | 静态检查 | ESLint + `vue-tsc` 零错误，两前端构建通过 |
 | 接口文档 | OpenAPI 3.1 自动导出到 [docs/openapi.json](docs/openapi.json)（65 条路径 / 71 个操作），[文档站可直接浏览](https://limengcanyu.github.io/yichen-drama/api.html)，本地开 Swagger UI 可试调用 |
 | 文档 | 15 份编号文档 + 每个组件一份设计稿，索引与内链由 `scripts/check_docs.py` 校验（CI 里跑） |
 | 代码复查 | 上线前两轮复查共修 14 项，逐条记录在 [docs/audit/](docs/audit/) |
 
-CI 四个 job：文档索引校验、后端全量测试（489 条，含跑真库/真 Redis/真对象存储的集成测试）、观众端与后台各自的 lint + 单测 + 构建。CI 绿就是真实链路可用，不只是单测过。
+CI 五个 job：文档索引校验、后端全量测试（489 条，含跑真库/真 Redis/真对象存储的集成测试）、观众端与后台各自的 lint + 单测 + 构建、以及跑真浏览器过三条跨端链路的 E2E。CI 绿就是真实链路可用，不只是单测过。
 
 ## 仓库结构
 
@@ -168,6 +169,7 @@ yichen-drama/
 ├── web-h5/          观众端 H5
 ├── web-admin/       运营后台
 ├── deploy/          docker-compose、Dockerfile、环境变量样例
+├── e2e/             Playwright 跨端链路测试（独立工程，不进前端构建）
 ├── scripts/         dev.sh 一键启动、演示数据与封面、检查脚本
 ├── docs/            编号文档、组件设计稿、ADR、审核报告、截图；openapi.json 是接口全貌；index.html 是文档站入口
 └── TESTING.md       测试范式与用例清单

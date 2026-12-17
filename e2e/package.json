@@ -1,0 +1,16 @@
+{
+  "name": "yichen-drama-e2e",
+  "version": "1.7.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:viewer": "playwright test tests/viewer.spec.ts",
+    "test:admin": "playwright test tests/admin-to-h5.spec.ts",
+    "test:capability": "playwright test tests/capability.spec.ts",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}
