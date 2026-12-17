@@ -219,18 +219,26 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
+      # 输出同时落文件：E2E 有可能在「用例还没开始」就失败（等转码超时、容器没起来），
+      # 那时没有 error-context.md 可贴，只能靠这份日志。
       - name: 跑三条跨端链路
-        run: ./scripts/e2e.sh
+        run: |
+          set -o pipefail
+          ./scripts/e2e.sh 2>&1 | tee e2e-run.log
 
       - name: 失败时贴出失败用例
         if: failure()
         run: |
-          for f in e2e/test-results/*/error-context.md; do
-            [ -f "$f" ] || continue
-            title="$(basename "$(dirname "$f")")"
-            body="$(sed -n '/# Error details/,/# Page snapshot/p' "$f" | head -12 | tr '\n' ' ' | cut -c1-3000)"
-            echo "::error title=${title}::${body}"
-          done
+          if ls e2e/test-results/*/error-context.md >/dev/null 2>&1; then
+            for f in e2e/test-results/*/error-context.md; do
+              title="$(basename "$(dirname "$f")")"
+              body="$(sed -n '/# Error details/,/# Page snapshot/p' "$f" | head -12 | tr '\n' ' ' | cut -c1-3000)"
+              echo "::error title=${title}::${body}"
+            done
+          else
+            echo "::error title=E2E 在用例开始前就失败::$(tail -20 e2e-run.log | tr '\n' ' ' | cut -c1-3000)"
+            echo "::error title=后端日志尾::$(tail -15 .logs/server.log 2>/dev/null | tr '\n' ' ' | cut -c1-2000)"
+          fi
 
       - name: 上传失败现场
         if: failure()
@@ -240,6 +248,8 @@ jobs:
           path: |
             e2e/playwright-report
             e2e/test-results
+            e2e-run.log
+          if-no-files-found: ignore
           retention-days: 7
 
       - name: 收尾停容器
