@@ -1,0 +1,12 @@
+# 回源公共头：X-Yc-Origin 是源站唯一认的凭证，缺了就是 403。
+proxy_http_version 1.1;
+proxy_set_header Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Yc-Origin "${YC_CDN_ORIGIN_SECRET}";
+proxy_set_header Range $http_range;
+proxy_set_header If-Range $http_if_range;
+
+proxy_connect_timeout 5s;
+proxy_read_timeout 60s;
+proxy_buffering on;

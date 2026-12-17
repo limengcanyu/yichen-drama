@@ -1,0 +1,69 @@
+# 本地模拟 CDN：secure_link 防盗链 + 回源鉴权 + ts 长缓存（P19-04）。
+# 由 docker-compose.cdn.yml 用 envsubst 渲染四个变量：
+#   YC_CDN_SECRET / YC_CDN_ORIGIN_SECRET / YC_APP_UPSTREAM / YC_CDN_CACHE_SIZE
+# 上云时把这套规则翻译成云 CDN 的「URL 鉴权 + 回源鉴权头」，算法不变。
+# 注意：正则里的 {3} 这类量词在内层加引号会被当块起始，整个 location 正则必须用双引号包住。
+
+proxy_cache_path /var/cache/nginx/hls levels=1:2 keys_zone=hls:32m
+                 max_size=${YC_CDN_CACHE_SIZE} inactive=7d use_temp_path=off;
+
+upstream yc_app {
+    server ${YC_APP_UPSTREAM};
+}
+
+server {
+    listen 80;
+    server_name _;
+
+    # 清单：不缓存。里面嵌了逐段签名，缓存一次就发给所有人生效。
+    location ~ "^/hls/([0-9]+)/([0-9]+)/([a-z0-9]+)/index\.m3u8$" {
+        secure_link $arg_sig,$arg_exp;
+        # 与 CdnUrlSigner 同式：base64url(MD5(secret + uri + exp))
+        secure_link_md5 "${YC_CDN_SECRET}$uri$secure_link_expires";
+
+        if ($secure_link = "") { return 403; }
+        if ($secure_link = "0") { return 410; }
+
+        proxy_pass http://yc_app/api/v1/play/hls/$1/$2/$3/index.m3u8;
+        include /etc/nginx/cdn-rendered/proxy.conf;
+        proxy_cache off;
+    }
+
+    location ~ "^/hls/([0-9]+)/([0-9]+)/master\.m3u8$" {
+        secure_link $arg_sig,$arg_exp;
+        secure_link_md5 "${YC_CDN_SECRET}$uri$secure_link_expires";
+
+        if ($secure_link = "") { return 403; }
+        if ($secure_link = "0") { return 410; }
+
+        proxy_pass http://yc_app/api/v1/play/hls/$1/$2/master.m3u8;
+        include /etc/nginx/cdn-rendered/proxy.conf;
+        proxy_cache off;
+    }
+
+    # 切片：内容由地址唯一决定，可长缓存。命中直接回，miss 才回源。
+    location ~ "^/hls/([0-9]+)/([0-9]+)/([a-z0-9]+)/(seg_[0-9]{3}\.ts)$" {
+        secure_link $arg_sig,$arg_exp;
+        secure_link_md5 "${YC_CDN_SECRET}$uri$secure_link_expires";
+
+        if ($secure_link = "") { return 403; }
+        if ($secure_link = "0") { return 410; }
+
+        proxy_pass http://yc_app/api/v1/play/hls/$1/$2/$3/$4;
+        include /etc/nginx/cdn-rendered/proxy.conf;
+
+        proxy_cache hls;
+        proxy_cache_key "$uri";
+        # 只缓存整段 200；206 是区间响应，缓存它等于把半截对象当完整内容发出去
+        proxy_cache_valid 200 7d;
+        proxy_cache_lock on;
+        # 源站发的 immutable 是给浏览器的，这里要让 CDN 自己决定缓存时长
+        proxy_ignore_headers Cache-Control Expires Set-Cookie;
+        add_header X-Cache-Status $upstream_cache_status always;
+    }
+
+    location = /cdn-health {
+        access_log off;
+        return 200 "ok\n";
+    }
+}

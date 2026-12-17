@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 @Configuration
-@EnableConfigurationProperties(PlayProperties.class)
+@EnableConfigurationProperties({PlayProperties.class, PlayCdnProperties.class})
 public class PlayConfig {
 
     /** HMAC-SHA256 的密钥长度：低于 32 字节在非 local 环境直接拒绝。 */

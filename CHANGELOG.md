@@ -167,6 +167,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 - P19-01 跨端链路 E2E：三条链路用真浏览器跑，红过的用例才算数
 - P19-02 过期分区归档：删分区前先压成 NDJSON.gz 进对象存储，行数与校验和落台账
 - P19-03 支付渠道适配层：PayChannel 抽象 + 支付宝 RSA2 骨架，通知留痕落 `recharge_notify`
+- P19-04 CDN 私有回源：切片交给 CDN 边缘缓存，`secure_link` 签名 + 回源鉴权头 + 切片 Range
 
 **体检补记**
 
@@ -2063,6 +2064,44 @@ v1.7.0 发版验收被一次环境问题堵住：宿主 Docker 虚拟磁盘写�
 改完重建 `yc-redis` 容器，`CONFIG GET appendonly` 读到 `no`、写读正常，`sms-code` 回到 200，`./scripts/smoke.sh` 34 项全通过。
 
 ---
+
+### P19-04 CDN 私有回源：让切片离开应用进程
+
+原来每个 ts 都从 `ObjectStorage` 读出、经 Spring 转发：一集 2 分钟、6 秒一片、三档清晰度就是 20 段切片加 4 个清单全打到 8080。用户量一上来，Tomcat 线程池先被视频占满，业务接口一起变慢——视频流量掐死 API，是最常见的线上死法。
+
+三个具体缺口：没有边缘缓存（同一片第 1000 个用户还在回源）；token 是自定义 HMAC，CDN 不认识、无法校验；`Accept-Ranges: none`，拖进度条等于重下一片。
+
+**桶不能露，所以回源到应用**
+
+私有桶是 ADR-0002 的底线，不能为了接 CDN 把桶开成公共读。做法是「CDN 回源到我们自己的 `/api/v1/play/hls/**`」：应用再去桶里取。真上云时把它换成「私有桶 + 回源鉴权」也只改基础设施层，业务代码不动。
+
+**签名选 secure_link 而不是自己发明**
+
+`sig = base64url(MD5(secret + uri + exp))`，Nginx 的 `secure_link_md5` 原生支持，阿里云 CDN 鉴权 A 型、腾讯云 TypeA 都是同一个式子。签的是**完整 URI**，每段切片单独签——只签前缀的话，任何一段都能被换成别的集的路径，等于给了一把万能钥匙。
+
+**回源鉴权头是必须的**
+
+CDN 回源时带 `X-Yc-Origin: <shared secret>`，CDN 模式下应用**只认这个头**。否则攻击者绕过 CDN 直连 8080，签名形同虚设。这条测试里专门验过：不带 403、带错 403、带对 200。
+
+**Range 必须做**
+
+播放器 seek 与 iOS 原生播放器都会发 `Range: bytes=...`。源站解析后从对象存储按区间读（`GetObjectRequest.range`），回 206 + `Content-Range`；起点越界回 416；语法不认识就当没带（比 400 宽容）。`ByteRange` 单独成类，是为了越界、后缀区间、多区间这些边界能被单测逐一钉住。
+
+**缓存策略分两种**
+
+`*.ts` 内容由地址唯一决定、永不变：CDN 模式发 `public, max-age=31536000, immutable`，直出模式只能 `private, no-cache`（URL 里带 token，公有缓存会串账号）。`*.m3u8` 一律 `no-store`——清单里嵌了签名，缓存一次就发给所有人。
+
+**默认关闭**
+
+`YC_PLAY_CDN_ENABLED` 默认 false，本地开发、E2E、单测全走原来的直出链路，行为零变化。打开但四项配置缺一，`PlayCdnGuard` 在启动时直接抛错——宁可起不来，也不要白天播到一半才发现 403。
+
+**测试怎么证明它真管用**
+
+`PlayCdnIntegrationTest` 用 Testcontainers 真起一个 `nginx:alpine` 当 CDN，配置从 `deploy/cdn/*.template` 渲染而来，回源到测试进程。所以验的不是「Java 自己算的签名自己认」，而是 **nginx 的 secure_link 认不认我们的签名**。签名式用独立 MD5 反算对齐，避免自证。
+
+回放验证：把签名串顺序改成 `secret+exp+path`（nginx 的表达式是 `secret+uri+exp`）→ 全链路用例立刻红在「expected 200 OK」；恢复后重新全绿。
+
+**结果**：单测 15 条（签名 5、Range 6、清单重写 4）、IT 4 条（缓存 MISS/HIT、篡改与过期、回源鉴权、Range 与 416）、直出链路 6 条不回归；新增 `org.testcontainers:testcontainers`（test scope），只被 `-Dyc.it.cdn=true` 的用例使用。本地演练用 `deploy/docker-compose.cdn.yml` 起 `yc-cdn`，命令与排查顺序写在 `docs/09`。
 
 ### P19-03 支付渠道适配层：把「渠道」从字符串变成组件
 

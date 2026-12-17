@@ -114,6 +114,13 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- CDN 私有回源 IT 用：把 nginx 当成「CDN」起在测试里，验证 secure_link 与回源鉴权（P19-04）。
+             只有带 -Dyc.it.cdn=true 的测试会用到，常规单测不拉容器。 -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

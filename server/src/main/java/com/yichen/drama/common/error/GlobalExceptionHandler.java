@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -35,6 +36,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ErrorCode.PARAM_INVALID.httpStatus())
                 .body(Result.fail(ErrorCode.PARAM_INVALID.code(),
                         ErrorCode.PARAM_INVALID.message() + "：" + detail));
+    }
+
+    /**
+     * 协议层的拒绝（如 CDN 回源头不对）必须原样回 HTTP 状态：
+     * 播放器与 CDN 只认 403，把它们变成 500 会让调用方一直重试。
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Result<Void>> handleStatus(ResponseStatusException e, HttpServletRequest request) {
+        log.warn("rejected uri={} status={} reason={}", request.getRequestURI(),
+                e.getStatusCode(), e.getReason());
+        return ResponseEntity.status(e.getStatusCode())
+                .body(Result.fail(e.getStatusCode().value(),
+                        e.getReason() == null ? "rejected" : e.getReason()));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

@@ -94,6 +94,14 @@ yichen:
       # 生产必须注入 YC_PLAY_SECRET，且不得与其它系统复用
       secret: ${YC_PLAY_SECRET:dev-only-change-me}
       token-ttl: 10m
+      # CDN 私有回源（P19-04）。默认关闭，关着时切片由本服务直出，行为与以前一致。
+      # 打开必须四项配齐，否则启动即失败：宁可起不来，也不要播到一半才 403。
+      cdn:
+        enabled: ${YC_PLAY_CDN_ENABLED:false}
+        base-url: ${YC_PLAY_CDN_BASE_URL:}
+        sign-secret: ${YC_PLAY_CDN_SIGN_SECRET:}
+        origin-secret: ${YC_PLAY_CDN_ORIGIN_SECRET:}
+        sign-ttl: ${YC_PLAY_CDN_SIGN_TTL:2h}
     wallet:
       # 新注册赠币数；改成 0 即关闭。靠 coin_flow 唯一键保证每人只发一次
       register-gift-coins: ${YC_WALLET_REGISTER_GIFT:60}

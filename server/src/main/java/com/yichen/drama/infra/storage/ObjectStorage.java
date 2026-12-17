@@ -36,4 +36,10 @@ public interface ObjectStorage {
 
     /** 以流方式读取对象，播放网关转发切片用；调用方负责关闭。 */
     java.io.InputStream getStream(String key);
+
+    /**
+     * 区间读：从 offset 起取 length 字节，用于播放器的 Range 请求（拖动进度条）。
+     * 走对象存储的原生 range，不把整个对象拉到应用再截断。
+     */
+    java.io.InputStream getStream(String key, long offset, long length);
 }

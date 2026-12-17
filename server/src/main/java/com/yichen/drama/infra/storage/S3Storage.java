@@ -167,6 +167,22 @@ public class S3Storage implements ObjectStorage {
     }
 
     @Override
+    public InputStream getStream(String key, long offset, long length) {
+        if (offset < 0 || length <= 0) {
+            throw new StorageException("invalid range, key=" + key + ", offset=" + offset + ", length=" + length);
+        }
+        try {
+            return s3Client.getObject(GetObjectRequest.builder()
+                    .bucket(props.getBucket())
+                    .key(key)
+                    .range("bytes=" + offset + "-" + (offset + length - 1))
+                    .build());
+        } catch (RuntimeException e) {
+            throw new StorageException("open range stream failed, key=" + key, e);
+        }
+    }
+
+    @Override
     public void download(String key, Path target) {
         try {
             Files.createDirectories(target.getParent());
