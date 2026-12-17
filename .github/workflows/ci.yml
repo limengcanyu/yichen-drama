@@ -46,8 +46,24 @@ jobs:
           key: maven-wrapper-${{ runner.os }}-${{ hashFiles('server/.mvn/wrapper/maven-wrapper.properties') }}
 
       # 集成测试里转码用例要真调 ffmpeg；runner 镜像一般自带，缺了才装。
+      # apt 会偶发 5xx / 镜像源同步失败，一次抖动判死整条流水线不值得（P19-01 收尾就撞上了），
+      # 所以重试三次并把每次的失败原因打出来，真装不上才红。
       - name: 确保 ffmpeg 可用
-        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+        run: |
+          if ffmpeg -version >/dev/null 2>&1; then
+            echo "runner 自带 ffmpeg：$(ffmpeg -version | head -1)"
+            exit 0
+          fi
+          for i in 1 2 3; do
+            if sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && ffmpeg -version >/dev/null 2>&1; then
+              echo "第 $i 次装上 ffmpeg：$(ffmpeg -version | head -1)"
+              exit 0
+            fi
+            echo "第 $i 次安装 ffmpeg 失败，等 15 秒重试"
+            sleep 15
+          done
+          echo "::error title=ffmpeg 装不上::apt 三次都失败，转码相关的集成测试无法运行"
+          exit 1
 
       # 集成测试跑真库真 Redis 真对象存储，不 mock：
       # 直接用仓库里的 compose，和本地完全同一套配置，避免 CI 与本地两套环境各修一遍。
