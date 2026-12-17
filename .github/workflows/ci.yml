@@ -208,6 +208,25 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-1.66.0
 
+      # 起全栈之前必须有 ffmpeg：dev.sh 灌演示数据时会投转码任务，缺 ffmpeg 时只 warn，
+      # 结果是 13 集全部停在「待转码」，链路 A 等到 5 分钟超时——CI 上一轮就是这么红的。
+      - name: 确保 ffmpeg 可用
+        run: |
+          if ffmpeg -version >/dev/null 2>&1; then
+            echo "runner 自带 ffmpeg：$(ffmpeg -version | head -1)"
+            exit 0
+          fi
+          for i in 1 2 3; do
+            if sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && ffmpeg -version >/dev/null 2>&1; then
+              echo "第 $i 次装上 ffmpeg：$(ffmpeg -version | head -1)"
+              exit 0
+            fi
+            echo "第 $i 次安装 ffmpeg 失败，等 15 秒重试"
+            sleep 15
+          done
+          echo "::error title=ffmpeg 装不上::apt 三次都失败，E2E 的演示片源无法转码"
+          exit 1
+
       # 必须真转码。链路 A 要走到「锁定卡片上写着本集需 30 金币」，而播放接口对未转码的集
       # 直接回 409「视频处理中」——`--meta-only` 省下的两分钟，换来的是这条链路根本跑不起来。
       - name: 起全栈（容器 + 后端 + 两个前端 + 转码演示片源）
