@@ -13,7 +13,9 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // 不重试。一是重试必然撞短信 60 秒频控（第二次发码直接被拒，报出来的错跟真实原因无关）；
+  // 二是这三条链路本身不抖，真红了要看 trace 而不是靠重跑蒙过去。
+  retries: 0,
   timeout: 30_000,
   expect: { timeout: 7_000 },
   reporter: process.env.CI

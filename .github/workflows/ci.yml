@@ -208,10 +208,10 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-1.66.0
 
-      # 只灌元数据不转码：E2E 不解码画面，只验「锁定态 → 解锁 → 余额扣减」，
-      # 转码会让起环境多花 1-2 分钟而测不到新东西。
-      - name: 起全栈（容器 + 后端 + 两个前端）
-        run: ./scripts/dev.sh --meta-only
+      # 必须真转码。链路 A 要走到「锁定卡片上写着本集需 30 金币」，而播放接口对未转码的集
+      # 直接回 409「视频处理中」——`--meta-only` 省下的两分钟，换来的是这条链路根本跑不起来。
+      - name: 起全栈（容器 + 后端 + 两个前端 + 转码演示片源）
+        run: ./scripts/dev.sh
 
       - name: 安装 E2E 依赖与 Chromium
         working-directory: e2e
