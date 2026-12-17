@@ -166,6 +166,7 @@ README 只留进度概览与文档索引，细节都在这里，按完成顺序�
 
 - P19-01 跨端链路 E2E：三条链路用真浏览器跑，红过的用例才算数
 - P19-02 过期分区归档：删分区前先压成 NDJSON.gz 进对象存储，行数与校验和落台账
+- P19-03 支付渠道适配层：PayChannel 抽象 + 支付宝 RSA2 骨架，通知留痕落 `recharge_notify`
 
 **体检补记**
 
@@ -2062,6 +2063,31 @@ v1.7.0 发版验收被一次环境问题堵住：宿主 Docker 虚拟磁盘写�
 改完重建 `yc-redis` 容器，`CONFIG GET appendonly` 读到 `no`、写读正常，`sms-code` 回到 200，`./scripts/smoke.sh` 34 项全通过。
 
 ---
+
+### P19-03 支付渠道适配层：把「渠道」从字符串变成组件
+
+P4-02 的支付只有 Mock 一个渠道，代码里渠道是 `props.getChannel().equalsIgnoreCase(channel)` 这么一个字符串比较，验签是自造的 `orderNo|channelNo|amountCents` HMAC。真接支付宝时，这套东西一行都用不上：验签规则（参数排序、排除 `sign`/`sign_type`、RSA2）、金额单位（元 vs 分）、回调协议（form 表单 vs JSON + 自定义头）、响应格式（纯文本 `success`）全都不同。
+
+没有商户号也能把**协议层**做实——签名生成、验签、金额换算、幂等衔接，都能用本地密钥对完整验证；拿到 appId 只换配置。
+
+**渠道抽象**
+
+`PayChannel` 只抽两件事：`createPayParams(order)`（下单要给客户端什么）和 `parseNotify(params)`（渠道通知怎么解读）。退款、查单这些等真实联调再加，现在塞进去只会长满空实现。`MockPayChannel` 把旧的 HMAC 逻辑原样搬进来，行为不变——E2E 和前端「模拟支付」按钮都靠它，不能借抽象顺手改协议。
+
+**支付宝适配器（离线可验）**
+
+- **不引官方 SDK**：只用 `java.security.Signature` 做 `SHA256withRSA`。官方 SDK 会把整个 alipay-sdk 拉进来，而我们只用签名与验签两个函数；参数排序规则写成 `AlipaySignature.content()`，十几行、可单测，比藏进依赖里更好审。
+- **金额不用 double**：`total_amount` 是元、两位小数字符串，`movePointRight(2)` 后必须整分，`6.001` 直接拒绝。`Double.parseDouble` 会让 0.1 变成 0.099999，差一分就够出事故。
+- **只认两种状态**：`TRADE_SUCCESS` / `TRADE_FINISHED` 发币；`WAIT_BUYER_PAY` 这类中间态记 `IGNORED` 但要 ack，否则渠道会一直重试。
+- **app_id 比对**：验签只证明「是支付宝发的」，还要确认发给我们这个应用，否则别人拿另一个应用的合法通知就能撞我们的单号。
+- **响应必须是纯文本**：`POST /api/v1/orders/notify/alipay` 返回 `success`/`failure`，回 JSON 会被支付宝当成失败重试 8 次。所以它和 Mock 的 `/callback/{channel}` 分开写，两种协议不塞一个方法。
+- **通知留痕**：新表 `recharge_notify` 记渠道、单号、金额、`sign_result`、`process_result` 与原始参数（截断 4KB）。验签失败也存——那正是要查的东西。
+
+**渠道可配**：`yichen.drama.pay.channel` 改成 `YC_PAY_CHANNEL`，默认 `MOCK`；切 `ALIPAY` 时 appId、私钥、公钥、notifyUrl 缺一个就 `40006`，不让人以为能付。
+
+**回放验证**：把 `parseNotify` 里的验签条件临时短路成 `false &&`，`AlipayNotifyIntegrationTest` 的「签名错误 → failure」立刻红；恢复后重新全绿。
+
+**结果**：单测 12 条（签名规则与金额换算 9 条、渠道注册表 3 条），集成测试 7 条打真库（合法通知发币、重复通知幂等、金额被改、签名错误、app_id 不符、中间态忽略、下单 payParams 可验签）；`OrderIntegrationTest`/`OrderExpireIntegrationTest`/`WalletIntegrationTest`/`PaySignatureTest` 共 29 条旧链路全部不回归。
 
 ### P19-02 过期分区归档：删之前先把历史捞出来
 

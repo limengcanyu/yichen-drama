@@ -101,10 +101,18 @@ yichen:
       # 内测只开 Mock 渠道；生产必须注入 YC_PAY_CALLBACK_SECRET 并关掉 mock
       mock-enabled: ${YC_PAY_MOCK:true}
       callback-secret: ${YC_PAY_CALLBACK_SECRET:dev-only-pay-callback-secret}
-      channel: MOCK
+      channel: ${YC_PAY_CHANNEL:MOCK}
       # 待支付订单有效期与关单任务；单机跑，多实例需换分布式锁
       order-ttl-minutes: ${YC_PAY_ORDER_TTL_MINUTES:15}
       expire-job-enabled: ${YC_PAY_EXPIRE_JOB:true}
+      # 支付宝 App 支付（P19-03）：没有 appId/密钥时保持关闭，下单不带支付宝参数
+      alipay:
+        enabled: ${PAY_ALIPAY_ENABLED:false}
+        app-id: ${PAY_ALIPAY_APP_ID:}
+        private-key: ${PAY_ALIPAY_PRIVATE_KEY:}
+        public-key: ${PAY_ALIPAY_PUBLIC_KEY:}
+        gateway: ${PAY_ALIPAY_GATEWAY:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
+        notify-url: ${PAY_ALIPAY_NOTIFY_URL:}
     play-log:
       # 播放明细：会话合并窗口、分区保留期与预建月数；DDL 任务单机跑
       session-ttl-minutes: ${YC_PLAY_LOG_SESSION_TTL_MINUTES:30}

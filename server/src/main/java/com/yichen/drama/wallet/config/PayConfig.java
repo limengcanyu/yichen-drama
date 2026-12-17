@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 @Configuration
-@EnableConfigurationProperties({PayProperties.class, ReconcileProperties.class})
+@EnableConfigurationProperties({PayProperties.class, ReconcileProperties.class, AlipayProperties.class})
 public class PayConfig {
 
     private static final int MIN_SECRET_BYTES = 32;
