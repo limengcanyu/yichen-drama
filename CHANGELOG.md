@@ -2079,7 +2079,7 @@ v1.7.0 发版验收被一次环境问题堵住：宿主 Docker 虚拟磁盘写�
 - **不用 Cypress，不自写 CDP**。Cypress 的跨域与多标签页支持一直是短板，这里要从后台跳到 H5；自写 CDP 等于把等待、重试、trace 全都自己写一遍。Playwright 的 `storageState` 与 trace 两个能力直接省掉两块脚手架。
 - **独立 `e2e/package.json`**。塞进 `web-h5` 会把它拉进生产依赖图，构建时间与安装体积都跟着涨，而 E2E 只在开发与 CI 跑。
 - **不写 `webServer`**。Playwright 只能托管单进程，托管不了 docker compose + 后端 + 两个 vite。拉起逻辑仍然只放在 `scripts/dev.sh`，`e2e.sh` 只负责「认端口 → 必要时拉起 → 跑 → 收尾」。
-- **不验视频画面**。播放要真转码片源，CI 用 `--meta-only` 起环境没有片源；而「能不能播」本来就有集成测试与 `smoke.sh` 的片源探测守着。E2E 验到「解锁成功」为止。
+- **不验视频画面**。播放要真转码片源；「能不能播」本来就有集成测试与 `smoke.sh` 的片源探测守着，E2E 验到「解锁成功」为止。不过 CI 必须真转码——`--meta-only` 下集是「待转码」，播放接口回 409，连锁定卡片都走不到。
 - **只断言用户看得见的东西**。定位一律 `getByRole` / 可见文案，不断言类名与 DOM 结构——那是样式守卫的活，写进 E2E 只会让改个样式就红。
 
 **踩到的五个坑**（都已修掉，并且写进了 `docs/08` 的约定里）
@@ -2094,4 +2094,6 @@ v1.7.0 发版验收被一次环境问题堵住：宿主 Docker 虚拟磁盘写�
 
 **结果**：三条链路（四条用例，能力位那份拆了两条）整套 **18.7–30.7 秒**，连跑两遍稳定全绿；`playwright.config.ts` 里 `workers: 1`，因为共享一个演示库，并发会让「建了再查」互相看见对方的数据，省那十几秒不值得。
 
-CI 加第五个 job：`./scripts/dev.sh --meta-only` 起全栈 → 装 Chromium → `./scripts/e2e.sh`。放在 `server` 与 `web` 都过了之后（`needs`），前面挂了就不浪费这 6 分钟；失败时把 `error-context.md` 里的断言差异贴成 annotation，报告与 trace 传 artifact 留 7 天。
+CI 加第五个 job：`./scripts/dev.sh` 起全栈（真转码）→ 装 Chromium → `./scripts/e2e.sh`。放在 `server` 与 `web` 都过了之后（`needs`），前面挂了就不浪费这十几分钟；失败时把 `error-context.md` 里的断言差异贴成 annotation，报告与 trace 传 artifact 留 7 天。
+
+CI 首跑红了两次，两次都不是「用例写错」，而是「本机早就成立、新机器上不成立」的假设：第一次 `--meta-only` 导致集是待转码、播放接口 409；第二次 retry 撞短信频控，报出来的错跟真实原因无关。修法是让 `e2e.sh` 起跑前读后台剧列表的 `readyEpisodes`、涨到 2 才开跑，并把 `retries` 归零。同一批还修了一个一直让 CI 红、但跟本组件无关的问题：`SmsCodeServiceIntegrationTest` 写死 Redis 16379，而 `c1f61f5` 已改 16391，那 6 条 IT 在 CI 上整组连不上。

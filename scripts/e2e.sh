@@ -132,6 +132,40 @@ reset_viewer_state() {
 }
 reset_viewer_state
 
+# 转码是异步的：dev.sh 灌完演示数据就把转码任务投出去了，什么时候转完取决于机器。
+# 播放接口对未转码的集直接回 409「视频处理中」，链路 A 会连锁定卡片都走不到——
+# CI 上第一次跑就是这么红的。观众端接口要登录，脚本里不方便走完整登录流程，
+# 所以改用后台的剧列表：`readyEpisodes` 涨到 2 就说明 9301 的第 1、2 集都转完了。
+wait_episodes_ready() {
+  local user="${YC_ADMIN_USER:-admin}" pass="${YC_ADMIN_PASSWORD:-yc-admin-dev-2026}"
+  local token body ready i
+  token="$(curl -s -X POST "$API/api/v1/admin/auth/login" -H 'Content-Type: application/json' \
+    -d "{\"username\":\"${user}\",\"password\":\"${pass}\"}" \
+    | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
+  if [ -z "$token" ]; then
+    yellow "拿不到后台 token，跳过转码等待（链路 A 可能因 409 失败）"
+    return 0
+  fi
+  for i in $(seq 1 100); do
+    body="$(curl -s -G "$API/api/v1/admin/dramas" --data-urlencode "keyword=隐婚总裁请签字" \
+      -H "Authorization: Bearer ${token}" 2>/dev/null)"
+    ready="$(printf '%s' "$body" | python3 -c '
+import sys, json
+try:
+    rows = json.load(sys.stdin).get("data", {}).get("list", [])
+except Exception:
+    rows = []
+print(next((r.get("readyEpisodes", 0) for r in rows if r.get("id") == 9301), 0))
+' 2>/dev/null)"
+    [ "${ready:-0}" -ge 2 ] && return 0
+    [ "$i" = "1" ] && yellow "等演示片源转码（9301 已就绪 ${ready:-0}/2 集）…"
+    sleep 3
+  done
+  red "等了 5 分钟，9301 只有 ${ready:-0} 集可播。先跑一次 ./scripts/dev.sh 让它转完再回来"
+  return 1
+}
+wait_episodes_ready || exit 1
+
 cd "$ROOT/e2e" || exit 1
 if [ ! -d node_modules ]; then
   yellow "首次运行，安装 E2E 依赖与 Chromium（只装一次）"
