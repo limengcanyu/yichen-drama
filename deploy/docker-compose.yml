@@ -32,11 +32,12 @@ services:
     image: redis:7.2-alpine
     container_name: yc-redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    # 不落盘：这个 Redis 只装限流计数、短信验证码、热度增量、调度锁和读缓存，冷启动全部可重建。
+    # 开了 AOF 反而更危险——宿主机磁盘写满时所有写命令返回 MISCONF，验证码发不出、限流全 fail-open，
+    # 一个缓存问题就升级成业务停摆（v1.7.0 发版验收时踩过）。
+    command: ["redis-server", "--appendonly", "no", "--save", ""]
     ports:
-      - "${REDIS_PORT:-16379}:6379"
-    volumes:
-      - yc-redis-data:/data
+      - "${REDIS_PORT:-16391}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -141,5 +142,4 @@ services:
 
 volumes:
   yc-mysql-data:
-  yc-redis-data:
   yc-rustfs-data:

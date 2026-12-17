@@ -2043,3 +2043,15 @@ P16、P17、P18 三个阶段一起按小版本发：`v1.7.0`「运营可读、�
 验收用的运营探针账号 `yc_ops_probe` 没有留库也没有写进 README：它只是验证能力位的临时账号，想复现运营视角，用超管在「账号管理」里建一个运营账号即可。`AdminBootstrap` 只负责建首个超管（空表且配了 `YC_ADMIN_PASSWORD` 时才建），运营账号本就该走后台界面。
 
 发版期间踩到一个环境坑，记下来：宿主 Docker 虚拟磁盘写满（Images 14.36GB + Local Volumes 34.3GB + Build Cache 9.2GB），`yc-redis` 的 AOF 落盘失败，写命令一律 `MISCONF ... No space left on device`，表现是观众端「发送验证码」500、限流组件全部 `rate limiter unavailable, fail-open`。日志里只看到 `RedisSystemException: Error in execution`，真正的 `Caused by` 要往下翻几十行才看得见。临时处理只动了这个缓存容器（`CONFIG SET appendonly no` 与 `save ""`，重启即回退），没有清用户的镜像与卷。
+
+### 工程：本地 Redis 不落盘、宿主端口改 16391
+
+v1.7.0 发版验收被一次环境问题堵住：宿主 Docker 虚拟磁盘写满，`yc-redis` 的 AOF 落盘失败，写命令一律 `MISCONF`，观众端「发送验证码」500、限流全 `fail-open`。修完顺手把这件事固化成配置，不再靠运行时 `CONFIG SET`。
+
+**不落盘**。`docker-compose.yml` 的 redis 命令从 `--appendonly yes` 改成 `--appendonly no --save ""`，并删掉 `yc-redis-data` 卷。理由是这个 Redis 只装限流计数、短信验证码、热度增量、调度锁与读缓存，冷启动全部可重建；开 AOF 换不到任何东西，却把「宿主磁盘满」这种环境故障放大成「验证码发不出、限流失效」。代价是 `docker compose restart redis` 会清空全部缓存与验证码，本地开发无所谓。
+
+**端口 16391**。`deploy/.env`、`.env.example`、`application-local.yml` 的默认值从 `16379` 统一改成 `16391`：16379 被本机 `yichen-cloud` 的 redis 长期占着、16380 被 `yichen-mall` 占着，挤同一端口时 `docker compose up` 直接失败，更隐蔽的是如果端口恰好能连上，应用会写到别人的库上而不自知。`README` 与 `docs/09-部署运维.md` 里的端口表同步。
+
+**清理**。`docker system df` 当时是 Images 14.36GB / Local Volumes 34.3GB / Build Cache 9.2GB。删了 260 个匿名悬空卷与构建缓存，卷降到 4.15GB、缓存降到 1.43GB，回收约 37GB。**只删匿名卷与悬空构建缓存，`yichen-erp-*` / `yichen-mes-*` / `yichen-rag-*` 这些命名卷一个没动**，tagged 镜像也没删。
+
+改完重建 `yc-redis` 容器，`CONFIG GET appendonly` 读到 `no`、写读正常，`sms-code` 回到 200，`./scripts/smoke.sh` 34 项全通过。
