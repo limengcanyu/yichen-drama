@@ -2033,3 +2033,13 @@ H5 294 条测试全过。
 **结果**：四个页面从 2,294 行降到 1,672 行，组件新增 440 行，净减约 180 行；重复的 SVG 从三份变一份。后台 219 条测试全过（新增 12 条），`vue-tsc` 零错误，首屏 gzip 106.51 → 106.60KB。
 
 `DashboardView.fill.test.ts` 里那条「图表高度用 clamp」的守卫跟着样式挪到 `TrendChart.vue`，断言改成读组件文件；`CollectionInsightView.test.ts` 的 `.y-axis span` 改 `.axis span`（类名统一）。
+
+---
+
+P16、P17、P18 三个阶段一起按小版本发：`v1.7.0`「运营可读、可管、可多机跑」，发版说明 `docs/release-notes/v1.7.0.md`。根 `VERSION`、`server/pom.xml`、两个 `package.json` 与 lock 一起提到 1.7.0，`./scripts/check_version.sh` 一致。
+
+发版验收：`./scripts/smoke.sh` 34 项全通过（含观众端短信登录、金币解锁、后台登录与两个方向的令牌隔离、对账接口鉴权）；`./scripts/check.sh` 四段全绿——后端 489、H5 300、后台 220、文档 97 份。
+
+验收用的运营探针账号 `yc_ops_probe` 没有留库也没有写进 README：它只是验证能力位的临时账号，想复现运营视角，用超管在「账号管理」里建一个运营账号即可。`AdminBootstrap` 只负责建首个超管（空表且配了 `YC_ADMIN_PASSWORD` 时才建），运营账号本就该走后台界面。
+
+发版期间踩到一个环境坑，记下来：宿主 Docker 虚拟磁盘写满（Images 14.36GB + Local Volumes 34.3GB + Build Cache 9.2GB），`yc-redis` 的 AOF 落盘失败，写命令一律 `MISCONF ... No space left on device`，表现是观众端「发送验证码」500、限流组件全部 `rate limiter unavailable, fail-open`。日志里只看到 `RedisSystemException: Error in execution`，真正的 `Caused by` 要往下翻几十行才看得见。临时处理只动了这个缓存容器（`CONFIG SET appendonly no` 与 `save ""`，重启即回退），没有清用户的镜像与卷。
