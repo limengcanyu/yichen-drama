@@ -37,7 +37,11 @@ class SmsCodeServiceIntegrationTest {
 
     @BeforeAll
     static void connect() {
-        int port = Integer.getInteger("yc.redis.port", 16379);
+        // 默认端口跟 deploy/docker-compose.yml 与 application-local.yml 一致（16391）。
+        // 这里曾经写死 16379，宿主端口一改这条 IT 就连不上真 Redis，CI 上整组报
+        // RedisConnectionFailureException —— 单测不该自带一份「端口真相」。
+        int port = Integer.getInteger("yc.redis.port",
+                Integer.parseInt(System.getenv().getOrDefault("REDIS_PORT", "16391")));
         factory = new LettuceConnectionFactory(new RedisStandaloneConfiguration("127.0.0.1", port));
         factory.afterPropertiesSet();
         redis = new StringRedisTemplate(factory);
