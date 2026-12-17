@@ -14,6 +14,7 @@ import com.yichen.drama.insight.admin.service.AdminInsightService;
 import com.yichen.drama.insight.admin.service.AdminPlayLogQueryService;
 import com.yichen.drama.insight.admin.service.AdminSegmentMemberService;
 import com.yichen.drama.insight.admin.service.AdminSegmentService;
+import com.yichen.drama.media.playback.service.PlayLogArchiveService;
 import com.yichen.drama.media.playback.service.PlayLogPartitionService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
@@ -46,6 +47,7 @@ public class AdminInsightController {
     private final AdminSegmentMemberService segmentMemberService;
     private final AdminUserPhoneService userPhoneService;
     private final PlayLogPartitionService partitionService;
+    private final PlayLogArchiveService archiveService;
 
     public AdminInsightController(AdminInsightService insightService, AdminDashboardService dashboardService,
                                   AdminDramaInsightService dramaInsightService,
@@ -55,7 +57,8 @@ public class AdminInsightController {
                                   AdminSegmentService segmentService,
                                   AdminSegmentMemberService segmentMemberService,
                                   AdminUserPhoneService userPhoneService,
-                                  PlayLogPartitionService partitionService) {
+                                  PlayLogPartitionService partitionService,
+                                  PlayLogArchiveService archiveService) {
         this.insightService = insightService;
         this.dashboardService = dashboardService;
         this.dramaInsightService = dramaInsightService;
@@ -66,6 +69,7 @@ public class AdminInsightController {
         this.segmentMemberService = segmentMemberService;
         this.userPhoneService = userPhoneService;
         this.partitionService = partitionService;
+        this.archiveService = archiveService;
     }
 
     @GetMapping("/dashboard")
@@ -126,6 +130,13 @@ public class AdminInsightController {
     @GetMapping("/play-log/partitions")
     public Result<AdminPartitionResp> partitionStatus() {
         return Result.ok(AdminPartitionResp.from(partitionService.status()));
+    }
+
+    /** 最近归档记录（P19-02）：运营也能看，判断「历史还在不在」 */
+    @GetMapping("/play-log/archives")
+    public Result<List<AdminArchiveResp>> archiveList(
+            @RequestParam(defaultValue = "20") int limit) {
+        return Result.ok(AdminArchiveResp.from(archiveService.recent(limit)));
     }
 
     /** 立即补分区 / 删过期分区：跑 DDL，只给超管。 */

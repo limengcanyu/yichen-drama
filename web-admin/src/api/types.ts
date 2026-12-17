@@ -427,6 +427,19 @@ export interface AdminPartition {
   checkedAt: number
 }
 
+/** P19-02 过期分区归档台账，成功与失败都在这个列表里 */
+export interface AdminPlayLogArchive {
+  month: string
+  partition: string
+  objectKey: string
+  rowCount: number
+  byteSize: number
+  sha256: string
+  status: 'SUCCEEDED' | 'FAILED'
+  failReason: string
+  createdAt: number
+}
+
 export interface AdminCollectionBrief {
   id: number
   name: string

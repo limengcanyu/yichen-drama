@@ -4,11 +4,12 @@ import { ElMessage } from 'element-plus'
 import {
   exportPlayLogs,
   getPartitionStatus,
+  getPlayLogArchives,
   listDramas,
   listPlayLogs,
   repairPartitions,
 } from '../api/admin'
-import type { AdminPartition, AdminPlayLog, DramaBrief } from '../api/types'
+import type { AdminPartition, AdminPlayLog, AdminPlayLogArchive, DramaBrief } from '../api/types'
 import { can } from '../utils/adminRules'
 import { useTableFill } from '../composables/useTableFill'
 import { formatTime } from '../utils/format'
@@ -38,6 +39,7 @@ const loading = ref(false)
 const exporting = ref(false)
 const dramas = ref<DramaBrief[]>([])
 const partition = ref<AdminPartition | null>(null)
+const archives = ref<AdminPlayLogArchive[]>([])
 const repairing = ref(false)
 
 const auth = useAdminAuthStore()
@@ -51,6 +53,23 @@ const builtUntil = computed(() => {
   const last = months[months.length - 1]
   return last ? `${last.slice(1, 5)}-${last.slice(5, 7)}` : '—'
 })
+
+/** 最近一条成功归档；只在有记录时显示，避免空状态占位置 */
+const lastArchive = computed(() => archives.value.find((row) => row.status === 'SUCCEEDED') ?? null)
+
+/** 最新一次归档失败，且同月还没有成功记录——这时分区是被刻意留下的 */
+const archiveFailure = computed(() => {
+  const latest = archives.value[0]
+  if (!latest || latest.status !== 'FAILED') return null
+  const recovered = archives.value.some(
+    (row) => row.month === latest.month && row.status === 'SUCCEEDED',
+  )
+  return recovered ? null : latest
+})
+
+function formatCount(n: number) {
+  return n.toLocaleString('zh-CN')
+}
 
 const partitionProblem = computed(() => {
   const status = partition.value
@@ -90,6 +109,14 @@ async function loadPartition() {
     partition.value = await getPartitionStatus()
   } catch {
     // 状态拿不到不影响查明细，保持上一次结果即可
+  }
+}
+
+async function loadArchives() {
+  try {
+    archives.value = await getPlayLogArchives(20)
+  } catch {
+    // 归档台账拿不到不影响查明细，状态条少一行而已
   }
 }
 
@@ -176,6 +203,7 @@ function onSizeChange() {
 onMounted(() => {
   void loadDramas()
   void loadPartition()
+  void loadArchives()
   void load()
 })
 </script>
@@ -192,7 +220,10 @@ onMounted(() => {
     </div>
 
     <p v-if="partition && partition.healthy" class="partition-ok">
-      分区正常 · {{ partition.existing.length }} 个 · 预建至 {{ builtUntil }} · 每天 04:20 自动维护
+      <span>分区正常 · {{ partition.existing.length }} 个 · 预建至 {{ builtUntil }} · 每天 04:20 自动维护</span>
+      <span v-if="lastArchive" class="partition-archive">
+        最近归档 {{ lastArchive.month }}（{{ formatCount(lastArchive.rowCount) }} 行）
+      </span>
     </p>
     <el-alert
       v-else-if="partition"
@@ -217,6 +248,20 @@ onMounted(() => {
         </el-button>
         <span v-else class="repair-hint">请通知超管处理</span>
       </template>
+    </el-alert>
+
+    <el-alert
+      v-if="archiveFailure"
+      class="partition-bad"
+      type="warning"
+      :closable="false"
+      show-icon
+      title="过期分区归档失败，已暂停删除"
+    >
+      <span>
+        {{ archiveFailure.partition }} 归档失败：{{ archiveFailure.failReason }}。分区已保留，
+        每天 04:20 自动重试；修好对象存储后，超管可点「立即修复」重跑。
+      </span>
     </el-alert>
 
     <div class="panel panel-fill">
@@ -374,6 +419,12 @@ onMounted(() => {
   background: var(--yc-surface);
   color: var(--yc-ink-3);
   font-size: 12px;
+}
+
+.partition-archive {
+  margin-left: auto;
+  color: var(--yc-ink-3);
+  white-space: nowrap;
 }
 
 .partition-ok::before {

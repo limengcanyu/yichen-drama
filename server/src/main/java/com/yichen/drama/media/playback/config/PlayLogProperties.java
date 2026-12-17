@@ -14,6 +14,45 @@ public class PlayLogProperties {
     private int aheadMonths = 3;
     /** 分区维护任务开关，测试里可以关掉 */
     private boolean partitionJobEnabled = true;
+    /** 删分区前是否先归档到对象存储；关掉等于回到「到期直接删」 */
+    private boolean archiveEnabled = true;
+    /** 归档对象前缀，最终 key 为 {prefix}/pYYYYMM/{epochMillis}.ndjson.gz */
+    private String archivePrefix = "archive/play_log";
+    /** 单轮维护最多归档几个过期分区，剩余留到下一轮 */
+    private int archiveMaxPerRun = 3;
+
+    public boolean isArchiveEnabled() {
+        return archiveEnabled;
+    }
+
+    public void setArchiveEnabled(boolean archiveEnabled) {
+        this.archiveEnabled = archiveEnabled;
+    }
+
+    public String getArchivePrefix() {
+        return archivePrefix;
+    }
+
+    public void setArchivePrefix(String archivePrefix) {
+        this.archivePrefix = archivePrefix;
+    }
+
+    public int getArchiveMaxPerRun() {
+        return archiveMaxPerRun;
+    }
+
+    public void setArchiveMaxPerRun(int archiveMaxPerRun) {
+        this.archiveMaxPerRun = archiveMaxPerRun;
+    }
+
+    /** 每轮至少 1 个、最多 12 个，配错也要能跑 */
+    public int archiveMaxPerRun() {
+        return Math.min(Math.max(archiveMaxPerRun, 1), 12);
+    }
+
+    public String archivePrefix() {
+        return archivePrefix == null || archivePrefix.isBlank() ? "archive/play_log" : archivePrefix;
+    }
 
     public int getSessionTtlMinutes() {
         return sessionTtlMinutes;

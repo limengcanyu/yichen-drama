@@ -39,13 +39,16 @@ public class PlayLogPartitionService {
     private final JdbcTemplate jdbc;
     private final ObjectProvider<JdbcTemplate> ddlJdbc;
     private final PlayLogProperties props;
+    private final PlayLogArchiveService archiveService;
 
     public PlayLogPartitionService(JdbcTemplate jdbc,
                                    @Qualifier("playLogDdlJdbc") ObjectProvider<JdbcTemplate> ddlJdbc,
-                                   PlayLogProperties props) {
+                                   PlayLogProperties props,
+                                   PlayLogArchiveService archiveService) {
         this.jdbc = jdbc;
         this.ddlJdbc = ddlJdbc;
         this.props = props;
+        this.archiveService = archiveService;
     }
 
     /** 分区现状 + 健康判定，不触发任何 DDL。 */
@@ -108,14 +111,43 @@ public class PlayLogPartitionService {
         }
     }
 
+    /**
+     * 删过期分区，前提是每个月都先归档成功（P19-02）。归档失败的分区留下、记 error，
+     * 下一轮再试；单轮最多处理 archiveMaxPerRun 个，避免一次维护跑太久。
+     */
     private void dropExpired(JdbcTemplate ddl, YearMonth current) {
         List<String> expired = PlayLogPartitionRules.expired(partitions(), current,
                 props.retentionMonths());
         if (expired.isEmpty()) {
             return;
         }
-        ddl.execute("ALTER TABLE " + TABLE + " DROP PARTITION " + String.join(", ", expired));
-        log.info("dropped expired partitions {}.{}", TABLE, expired);
+        int budget = props.archiveMaxPerRun();
+        int attempts = 0;
+        List<String> droppable = new ArrayList<>();
+        for (String name : expired) {
+            if (attempts >= budget) {
+                log.info("archive budget {} used, {} expired partitions left for next run",
+                        budget, expired.size() - attempts);
+                break;
+            }
+            attempts++;
+            YearMonth month = PlayLogPartitionRules.parse(name);
+            if (month == null) {
+                droppable.add(name);
+                continue;
+            }
+            PlayLogArchiveService.ArchiveOutcome outcome = archiveService.archive(month);
+            if (outcome.removable()) {
+                droppable.add(name);
+            } else {
+                log.error("skip dropping {} because archive failed: {}", name, outcome.note());
+            }
+        }
+        if (droppable.isEmpty()) {
+            return;
+        }
+        ddl.execute("ALTER TABLE " + TABLE + " DROP PARTITION " + String.join(", ", droppable));
+        log.info("dropped expired partitions {}.{}", TABLE, droppable);
     }
 
     /** 不健康就记 error：运维靠日志搜索能发现，后台页面能直接看见。 */

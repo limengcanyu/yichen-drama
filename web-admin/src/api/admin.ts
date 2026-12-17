@@ -10,6 +10,7 @@ import type {
   AdminFlow,
   AdminOrder,
   AdminPartition,
+  AdminPlayLogArchive,
   AdminRun,
   AdminEpisode,
   AdminMe,
@@ -242,6 +243,14 @@ export function exportPlayLogs(params: PlayLogQuery) {
 
 export function getPartitionStatus() {
   return request<AdminPartition>({ url: '/api/v1/admin/play-log/partitions' })
+}
+
+/** 最近归档记录（P19-02）：运营也能读 */
+export function getPlayLogArchives(limit = 20) {
+  return request<AdminPlayLogArchive[]>({
+    url: '/api/v1/admin/play-log/archives',
+    params: { limit },
+  })
 }
 
 /** 立即补分区：后端仅超管可调，运营会拿到 403。 */
