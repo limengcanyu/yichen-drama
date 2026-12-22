@@ -33,3 +33,6 @@ backups/
 
 # dev.sh 的运行日志与 pid
 .logs/
+
+# 回归脚本截图（每次运行重生成）
+e2e/*.png
