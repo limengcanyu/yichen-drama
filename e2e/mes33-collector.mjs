@@ -1,4 +1,6 @@
 import { chromium } from 'playwright-core'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 // MES M33 回归：采集通道与点位（yichen-mes/docs/collector-adapter-design.md）
 // 关键断言：侧栏入口、两个 tab、UI 建通道/点位、测试连接、立即采集两次（基线不产信号 → 差值产信号）、
@@ -6,7 +8,8 @@ import { chromium } from 'playwright-core'
 const EDGE = '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'
 const BASE = 'http://localhost:5174'
 const USER = 'admin'
-const PASS = 'MesPoll@2026'
+// 真机 admin 密码会被还原，脚本从环境变量取：MES_PASS=xxx node e2e/mes33-collector.mjs
+const PASS = process.env.MES_PASS || 'MesPoll@2026'
 
 const errors = []
 let pass = 0
@@ -33,7 +36,9 @@ const check = (label, ok, detail = '') => {
 }
 const flat = s => String(s).replace(/\s+/g, '')
 const bodyText = async () => flat(await page.locator('body').innerText())
-const shot = async name => page.screenshot({ path: `e2e/${name}.png`, fullPage: false })
+// 截图落到脚本所在目录（与 cwd 无关）：从仓库根跑 node e2e/xxx.mjs 时不会生成 e2e/e2e/
+const SHOT_DIR = path.dirname(fileURLToPath(import.meta.url))
+const shot = async name => page.screenshot({ path: path.join(SHOT_DIR, `${name}.png`), fullPage: false })
 
 /** Element Plus 的下拉是 teleport 到 body 的，页面上可能同时有多个：只点可见的那个（坑 33） */
 async function pickOption(text) {

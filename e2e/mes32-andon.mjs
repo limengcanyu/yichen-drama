@@ -1,4 +1,6 @@
 import { chromium } from 'playwright-core'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 // MES M32 回归：安灯呼叫（yichen-mes/docs/andon-call-design.md）
 // 关键断言：侧栏入口、管理页统计卡与主表口径（只含人工呼叫）、关闭必须填结果、
@@ -6,7 +8,8 @@ import { chromium } from 'playwright-core'
 const EDGE = '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'
 const BASE = 'http://localhost:5174'
 const USER = 'admin'
-const PASS = 'MesAndon@2026'
+// 真机 admin 密码会被还原，脚本从环境变量取：MES_PASS=xxx node e2e/mes32-andon.mjs
+const PASS = process.env.MES_PASS || 'MesAndon@2026'
 
 const errors = []
 let pass = 0
@@ -32,7 +35,9 @@ const check = (label, ok, detail = '') => {
 }
 const flat = s => String(s).replace(/\s+/g, '')
 const bodyText = async () => flat(await page.locator('body').innerText())
-const shot = async name => page.screenshot({ path: `e2e/${name}.png`, fullPage: false })
+// 截图落到脚本所在目录（与 cwd 无关）：从仓库根跑 node e2e/xxx.mjs 时不会生成 e2e/e2e/
+const SHOT_DIR = path.dirname(fileURLToPath(import.meta.url))
+const shot = async name => page.screenshot({ path: path.join(SHOT_DIR, `${name}.png`), fullPage: false })
 
 try {
   // ---------------- 登录 ----------------
