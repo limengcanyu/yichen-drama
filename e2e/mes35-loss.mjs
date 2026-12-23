@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 // MES M35 回归：停机原因主数据 + 设备损失分析（yichen-mes/docs/stop-reason-loss-design.md）
 // 关键断言：侧栏两个新入口（坑 49 三处同批）、8 条种子、编码不可改、启停用、删除、
-// 损失页瀑布 15 行与指标卡、未分类黄条（有数据时）、0 pageerror / 0 code≠0。
+// 损失页瀑布 17 行（M36-B 起为班次口径，多「非班次时间」「计划停机」两行）与指标卡、未分类黄条（有数据时）、0 pageerror / 0 code≠0。
 const EDGE = '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'
 const BASE = 'http://localhost:5174'
 const USER = 'admin'
@@ -166,7 +166,7 @@ try {
   check('损失页标题与区间', lossText.includes('设备损失分析') && lossText.includes('~'), lossText.slice(0, 80))
   const waterfall = page.locator('.el-table').first()
   const wfRows = await waterfall.locator('.el-table__row').count()
-  check('瀑布 15 行', wfRows === 15, String(wfRows))
+  check('瀑布 17 行', wfRows === 17, String(wfRows))
   const wfText = flat(await waterfall.innerText())
   check('瀑布含日历/可用/运行/合格品', ['日历时间', '可用时间', '运行时间', '合格品时间'].every(t => wfText.includes(t)), wfText.slice(0, 160))
   const metricText = flat(await page.locator('.metrics').innerText())
