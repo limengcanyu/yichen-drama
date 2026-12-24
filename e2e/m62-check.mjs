@@ -59,9 +59,10 @@ try {
   const paneText = flat(await pane.innerText())
 
   const cards = flat(await pane.locator('.metrics').first().innerText())
-  check('指标卡四张（应计 / 已付 / 未付 / 其中逾期）',
-    cards.includes('应计加工费') && cards.includes('已付') && cards.includes('未付') && cards.includes('其中逾期'),
-    cards.slice(0, 200))
+  // M63 起指标卡从 4 张扩到 5 张（多「已开票 / 未开票」，其中逾期收进未付卡）
+  check('指标卡五张（应计 / 已开票 / 未开票 / 已付 / 未付）',
+    ['应计加工费', '已开票', '未开票', '已付', '未付', '其中逾期'].every(t => cards.includes(t)),
+    cards.slice(0, 220))
   check('应计 ¥50.00（真机 SCR202612-001 加工费）', cards.includes('¥50.00'), cards.slice(0, 260))
   check('已付 ¥20.00（真机部分核销）', cards.includes('¥20.00'), cards.slice(0, 260))
   check('未付 ¥30.00', cards.includes('¥30.00'), cards.slice(0, 260))
@@ -71,9 +72,9 @@ try {
   const rowCount = await rows.count()
   check('结算表只有 1 个供应商行（0 加工费的供应商不占位）', rowCount === 1, `行数 ${rowCount}`)
   const head = flat(await pane.locator('.el-table__header-wrapper').first().innerText())
-  check('表头含 应计 / 已付 / 未付 / 逾期未付 / 最长逾期 / 最早到期',
-    ['应计', '已付', '未付', '逾期未付', '最长逾期', '最早到期'].every(t => head.includes(t)),
-    head.slice(0, 220))
+  check('表头含 应计 / 已开票 / 未开票 / 已付 / 未付 / 逾期未付 / 最长逾期 / 最早到期',
+    ['应计', '已开票', '未开票', '已付', '未付', '逾期未付', '最长逾期', '最早到期'].every(t => head.includes(t)),
+    head.slice(0, 260))
 
   const firstRow = flat(await rows.first().innerText())
   check('行内供应商名回填（不是 ID:xxx）', !/ID:\d+/.test(firstRow) && /[\u4e00-\u9fa5]{2,}/.test(firstRow),
